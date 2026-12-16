@@ -2,9 +2,8 @@
 import type { ReactNode } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 
-import NavbarClient from "@/components/shared/navbar-client";
+import AppShell from "@/components/shared/app-shell";
 import "./globals.css";
-import Footer from "@/components/shared/footer";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -30,12 +29,10 @@ export default function RootLayout({
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      data-scroll-behavior="smooth"
     >
-      <body className="min-h-screen flex flex-col">
-        <NavbarClient />
-        <main className="flex-1">{children}
-          <Footer />
-        </main>
+      <body className="min-h-screen">
+        <AppShell>{children}</AppShell>
       </body>
     </html>
   );
