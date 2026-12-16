@@ -1,413 +1,350 @@
-"use client";
+﻿"use client";
 
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   ArrowLeft,
   ArrowRight,
+  ArrowUpRight,
   Heart,
-  ShoppingBag,
+  ShoppingBasket,
+  ShoppingCart,
   Star,
-  Scale,
 } from "lucide-react";
 
-const featuredProducts = [
+type FeaturedProduct = {
+  id: number;
+  category: string;
+  name: string;
+  description: string;
+  image: string;
+  price: number;
+  originalPrice: number;
+  unit: string;
+  rating: number;
+  reviews: number;
+  discount: number;
+  featured?: boolean;
+};
+
+const featuredProducts: FeaturedProduct[] = [
   {
-    name: "Fresh Organic Vegetables Combo",
-    category: "Fresh Vegetables",
-    price: 450,
-    oldPrice: 600,
-    rating: 4.8,
-    reviews: 124,
-    image:
-      "https://images.unsplash.com/photo-1540420773420-3366772f4999?w=500&q=85",
-  },
-  {
-    name: "Fresh Seasonal Fruits Basket",
+    id: 1,
     category: "Fresh Fruits",
-    price: 650,
-    oldPrice: 850,
-    rating: 4.9,
-    reviews: 98,
+    name: "Organic Strawberries",
+    description: "Sweet, hand-picked berries",
     image:
-      "https://images.unsplash.com/photo-1610832958506-aa56368176cf?w=500&q=85",
+      "https://images.unsplash.com/photo-1518635017498-87f514b751ba?q=80&w=900&auto=format&fit=crop",
+    price: 4.99,
+    originalPrice: 6.5,
+    unit: "1 lb",
+    rating: 4.8,
+    reviews: 234,
+    discount: 23,
+    featured: true,
   },
   {
-    name: "Premium Fresh Milk",
-    category: "Dairy Products",
-    price: 85,
-    oldPrice: 100,
-    rating: 4.7,
-    reviews: 86,
+    id: 2,
+    category: "Fresh Vegetables",
+    name: "Organic Broccoli",
+    description: "Farm-fresh green broccoli",
     image:
-      "https://images.unsplash.com/photo-1563636619-e9143da7973b?w=500&q=85",
+      "https://images.unsplash.com/photo-1459411552884-841db9b3cc2a?q=80&w=900&auto=format&fit=crop",
+    price: 3.49,
+    originalPrice: 4.25,
+    unit: "500g",
+    rating: 4.8,
+    reviews: 156,
+    discount: 18,
+  },
+  {
+    id: 3,
+    category: "Dairy & Eggs",
+    name: "Organic Milk",
+    description: "Pure and fresh whole milk",
+    image:
+      "https://images.unsplash.com/photo-1563636619-e9143da7973b?q=80&w=900&auto=format&fit=crop",
+    price: 3.99,
+    originalPrice: 4.8,
+    unit: "1 Liter",
+    rating: 4.9,
+    reviews: 312,
+    discount: 17,
+  },
+  {
+    id: 4,
+    category: "Bakery",
+    name: "Sourdough Bread",
+    description: "Freshly baked artisan bread",
+    image:
+      "https://images.unsplash.com/photo-1549931319-a545dcf3bc73?q=80&w=900&auto=format&fit=crop",
+    price: 5.49,
+    originalPrice: 6.5,
+    unit: "1 loaf",
+    rating: 4.7,
+    reviews: 89,
+    discount: 16,
+  },
+  {
+    id: 5,
+    category: "Beverages",
+    name: "Fresh Orange Juice",
+    description: "100% natural squeezed juice",
+    image:
+      "https://images.unsplash.com/photo-1613478223719-2ab802602423?q=80&w=900&auto=format&fit=crop",
+    price: 4.29,
+    originalPrice: 5.25,
+    unit: "1 Liter",
+    rating: 4.8,
+    reviews: 178,
+    discount: 18,
+  },
+  {
+    id: 6,
+    category: "Meat & Fish",
+    name: "Fresh Salmon Fillet",
+    description: "Premium Atlantic salmon",
+    image:
+      "https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?q=80&w=900&auto=format&fit=crop",
+    price: 12.99,
+    originalPrice: 15.99,
+    unit: "500g",
+    rating: 4.9,
+    reviews: 267,
+    discount: 19,
   },
 ];
 
-const popularProducts = [
-  {
-    name: "Fresh Red Apples",
-    category: "Fresh Fruits",
-    price: 220,
-    oldPrice: 260,
-    rating: 4.8,
-    image:
-      "https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?w=300&q=80",
-  },
-  {
-    name: "Fresh Green Broccoli",
-    category: "Vegetables",
-    price: 120,
-    oldPrice: 150,
-    rating: 4.7,
-    image:
-      "https://images.unsplash.com/photo-1459411621453-7b03977f4bfc?w=300&q=80",
-  },
-  {
-    name: "Organic Fresh Milk",
-    category: "Dairy",
-    price: 85,
-    oldPrice: 100,
-    rating: 4.9,
-    image:
-      "https://images.unsplash.com/photo-1563636619-e9143da7973b?w=300&q=80",
-  },
-  {
-    name: "Fresh Oranges",
-    category: "Fresh Fruits",
-    price: 160,
-    oldPrice: 190,
-    rating: 4.6,
-    image:
-      "https://images.unsplash.com/photo-1547514701-42782101795e?w=300&q=80",
-  },
-  {
-    name: "Fresh Carrots",
-    category: "Vegetables",
-    price: 70,
-    oldPrice: 90,
-    rating: 4.7,
-    image:
-      "https://images.unsplash.com/photo-1445282768818-728615cc910a?w=300&q=80",
-  },
-  {
-    name: "Fresh Strawberries",
-    category: "Fresh Fruits",
-    price: 280,
-    oldPrice: 320,
-    rating: 4.8,
-    image:
-      "https://images.unsplash.com/photo-1464965911861-746a04b4bca6?w=300&q=80",
-  },
-  {
-    name: "Fresh Bell Peppers",
-    category: "Vegetables",
-    price: 110,
-    oldPrice: 140,
-    rating: 4.6,
-    image:
-      "https://images.unsplash.com/photo-1563565375-f3fdfdbefa83?w=300&q=80",
-  },
-  {
-    name: "Fresh Bananas",
-    category: "Fresh Fruits",
-    price: 80,
-    oldPrice: 100,
-    rating: 4.9,
-    image:
-      "https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?w=300&q=80",
-  },
-];
+const formatPrice = (value: number) => `$${value.toFixed(2)}`;
+
+const getVisibleCount = () => {
+  if (typeof window === "undefined") return 4;
+  if (window.innerWidth < 640) return 1;
+  if (window.innerWidth < 1024) return 2;
+  if (window.innerWidth < 1280) return 3;
+  return 4;
+};
 
 export default function FeaturedProducts() {
+  const [visibleCount, setVisibleCount] = useState(getVisibleCount);
   const [currentSlide, setCurrentSlide] = useState(0);
-  const [visibleCount, setVisibleCount] = useState(2);
-
-  const maxSlide = Math.max(0, featuredProducts.length - visibleCount);
 
   useEffect(() => {
-    const updateSlides = () => {
-      if (window.innerWidth < 640) {
-        setVisibleCount(1);
-      } else {
-        setVisibleCount(2);
-      }
+    const handleResize = () => {
+      const nextVisibleCount = getVisibleCount();
+      setVisibleCount(nextVisibleCount);
+      setCurrentSlide((current) =>
+        Math.min(current, Math.max(featuredProducts.length - nextVisibleCount, 0))
+      );
     };
 
-    updateSlides();
-    window.addEventListener("resize", updateSlides);
+    handleResize();
+    window.addEventListener("resize", handleResize);
 
-    return () => window.removeEventListener("resize", updateSlides);
+    return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  useEffect(() => {
-    setCurrentSlide((current) => Math.min(current, maxSlide));
-  }, [maxSlide]);
+  const maxSlide = Math.max(featuredProducts.length - visibleCount, 0);
+  const safeCurrentSlide = Math.min(currentSlide, maxSlide);
 
   useEffect(() => {
     if (maxSlide === 0) return;
 
-    const timer = setInterval(() => {
-      setCurrentSlide((current) =>
-        current >= maxSlide ? 0 : current + 1
-      );
-    }, 4500);
+    const interval = window.setInterval(() => {
+      setCurrentSlide((current) => (current >= maxSlide ? 0 : current + 1));
+    }, 3500);
 
-    return () => clearInterval(timer);
+    return () => window.clearInterval(interval);
   }, [maxSlide]);
 
-  const nextSlide = () => {
-    setCurrentSlide((current) =>
-      current >= maxSlide ? 0 : current + 1
-    );
+  const handlePrevious = () => {
+    setCurrentSlide((current) => (current <= 0 ? maxSlide : current - 1));
   };
 
-  const previousSlide = () => {
-    setCurrentSlide((current) =>
-      current <= 0 ? maxSlide : current - 1
-    );
+  const handleNext = () => {
+    setCurrentSlide((current) => (current >= maxSlide ? 0 : current + 1));
   };
 
   return (
-    <section className="bg-white py-10 sm:py-12 lg:py-8">
+    <section className="bg-[#f7f8f6] py-16 sm:py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-3xl">
+            <div className="inline-flex items-center gap-2 rounded-full border border-green-200 bg-green-50 px-4 py-2">
+              <span className="h-2 w-2 rounded-full bg-green-600" />
+              <span className="text-xs font-bold uppercase tracking-[0.24em] text-green-700 sm:text-sm">
+                Featured Products
+              </span>
+            </div>
 
-        {/* Section Heading */}
-        <div className="mb-5 flex items-center justify-between gap-4">
-          <div>
-            <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-[#438D3B]">
-              Best Picks For You
-            </p>
-
-            <h2 className="text-xl font-bold text-[#1a1a1a] sm:text-2xl lg:text-3xl">
-              Hot Deals of the Day
+            <h2 className="mt-5 text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl">
+              Best Quality Products
+              <span className="mt-2 block text-green-700">For Your Daily Needs</span>
             </h2>
+
+            <p className="mt-5 max-w-2xl text-base leading-7 text-slate-600 sm:text-lg">
+              Discover our handpicked selection of fresh, organic, and premium
+              quality products delivered straight from local stores to your door.
+            </p>
           </div>
 
           <Link
             href="/shop"
-            className="flex shrink-0 items-center gap-1 text-sm font-semibold text-[#333] transition-colors hover:text-[#347A35]"
+            className="inline-flex items-center gap-2 self-start text-sm font-semibold text-green-700 transition hover:text-green-800 sm:text-base"
           >
-            More Products
-            <ArrowRight size={16} />
+            View All Products
+            <ArrowUpRight className="h-4 w-4" />
           </Link>
         </div>
 
-        {/* Featured Products Carousel */}
-        <div className="relative">
-          <div className="overflow-hidden">
-            <div
-              className="flex transition-transform duration-700 ease-in-out"
-              style={{
-                width: `${(featuredProducts.length / visibleCount) * 100}%`,
-                transform: `translateX(-${(currentSlide * 100) / featuredProducts.length}%)`,
-              }}
-            >
-              {featuredProducts.map((product) => (
-                <div
-                  key={product.name}
-                  className="px-2"
-                  style={{
-                    width: `${100 / featuredProducts.length}%`,
-                  }}
-                >
-                  {/* Featured Product Card */}
-                  <div className="group flex h-[260px] overflow-hidden rounded-xl border border-[#E0E8DE] bg-white p-3 transition-all duration-300 hover:border-[#8BBE83] hover:shadow-lg sm:h-[290px] sm:rounded-2xl sm:p-4 lg:h-[310px]">
-
-                    {/* Product Image */}
-                    <div className="relative w-[42%] shrink-0 overflow-hidden rounded-lg bg-[#F5F8F2] sm:w-[45%] sm:rounded-xl">
-                      <img
+        <div className="mt-12 overflow-hidden">
+          <div
+            className="flex transition-transform duration-500 ease-out"
+            style={{
+              transform: `translateX(-${safeCurrentSlide * (100 / visibleCount)}%)`,
+            }}
+          >
+            {featuredProducts.map((product) => (
+              <div
+                key={product.id}
+                className="shrink-0 px-2 sm:px-3"
+                style={{ width: `${100 / visibleCount}%` }}
+              >
+                <article className="group h-full overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl">
+                  <div className="relative overflow-hidden bg-[#f3f3f1]">
+                    <div className="relative aspect-[4/4.2] w-full">
+                      <Image
                         src={product.image}
                         alt={product.name}
-                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+                        fill
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
+                        className="object-cover transition duration-500 group-hover:scale-105"
                       />
+                    </div>
 
-                      <span className="absolute left-2 top-2 rounded-md bg-[#347A35] px-2 py-1 text-[10px] font-semibold text-white sm:left-3 sm:top-3 sm:text-xs">
-                        Featured
+                    <div className="absolute left-4 top-4 flex flex-col gap-2">
+                      {product.featured && (
+                        <span className="inline-flex w-fit rounded-full bg-amber-500 px-3 py-1 text-xs font-semibold text-white shadow-sm">
+                          Featured
+                        </span>
+                      )}
+
+                      <span className="inline-flex w-fit rounded-full bg-green-700 px-3 py-1 text-xs font-semibold text-white shadow-sm">
+                        -{product.discount}%
                       </span>
                     </div>
 
-                    {/* Product Information */}
-                    <div className="flex min-w-0 flex-1 flex-col justify-center px-2.5 sm:px-4 lg:px-5">
+                    <button
+                      type="button"
+                      aria-label={`Add ${product.name} to wishlist`}
+                      className="absolute right-4 top-4 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-slate-500 shadow-sm transition hover:bg-green-50 hover:text-green-700"
+                    >
+                      <Heart className="h-5 w-5" />
+                    </button>
 
-                      <p className="text-[10px] font-semibold uppercase tracking-wide text-[#438D3B] sm:text-xs">
+                    <button
+                      type="button"
+                      className="absolute inset-x-4 bottom-4 inline-flex translate-y-3 items-center justify-center gap-2 rounded-2xl bg-green-700 px-4 py-3 text-sm font-semibold text-white opacity-0 shadow-lg transition duration-300 group-hover:translate-y-0 group-hover:opacity-100"
+                    >
+                      <ShoppingCart className="h-4 w-4" />
+                      Add to Cart
+                    </button>
+                  </div>
+
+                  <div className="p-5">
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-green-700">
                         {product.category}
                       </p>
 
-                      <h3 className="mt-2 line-clamp-2 text-sm font-bold leading-5 text-[#1A1A1A] sm:text-base sm:leading-6 lg:text-lg">
-                        {product.name}
-                      </h3>
-
-                      {/* Rating */}
-                      <div className="mt-2 flex flex-wrap items-center gap-1">
-                        <div className="flex items-center gap-0.5">
-                          {[1, 2, 3, 4, 5].map((i) => (
-                            <Star
-                              key={i}
-                              size={12}
-                              className={
-                                i <= Math.round(product.rating)
-                                  ? "fill-[#F5B82E] text-[#F5B82E]"
-                                  : "fill-gray-200 text-gray-200"
-                              }
-                            />
-                          ))}
-                        </div>
-
-                        <span className="text-[10px] text-[#888] sm:text-xs">
-                          ({product.reviews} Reviews)
+                      <div className="inline-flex items-center gap-1 text-sm text-slate-600">
+                        <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
+                        <span className="font-medium text-slate-800">
+                          {product.rating}
                         </span>
-                      </div>
-
-                      {/* Price */}
-                      <div className="mt-3 flex flex-wrap items-baseline gap-2">
-                        <span className="text-base font-bold text-[#1A1A1A] sm:text-xl">
-                          ৳{product.price}
+                        <span className="text-slate-400">
+                          ({product.reviews})
                         </span>
-
-                        <span className="text-xs text-[#999] line-through sm:text-sm">
-                          ৳{product.oldPrice}
-                        </span>
-                      </div>
-
-                      {/* Action Buttons */}
-                      <div className="mt-4 flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          className="inline-flex items-center gap-1.5 rounded-md bg-[#347A35] px-2.5 py-2 text-[10px] font-semibold text-white transition-colors hover:bg-[#28642A] sm:px-4 sm:text-xs"
-                        >
-                          <ShoppingBag size={14} />
-                          BUY NOW
-                        </button>
-
-                        <button
-                          type="button"
-                          aria-label="Add to wishlist"
-                          className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E5E5E5] text-[#666] transition-all hover:border-red-200 hover:bg-red-50 hover:text-[#E53935]"
-                        >
-                          <Heart size={16} />
-                        </button>
-
-                        <button
-                          type="button"
-                          aria-label="Compare product"
-                          className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E5E5E5] text-[#666] transition-all hover:border-[#B5D9B0] hover:bg-[#F0F7EF] hover:text-[#347A35]"
-                        >
-                          <Scale size={16} />
-                        </button>
                       </div>
                     </div>
+
+                    <h3 className="mt-3 text-2xl font-bold tracking-tight text-slate-900">
+                      {product.name}
+                    </h3>
+
+                    <p className="mt-2 text-sm leading-6 text-slate-500 sm:text-[15px]">
+                      {product.description}
+                    </p>
+
+                    <div className="mt-5 flex items-end justify-between gap-4">
+                      <div>
+                        <div className="flex items-end gap-2">
+                          <span className="text-3xl font-bold tracking-tight text-green-700">
+                            {formatPrice(product.price)}
+                          </span>
+                          <span className="pb-1 text-sm text-slate-400 line-through">
+                            {formatPrice(product.originalPrice)}
+                          </span>
+                        </div>
+
+                        <p className="mt-1 text-sm text-slate-500">
+                          Per {product.unit}
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        aria-label={`Quick add ${product.name}`}
+                        className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-green-50 text-green-700 transition hover:bg-green-700 hover:text-white"
+                      >
+                        <ShoppingBasket className="h-5 w-5" />
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                </article>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-8 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2">
+            {Array.from({ length: maxSlide + 1 }).map((_, index) => (
+              <button
+                key={index}
+                type="button"
+                aria-label={`Go to slide ${index + 1}`}
+                onClick={() => setCurrentSlide(index)}
+                className={`h-2.5 rounded-full transition-all duration-300 ${
+                  safeCurrentSlide === index
+                    ? "w-8 bg-green-700"
+                    : "w-2.5 bg-green-200 hover:bg-green-300"
+                }`}
+              />
+            ))}
           </div>
 
-          {/* Previous Button */}
-          <button
-            type="button"
-            onClick={previousSlide}
-            aria-label="Previous products"
-            className="absolute -left-2 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#E0E8DE] bg-white text-[#333] shadow-md transition-all hover:border-[#347A35] hover:bg-[#347A35] hover:text-white sm:-left-4 sm:h-10 sm:w-10"
-          >
-            <ArrowLeft size={18} />
-          </button>
-
-          {/* Next Button */}
-          <button
-            type="button"
-            onClick={nextSlide}
-            aria-label="Next products"
-            className="absolute -right-2 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#E0E8DE] bg-white text-[#333] shadow-md transition-all hover:border-[#347A35] hover:bg-[#347A35] hover:text-white sm:-right-4 sm:h-10 sm:w-10"
-          >
-            <ArrowRight size={18} />
-          </button>
-        </div>
-
-        {/* Carousel Pagination */}
-        <div className="mt-5 flex justify-center gap-2">
-          {Array.from({ length: maxSlide + 1 }).map((_, index) => (
+          <div className="flex items-center gap-3">
             <button
-              key={index}
               type="button"
-              onClick={() => setCurrentSlide(index)}
-              aria-label={`Go to slide ${index + 1}`}
-              className={`h-1.5 rounded-full transition-all duration-300 ${
-                currentSlide === index
-                  ? "w-7 bg-[#347A35]"
-                  : "w-1.5 bg-[#D1DCCF] hover:bg-[#8BBE83]"
-              }`}
-            />
-          ))}
-        </div>
-
-        
-
-        {/* Popular Products Grid */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {popularProducts.map((product) => (
-            <div
-              key={product.name}
-              className="group flex min-w-0 items-center gap-3 rounded-xl border border-[#EAEFE8] bg-white p-2.5 transition-all duration-300 hover:border-[#A7CDA1] hover:shadow-md"
+              onClick={handlePrevious}
+              aria-label="Previous products"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-green-200 bg-white text-green-700 transition hover:border-green-700 hover:bg-green-700 hover:text-white"
             >
-              {/* Product Image */}
-              <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-[#F5F8F2] sm:h-24 sm:w-24">
-                <img
-                  src={product.image}
-                  alt={product.name}
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
-                />
-              </div>
+              <ArrowLeft className="h-5 w-5" />
+            </button>
 
-              {/* Product Details */}
-              <div className="min-w-0 flex-1">
-                <p className="text-[10px] font-semibold text-[#438D3B]">
-                  {product.category}
-                </p>
-
-                <h4 className="mt-1 line-clamp-2 text-xs font-semibold leading-4 text-[#1A1A1A]">
-                  {product.name}
-                </h4>
-
-                {/* Rating */}
-                <div className="mt-1.5 flex items-center gap-0.5">
-                  {[1, 2, 3, 4, 5].map((i) => (
-                    <Star
-                      key={i}
-                      size={10}
-                      className={
-                        i <= Math.round(product.rating)
-                          ? "fill-[#F5B82E] text-[#F5B82E]"
-                          : "fill-gray-200 text-gray-200"
-                      }
-                    />
-                  ))}
-                </div>
-
-                {/* Price */}
-                <div className="mt-1.5 flex items-baseline gap-1.5">
-                  <span className="text-xs font-bold text-[#1A1A1A]">
-                    ৳{product.price}
-                  </span>
-
-                  <span className="text-[10px] text-[#999] line-through">
-                    ৳{product.oldPrice}
-                  </span>
-                </div>
-              </div>
-
-              {/* Wishlist */}
-              <button
-                type="button"
-                aria-label="Add to wishlist"
-                className="self-start rounded-full p-1 text-[#999] transition-colors hover:bg-red-50 hover:text-[#E53935]"
-              >
-                <Heart size={15} />
-              </button>
-            </div>
-          ))}
+            <button
+              type="button"
+              onClick={handleNext}
+              aria-label="Next products"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-green-200 bg-white text-green-700 transition hover:border-green-700 hover:bg-green-700 hover:text-white"
+            >
+              <ArrowRight className="h-5 w-5" />
+            </button>
+          </div>
         </div>
-
       </div>
     </section>
   );

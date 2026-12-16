@@ -1,0 +1,113 @@
+﻿import { betterAuth } from "better-auth";
+import { mongodbAdapter } from "@better-auth/mongo-adapter";
+import { MongoClient } from "mongodb";
+import { nextCookies } from "better-auth/next-js";
+
+const mongodbUri = process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/greenbasket";
+const dbName = process.env.DB_NAME || "greenbasket";
+
+declare global {
+  // eslint-disable-next-line no-var
+  var _greenbasketMongoClient: MongoClient | undefined;
+}
+
+const mongoClient = global._greenbasketMongoClient ?? new MongoClient(mongodbUri);
+
+if (process.env.NODE_ENV !== "production") {
+  global._greenbasketMongoClient = mongoClient;
+}
+
+const db = mongoClient.db(dbName);
+
+export const auth = betterAuth({
+  baseURL: process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
+  secret: process.env.BETTER_AUTH_SECRET,
+  database: mongodbAdapter(db, {
+    client: mongoClient,
+    usePlural: true,
+  }),
+  emailAndPassword: {
+    enabled: true,
+    minPasswordLength: 6,
+    maxPasswordLength: 128,
+    autoSignIn: true,
+  },
+  user: {
+    additionalFields: {
+      role: {
+        type: "string",
+        required: true,
+        defaultValue: "customer",
+        input: true,
+      },
+      photoURL: {
+        type: "string",
+        required: false,
+        input: true,
+      },
+    },
+  },
+  session: {
+    expiresIn: 60 * 60 * 24 * 7,
+    updateAge: 60 * 60 * 24,
+    cookieCache: {
+      enabled: true,
+      maxAge: 5 * 60,
+    },
+  },
+  trustedOrigins: [
+    process.env.BETTER_AUTH_URL,
+    process.env.NEXT_PUBLIC_APP_URL,
+    "http://localhost:3000",
+  ].filter((origin): origin is string => Boolean(origin)),
+  databaseHooks: {
+    user: {
+      create: {
+        before: async (user) => {
+          const requestedRole =
+            typeof (user as Record<string, unknown>).role === "string"
+              ? ((user as Record<string, unknown>).role as string)
+              : "customer";
+
+          const allowedRoles = new Set(["customer", "manager"]);
+          const role = allowedRoles.has(requestedRole) ? requestedRole : "customer";
+
+          const photoURLRaw = (user as Record<string, unknown>).photoURL;
+          const photoURL =
+            typeof photoURLRaw === "string" && photoURLRaw.trim().length > 0
+              ? photoURLRaw.trim()
+              : null;
+
+          const name =
+            typeof user.name === "string" && user.name.trim().length > 0
+              ? user.name.trim()
+              : user.name;
+
+          return {
+            data: {
+              ...user,
+              name,
+              role,
+              photoURL,
+              // keep Better Auth's image field in sync when a photo URL is provided
+              image:
+                typeof user.image === "string" && user.image.trim().length > 0
+                  ? user.image
+                  : photoURL,
+            },
+          };
+        },
+      },
+    },
+  },
+  advanced: {
+    defaultCookieAttributes: {
+      sameSite: "lax",
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+    },
+  },
+  plugins: [nextCookies()],
+});
+
+export type Session = typeof auth.$Infer.Session;

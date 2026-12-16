@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -181,26 +181,21 @@ export default function Navbar({
             </>
           ) : (
             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  className="group flex h-12 items-center gap-2 rounded-full border border-transparent px-2.5 transition-all hover:border-green-100 hover:bg-green-50"
-                >
-                  <Avatar className="h-9 w-9 border-2 border-green-100">
-                    <AvatarFallback className="bg-green-100 font-bold text-green-700">
-                      {avatarLetter}
-                    </AvatarFallback>
-                  </Avatar>
+              <DropdownMenuTrigger className="group flex h-12 items-center gap-2 rounded-full border border-transparent px-2.5 transition-all hover:border-green-100 hover:bg-green-50 outline-none">
+                <Avatar className="h-9 w-9 border-2 border-green-100">
+                  <AvatarFallback className="bg-green-100 font-bold text-green-700">
+                    {avatarLetter}
+                  </AvatarFallback>
+                </Avatar>
 
-                  <span className="max-w-28 truncate text-sm font-semibold text-gray-700">
-                    {user.name}
-                  </span>
+                <span className="max-w-28 truncate text-sm font-semibold text-gray-700">
+                  {user.name}
+                </span>
 
-                  <ChevronDown
-                    size={15}
-                    className="text-gray-400 transition-transform group-data-[state=open]:rotate-180"
-                  />
-                </Button>
+                <ChevronDown
+                  size={15}
+                  className="text-gray-400 transition-transform group-data-[state=open]:rotate-180"
+                />
               </DropdownMenuTrigger>
 
               <DropdownMenuContent
@@ -232,20 +227,20 @@ export default function Navbar({
 
                 <DropdownMenuSeparator />
 
-                <DropdownMenuItem asChild>
+                <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-2.5">
                   <Link
                     href="/profile"
-                    className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5"
+                    className="flex w-full items-center gap-3"
                   >
                     <UserCircle size={17} className="text-green-600" />
                     <span>My Profile</span>
                   </Link>
                 </DropdownMenuItem>
 
-                <DropdownMenuItem asChild>
+                <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-2.5">
                   <Link
                     href={dashboardHref}
-                    className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5"
+                    className="flex w-full items-center gap-3"
                   >
                     <LayoutDashboard size={17} className="text-green-600" />
                     <span>Dashboard</span>
@@ -253,10 +248,10 @@ export default function Navbar({
                 </DropdownMenuItem>
 
                 {user.role === "store_manager" && (
-                  <DropdownMenuItem asChild>
+                  <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-2.5">
                     <Link
                       href="/manager/store"
-                      className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5"
+                      className="flex w-full items-center gap-3"
                     >
                       <Store size={17} className="text-green-600" />
                       <span>Store Settings</span>
@@ -265,10 +260,10 @@ export default function Navbar({
                 )}
 
                 {user.role === "admin" && (
-                  <DropdownMenuItem asChild>
+                  <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-2.5">
                     <Link
                       href="/admin/dashboard"
-                      className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5"
+                      className="flex w-full items-center gap-3"
                     >
                       <ShieldCheck size={17} className="text-green-600" />
                       <span>Admin Panel</span>
@@ -434,24 +429,20 @@ export default function Navbar({
                   </>
                 ) : (
                   <div className="mt-auto flex flex-col gap-3">
-                    <Button
-                      asChild
-                      variant="outline"
-                      className="h-12 w-full rounded-xl border-green-200 font-semibold text-green-700 hover:bg-green-50"
-                    >
-                      <Link href="/login" onClick={closeMobileMenu}>
+                    <Link href="/login" onClick={closeMobileMenu} className="w-full">
+                      <Button
+                        variant="outline"
+                        className="h-12 w-full rounded-xl border-green-200 font-semibold text-green-700 hover:bg-green-50"
+                      >
                         Login
-                      </Link>
-                    </Button>
+                      </Button>
+                    </Link>
 
-                    <Button
-                      asChild
-                      className="h-12 w-full rounded-xl bg-green-600 font-semibold text-white shadow-md shadow-green-600/20 hover:bg-green-700"
-                    >
-                      <Link href="/register" onClick={closeMobileMenu}>
+                    <Link href="/register" onClick={closeMobileMenu} className="w-full">
+                      <Button className="h-12 w-full rounded-xl bg-green-600 font-semibold text-white shadow-md shadow-green-600/20 hover:bg-green-700">
                         Get Started
-                      </Link>
-                    </Button>
+                      </Button>
+                    </Link>
                   </div>
                 )}
 
@@ -460,7 +451,7 @@ export default function Navbar({
                     Fresh groceries, delivered with care.
                   </p>
                   <p className="mt-1 text-[10px] text-green-600">
-                    © 2026 GreenBasket
+                    Ac 2026 GreenBasket
                   </p>
                 </div>
               </div>

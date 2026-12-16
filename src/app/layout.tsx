@@ -1,8 +1,8 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 
-import Navbar from "@/components/shared/navbar";
+import NavbarClient from "@/components/shared/navbar-client";
 import "./globals.css";
 import Footer from "@/components/shared/footer";
 
@@ -32,7 +32,7 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-screen flex flex-col">
-        <Navbar />
+        <NavbarClient />
         <main className="flex-1">{children}
           <Footer />
         </main>
