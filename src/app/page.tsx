@@ -1,4 +1,5 @@
 import FeaturedCategories from '@/components/home/featured-categories';
+import FeaturedProducts from '@/components/home/featured-products';
 import HeroBanner from '@/components/home/HeroBanner';
 import PromotionalBanner from '@/components/home/promotional-banner';
 import SpecialOffers from '@/components/home/special-offers';
@@ -13,6 +14,7 @@ const HomePage = () => {
      <SpecialOffers />
      <WhyChooseUs />
      <PromotionalBanner />
+     <FeaturedProducts /> 
     </div>
   );
 };
