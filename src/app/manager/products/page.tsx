@@ -18,6 +18,9 @@ import {
   SlidersHorizontal,
   X,
   Pencil,
+  Trash2,
+  AlertTriangle,
+  RefreshCw,
 } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
@@ -55,6 +58,11 @@ export default function ManagerProductsPage() {
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [stockFilter, setStockFilter] = useState<StockFilter>("all");
   const [sortOrder, setSortOrder] = useState("newest");
+
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
 
   const fetchProducts = useCallback(async () => {
     try {
@@ -108,6 +116,56 @@ export default function ManagerProductsPage() {
 
     fetchProducts();
   }, [session, sessionPending, router, fetchProducts]);
+
+  useEffect(() => {
+    if (!successMessage) return;
+
+    const timer = setTimeout(() => {
+      setSuccessMessage("");
+    }, 3500);
+
+    return () => clearTimeout(timer);
+  }, [successMessage]);
+
+  const handleDeleteProduct = async () => {
+    if (!selectedProduct) return;
+
+    try {
+      setDeletingId(selectedProduct._id);
+      setDeleteError("");
+
+      const response = await fetch(
+        `${API_BASE_URL}/api/manager/products/${selectedProduct._id}`,
+        {
+          method: "DELETE",
+          credentials: "include",
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Failed to delete product");
+      }
+
+      setProducts((previousProducts) =>
+        previousProducts.filter(
+          (product) => product._id !== selectedProduct._id
+        )
+      );
+
+      setSuccessMessage(`${selectedProduct.name} deleted successfully.`);
+      setSelectedProduct(null);
+    } catch (error) {
+      setDeleteError(
+        error instanceof Error
+          ? error.message
+          : "Something went wrong while deleting the product."
+      );
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   const categories = useMemo(() => {
     return Array.from(
@@ -228,6 +286,22 @@ export default function ManagerProductsPage() {
 
   return (
     <div className="space-y-7 p-4 sm:p-6 lg:p-8">
+      {successMessage && (
+        <div className="fixed right-4 top-5 z-[100] flex max-w-sm items-center gap-3 rounded-2xl border border-green-200 bg-white px-5 py-4 shadow-xl">
+          <CheckCircle2 className="h-5 w-5 shrink-0 text-green-600" />
+          <p className="text-sm font-semibold text-gray-800">
+            {successMessage}
+          </p>
+          <button
+            onClick={() => setSuccessMessage("")}
+            className="ml-auto text-gray-400 hover:text-gray-700"
+            aria-label="Close notification"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
       <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
         <div>
           <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-green-700">
@@ -487,13 +561,26 @@ export default function ManagerProductsPage() {
                       </td>
 
                       <td className="px-6 py-4">
-                        <Link
-                          href={`/manager/products/${product._id}/edit`}
-                          className="inline-flex items-center gap-1.5 text-xs font-bold text-green-700 transition hover:text-green-900"
-                        >
-                          Edit Product
-                          <ArrowRight className="h-3.5 w-3.5" />
-                        </Link>
+                        <div className="flex items-center gap-4">
+                          <Link
+                            href={`/manager/products/${product._id}/edit`}
+                            className="inline-flex items-center gap-1.5 text-xs font-bold text-green-700 transition hover:text-green-900"
+                          >
+                            Edit
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </Link>
+
+                          <button
+                            onClick={() => {
+                              setSelectedProduct(product);
+                              setDeleteError("");
+                            }}
+                            className="inline-flex items-center gap-1.5 text-xs font-bold text-red-500 transition hover:text-red-700"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Delete
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -552,13 +639,26 @@ export default function ManagerProductsPage() {
                       </div>
                     </div>
 
-                    <Link
-                      href={`/manager/products/${product._id}/edit`}
-                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-700 px-4 py-3 text-sm font-semibold text-white transition hover:bg-green-800"
-                    >
-                      <Pencil className="h-4 w-4" />
-                      Edit Product
-                    </Link>
+                    <div className="grid grid-cols-2 gap-2">
+                      <Link
+                        href={`/manager/products/${product._id}/edit`}
+                        className="flex items-center justify-center gap-2 rounded-xl bg-green-700 px-3 py-3 text-sm font-semibold text-white transition hover:bg-green-800"
+                      >
+                        <Pencil className="h-4 w-4" />
+                        Edit
+                      </Link>
+
+                      <button
+                        onClick={() => {
+                          setSelectedProduct(product);
+                          setDeleteError("");
+                        }}
+                        className="flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-100"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                        Delete
+                      </button>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -586,11 +686,116 @@ export default function ManagerProductsPage() {
 
         <button
           onClick={fetchProducts}
-          className="text-left text-xs font-bold text-green-700 transition hover:text-green-900 sm:text-right"
+          className="inline-flex items-center gap-2 text-left text-xs font-bold text-green-700 transition hover:text-green-900 sm:text-right"
         >
+          <RefreshCw className="h-3.5 w-3.5" />
           Refresh Inventory
         </button>
       </div>
+
+      {selectedProduct && (
+        <div
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-gray-950/50 p-4 backdrop-blur-sm"
+          onMouseDown={(event) => {
+            if (
+              event.target === event.currentTarget &&
+              !deletingId
+            ) {
+              setSelectedProduct(null);
+              setDeleteError("");
+            }
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-product-title"
+            className="w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-2xl"
+          >
+            <div className="p-6 sm:p-7">
+              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-red-50">
+                <AlertTriangle className="h-8 w-8 text-red-500" />
+              </div>
+
+              <div className="mt-5 text-center">
+                <h2
+                  id="delete-product-title"
+                  className="text-xl font-bold text-gray-900"
+                >
+                  Delete Product?
+                </h2>
+
+                <p className="mt-2 text-sm leading-6 text-gray-500">
+                  Are you sure you want to delete this product? This action
+                  cannot be undone.
+                </p>
+              </div>
+
+              <div className="mt-5 flex items-center gap-3 rounded-2xl border border-gray-100 bg-gray-50 p-3">
+                <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-white">
+                  <img
+                    src={selectedProduct.image}
+                    alt={selectedProduct.name}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold text-gray-900">
+                    {selectedProduct.name}
+                  </p>
+
+                  <p className="mt-1 text-xs text-gray-500">
+                    {selectedProduct.categoryName} · {selectedProduct.unit}
+                  </p>
+                </div>
+              </div>
+
+              {deleteError && (
+                <div className="mt-4 flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 p-3">
+                  <CircleAlert className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
+                  <p className="text-xs leading-5 text-red-600">
+                    {deleteError}
+                  </p>
+                </div>
+              )}
+
+              <div className="mt-6 grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  disabled={Boolean(deletingId)}
+                  onClick={() => {
+                    setSelectedProduct(null);
+                    setDeleteError("");
+                  }}
+                  className="rounded-xl border border-gray-200 px-4 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="button"
+                  disabled={Boolean(deletingId)}
+                  onClick={handleDeleteProduct}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-red-500 px-4 py-3 text-sm font-semibold text-white transition hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {deletingId === selectedProduct._id ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Deleting...
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 className="h-4 w-4" />
+                      Delete Product
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
