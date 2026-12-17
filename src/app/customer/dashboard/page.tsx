@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { useEffect } from "react";
@@ -50,12 +50,21 @@ export default function CustomerDashboardPage() {
             <p className="mt-1">{getRoleLabel(user.role)}</p>
           </div>
         </div>
-        <div className="mt-6">
-          <Link href="/shop" className="inline-flex rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800">
-            Browse Shop
-          </Link>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link
+                href="/customer/dashboard/offers"
+                className="inline-flex rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800"
+              >
+                View Special Offers
+              </Link>
+              <Link
+                href="/shop"
+                className="inline-flex rounded-lg border border-green-200 bg-green-50 px-4 py-2 text-sm font-semibold text-green-800 hover:bg-green-100"
+              >
+                Browse Shop
+              </Link>
+            </div>
         </div>
-      </div>
     </main>
   );
 }
