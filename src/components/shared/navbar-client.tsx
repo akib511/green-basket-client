@@ -1,9 +1,12 @@
 ﻿"use client";
 
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+
 import Navbar from "@/components/shared/navbar";
 import { authClient } from "@/lib/auth-client";
 import { getDashboardPathForRole, normalizeRole } from "@/lib/auth-utils";
+import { fetchCart, type CartData } from "@/lib/api";
 
 type SessionUser = {
   name?: string | null;
@@ -14,6 +17,8 @@ type SessionUser = {
 export default function NavbarClient() {
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
+
+  const [cartCount, setCartCount] = useState(0);
 
   const user = session?.user as SessionUser | undefined;
   const role = normalizeRole(user?.role);
@@ -31,14 +36,52 @@ export default function NavbarClient() {
       }
     : null;
 
+  const updateCartCount = useCallback(async () => {
+    try {
+      const result = await fetchCart();
+
+      if (result.success && result.data) {
+        setCartCount(result.data.totalQuantity);
+      }
+    } catch (error) {
+      console.error("Cart Count Error:", error);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isPending) return;
+
+    if (!navbarUser) {
+      setCartCount(0);
+      return;
+    }
+
+    updateCartCount();
+
+    const handleCartUpdate = (event: Event) => {
+      const customEvent = event as CustomEvent<CartData>;
+
+      if (customEvent.detail) {
+        setCartCount(customEvent.detail.totalQuantity);
+      } else {
+        updateCartCount();
+      }
+    };
+
+    window.addEventListener("cart-updated", handleCartUpdate);
+
+    return () => {
+      window.removeEventListener("cart-updated", handleCartUpdate);
+    };
+  }, [isPending, navbarUser?.email, updateCartCount]);
+
   const handleLogout = async () => {
     await authClient.signOut();
+    setCartCount(0);
     router.push("/login");
     router.refresh();
   };
 
-  // Avoid flicker/layout mismatch by rendering the existing navbar during load.
-  // Once loaded, it reflects the real session state.
   if (isPending) {
     return <Navbar user={null} cartCount={0} />;
   }
@@ -46,13 +89,12 @@ export default function NavbarClient() {
   return (
     <Navbar
       user={navbarUser}
-      cartCount={0}
+      cartCount={cartCount}
       onLogout={navbarUser ? handleLogout : undefined}
     />
   );
 }
 
-// Helper for places that need a role-aware dashboard path from session data.
 export function getSessionDashboardPath(role: unknown) {
   return getDashboardPathForRole(role);
 }

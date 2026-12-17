@@ -1,0 +1,423 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import {
+  ShoppingCart,
+  Plus,
+  Minus,
+  Trash2,
+  ArrowRight,
+  ShoppingBag,
+  Loader2,
+  Store,
+  Leaf,
+} from "lucide-react";
+
+import {
+  fetchCart,
+  updateCartItem,
+  removeCartItem,
+  clearCart,
+  type CartData,
+} from "@/lib/api";
+
+export default function CartPage() {
+  const [cart, setCart] = useState<CartData>({
+    items: [],
+    totalQuantity: 0,
+    subtotal: 0,
+    totalItems: 0,
+  });
+
+  const [loading, setLoading] = useState(true);
+  const [updatingProduct, setUpdatingProduct] = useState<string | null>(null);
+  const [removingProduct, setRemovingProduct] = useState<string | null>(null);
+  const [clearing, setClearing] = useState(false);
+  const [message, setMessage] = useState("");
+
+  const loadCart = useCallback(async () => {
+    try {
+      const result = await fetchCart();
+
+      if (result.success && result.data) {
+        setCart(result.data);
+      }
+    } catch {
+      setMessage("Unable to load your cart. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadCart();
+  }, [loadCart]);
+
+  const formatPrice = (price: number) =>
+    `৳${price.toLocaleString("en-BD", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })}`;
+
+  const handleQuantityChange = async (
+    productId: string,
+    quantity: number,
+  ) => {
+    if (quantity < 1) return;
+
+    setUpdatingProduct(productId);
+    setMessage("");
+
+    try {
+      const result = await updateCartItem(productId, quantity);
+
+      if (result.success) {
+        await loadCart();
+        window.dispatchEvent(new Event("cart-updated"));
+      } else {
+        setMessage(result.message || "Unable to update quantity.");
+      }
+    } catch {
+      setMessage("Something went wrong. Please try again.");
+    } finally {
+      setUpdatingProduct(null);
+    }
+  };
+
+  const handleRemove = async (productId: string) => {
+    setRemovingProduct(productId);
+    setMessage("");
+
+    try {
+      const result = await removeCartItem(productId);
+
+      if (result.success) {
+        await loadCart();
+        window.dispatchEvent(new Event("cart-updated"));
+      } else {
+        setMessage(result.message || "Unable to remove product.");
+      }
+    } catch {
+      setMessage("Something went wrong. Please try again.");
+    } finally {
+      setRemovingProduct(null);
+    }
+  };
+
+  const handleClearCart = async () => {
+    if (!window.confirm("Are you sure you want to clear your cart?")) {
+      return;
+    }
+
+    setClearing(true);
+    setMessage("");
+
+    try {
+      const result = await clearCart();
+
+      if (result.success) {
+        await loadCart();
+        window.dispatchEvent(new Event("cart-updated"));
+      } else {
+        setMessage(result.message || "Unable to clear cart.");
+      }
+    } catch {
+      setMessage("Something went wrong. Please try again.");
+    } finally {
+      setClearing(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 className="h-9 w-9 animate-spin text-green-600" />
+          <p className="text-sm font-medium text-gray-500">
+            Loading your cart...
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <section className="min-h-screen bg-[#F7F9F5] px-4 py-10 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl">
+        {/* Header */}
+        <div className="mb-8">
+          <div className="mb-2 flex items-center gap-2 text-sm font-medium text-green-700">
+            <Leaf size={16} />
+            <span>GreenBasket Shopping</span>
+          </div>
+
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h1 className="text-3xl font-extrabold tracking-tight text-gray-900 sm:text-4xl">
+                My Shopping Cart
+              </h1>
+              <p className="mt-2 text-sm text-gray-500">
+                Review your groceries before proceeding to checkout.
+              </p>
+            </div>
+
+            <span className="rounded-full bg-green-100 px-4 py-2 text-sm font-semibold text-green-800">
+              {cart.totalQuantity} Items
+            </span>
+          </div>
+        </div>
+
+        {message && (
+          <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+            {message}
+          </div>
+        )}
+
+        {cart.items.length === 0 ? (
+          <div className="rounded-3xl border border-green-100 bg-white px-6 py-16 text-center shadow-sm">
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-green-50 text-green-600">
+              <ShoppingCart size={36} />
+            </div>
+
+            <h2 className="mt-6 text-2xl font-bold text-gray-900">
+              Your Cart is Empty
+            </h2>
+
+            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-gray-500">
+              You haven't added any groceries yet. Explore our marketplace
+              and find something fresh for your home.
+            </p>
+
+            <Link
+              href="/shop"
+              className="mt-7 inline-flex h-12 items-center gap-2 rounded-xl bg-green-600 px-6 text-sm font-semibold text-white shadow-md shadow-green-600/20 transition hover:bg-green-700"
+            >
+              <ShoppingBag size={18} />
+              Explore Products
+              <ArrowRight size={17} />
+            </Link>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+            {/* Cart Products */}
+            <div className="space-y-4 lg:col-span-2">
+              <div className="flex items-center justify-between rounded-2xl border border-green-100 bg-white px-5 py-4">
+                <div>
+                  <h2 className="font-bold text-gray-900">
+                    Cart Items ({cart.totalItems})
+                  </h2>
+                  <p className="mt-1 text-xs text-gray-500">
+                    Your selected grocery products
+                  </p>
+                </div>
+
+                <button
+                  onClick={handleClearCart}
+                  disabled={clearing}
+                  className="flex items-center gap-1.5 text-xs font-semibold text-red-500 transition hover:text-red-700 disabled:opacity-50"
+                >
+                  {clearing ? (
+                    <Loader2 size={15} className="animate-spin" />
+                  ) : (
+                    <Trash2 size={15} />
+                  )}
+                  Clear Cart
+                </button>
+              </div>
+
+              {cart.items.map((item) => (
+                <div
+                  key={item.productId}
+                  className="rounded-2xl border border-green-100 bg-white p-4 shadow-sm transition hover:shadow-md sm:p-5"
+                >
+                  <div className="flex gap-4">
+                    {/* Product Image */}
+                    <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-green-50 sm:h-28 sm:w-28">
+                      {item.imageUrl ? (
+                        <Image
+                          src={item.imageUrl}
+                          alt={item.productName}
+                          fill
+                          unoptimized
+                          sizes="112px"
+                          className="object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center text-green-300">
+                          <ShoppingBag size={30} />
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Product Information */}
+                    <div className="flex min-w-0 flex-1 flex-col justify-between">
+                      <div>
+                        <h3 className="line-clamp-2 font-bold text-gray-900">
+                          {item.productName}
+                        </h3>
+
+                        <p className="mt-1 flex items-center gap-1 text-xs text-gray-500">
+                          <Store size={13} />
+                          {item.storeName}
+                        </p>
+
+                        <p className="mt-2 text-sm font-bold text-green-700">
+                          {formatPrice(item.price)}
+                          <span className="ml-1 font-normal text-gray-400">
+                            / {item.unit}
+                          </span>
+                        </p>
+                      </div>
+
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                        {/* Quantity */}
+                        <div className="flex h-9 items-center rounded-lg border border-green-100">
+                          <button
+                            onClick={() =>
+                              handleQuantityChange(
+                                item.productId,
+                                item.quantity - 1,
+                              )
+                            }
+                            disabled={
+                              item.quantity <= 1 ||
+                              updatingProduct === item.productId
+                            }
+                            aria-label="Decrease quantity"
+                            className="flex h-9 w-9 items-center justify-center text-gray-600 transition hover:bg-green-50 disabled:opacity-30"
+                          >
+                            <Minus size={14} />
+                          </button>
+
+                          <span className="min-w-8 text-center text-sm font-bold text-gray-800">
+                            {updatingProduct === item.productId ? (
+                              <Loader2
+                                size={14}
+                                className="mx-auto animate-spin"
+                              />
+                            ) : (
+                              item.quantity
+                            )}
+                          </span>
+
+                          <button
+                            onClick={() =>
+                              handleQuantityChange(
+                                item.productId,
+                                item.quantity + 1,
+                              )
+                            }
+                            disabled={updatingProduct === item.productId}
+                            aria-label="Increase quantity"
+                            className="flex h-9 w-9 items-center justify-center text-gray-600 transition hover:bg-green-50 disabled:opacity-30"
+                          >
+                            <Plus size={14} />
+                          </button>
+                        </div>
+
+                        <div className="flex items-center gap-4">
+                          <span className="font-extrabold text-gray-900">
+                            {formatPrice(item.price * item.quantity)}
+                          </span>
+
+                          <button
+                            onClick={() => handleRemove(item.productId)}
+                            disabled={removingProduct === item.productId}
+                            aria-label={`Remove ${item.productName}`}
+                            className="flex h-9 w-9 items-center justify-center rounded-lg text-red-400 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
+                          >
+                            {removingProduct === item.productId ? (
+                              <Loader2 size={17} className="animate-spin" />
+                            ) : (
+                              <Trash2 size={17} />
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+
+              <Link
+                href="/shop"
+                className="inline-flex items-center gap-2 px-1 py-2 text-sm font-semibold text-green-700 transition hover:text-green-900"
+              >
+                <ArrowRight size={16} className="rotate-180" />
+                Continue Shopping
+              </Link>
+            </div>
+
+            {/* Order Summary */}
+            <aside className="rounded-2xl border border-green-100 bg-white p-5 shadow-sm lg:sticky lg:top-24">
+              <h2 className="text-lg font-extrabold text-gray-900">
+                Order Summary
+              </h2>
+
+              <div className="mt-6 space-y-4 text-sm">
+                <div className="flex justify-between text-gray-500">
+                  <span>Total Products</span>
+                  <span className="font-semibold text-gray-800">
+                    {cart.totalItems}
+                  </span>
+                </div>
+
+                <div className="flex justify-between text-gray-500">
+                  <span>Total Quantity</span>
+                  <span className="font-semibold text-gray-800">
+                    {cart.totalQuantity}
+                  </span>
+                </div>
+
+                <div className="flex justify-between text-gray-500">
+                  <span>Subtotal</span>
+                  <span className="font-semibold text-gray-800">
+                    {formatPrice(cart.subtotal)}
+                  </span>
+                </div>
+
+                <div className="border-t border-dashed border-gray-200 pt-4">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-gray-900">
+                      Total Amount
+                    </span>
+                    <span className="text-xl font-extrabold text-green-700">
+                      {formatPrice(cart.subtotal)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-6 rounded-xl bg-green-50 p-4">
+                <div className="flex items-start gap-2">
+                  <Leaf
+                    size={17}
+                    className="mt-0.5 shrink-0 text-green-600"
+                  />
+                  <p className="text-xs leading-5 text-green-800">
+                    Fresh groceries from trusted local stores, delivered
+                    with care.
+                  </p>
+                </div>
+              </div>
+
+              <Link
+                href="/checkout"
+                className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-green-600 px-4 text-sm font-bold text-white shadow-md shadow-green-600/20 transition hover:bg-green-700"
+              >
+                Proceed to Checkout
+                <ArrowRight size={17} />
+              </Link>
+
+              <p className="mt-3 text-center text-[11px] text-gray-400">
+                Shipping and payment details are calculated at checkout.
+              </p>
+            </aside>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

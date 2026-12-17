@@ -54,29 +54,55 @@ export interface CartData {
   totalItems: number;
 }
 
-export async function fetchManagerContext(): Promise<
-  ApiResponse<ManagerContext>
-> {
-  try {
-    const response = await fetch(`${API_BASE_URL}/api/manager/me`, {
-      method: "GET",
-      credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
+// Notify Navbar and other cart components
+function notifyCartUpdated(data?: CartData) {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent("cart-updated", {
+        detail: data,
+      }),
+    );
+  }
+}
 
+// Shared response handler
+async function getResponse<T>(
+  response: Response,
+  fallbackMessage: string,
+): Promise<ApiResponse<T>> {
+  try {
     const data = await response.json();
 
     if (!response.ok) {
       return {
         success: false,
-        message: data.message || "Failed to fetch manager context",
+        message: data.message || fallbackMessage,
         error: data.error,
       };
     }
 
     return data;
+  } catch {
+    return {
+      success: false,
+      message: fallbackMessage,
+    };
+  }
+}
+
+// Manager Context
+export async function fetchManagerContext(): Promise<
+  ApiResponse<ManagerContext>
+> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/manager/me`, {
+      credentials: "include",
+    });
+
+    return getResponse<ManagerContext>(
+      response,
+      "Failed to fetch manager context",
+    );
   } catch (error) {
     return {
       success: false,
@@ -86,6 +112,7 @@ export async function fetchManagerContext(): Promise<
   }
 }
 
+// Manager Dashboard Statistics
 export async function fetchManagerDashboardStats(): Promise<
   ApiResponse<ManagerDashboardStats>
 > {
@@ -93,26 +120,15 @@ export async function fetchManagerDashboardStats(): Promise<
     const response = await fetch(
       `${API_BASE_URL}/api/manager/dashboard`,
       {
-        method: "GET",
         credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-        },
         cache: "no-store",
-      }
+      },
     );
 
-    const data = await response.json();
-
-    if (!response.ok) {
-      return {
-        success: false,
-        message: data.message || "Failed to fetch dashboard statistics",
-        error: data.error,
-      };
-    }
-
-    return data;
+    return getResponse<ManagerDashboardStats>(
+      response,
+      "Failed to fetch dashboard statistics",
+    );
   } catch (error) {
     return {
       success: false,
@@ -126,21 +142,11 @@ export async function fetchManagerDashboardStats(): Promise<
 export async function fetchCart(): Promise<ApiResponse<CartData>> {
   try {
     const response = await fetch(`${API_BASE_URL}/api/cart`, {
-      method: "GET",
       credentials: "include",
       cache: "no-store",
     });
 
-    const data = await response.json();
-
-    if (!response.ok) {
-      return {
-        success: false,
-        message: data.message || "Failed to fetch cart",
-      };
-    }
-
-    return data;
+    return getResponse<CartData>(response, "Failed to fetch cart");
   } catch (error) {
     return {
       success: false,
@@ -153,7 +159,7 @@ export async function fetchCart(): Promise<ApiResponse<CartData>> {
 // Add Product to Cart
 export async function addToCart(
   productId: string,
-  quantity = 1
+  quantity = 1,
 ): Promise<ApiResponse<CartData>> {
   try {
     const response = await fetch(`${API_BASE_URL}/api/cart/items`, {
@@ -165,16 +171,16 @@ export async function addToCart(
       body: JSON.stringify({ productId, quantity }),
     });
 
-    const data = await response.json();
+    const result = await getResponse<CartData>(
+      response,
+      "Failed to add product to cart",
+    );
 
-    if (!response.ok) {
-      return {
-        success: false,
-        message: data.message || "Failed to add product to cart",
-      };
+    if (result.success) {
+      notifyCartUpdated(result.data);
     }
 
-    return data;
+    return result;
   } catch (error) {
     return {
       success: false,
@@ -187,7 +193,7 @@ export async function addToCart(
 // Update Cart Item Quantity
 export async function updateCartItem(
   productId: string,
-  quantity: number
+  quantity: number,
 ): Promise<ApiResponse<CartData>> {
   try {
     const response = await fetch(
@@ -199,19 +205,19 @@ export async function updateCartItem(
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ quantity }),
-      }
+      },
     );
 
-    const data = await response.json();
+    const result = await getResponse<CartData>(
+      response,
+      "Failed to update cart item",
+    );
 
-    if (!response.ok) {
-      return {
-        success: false,
-        message: data.message || "Failed to update cart item",
-      };
+    if (result.success) {
+      notifyCartUpdated(result.data);
     }
 
-    return data;
+    return result;
   } catch (error) {
     return {
       success: false,
@@ -223,7 +229,7 @@ export async function updateCartItem(
 
 // Remove Product from Cart
 export async function removeCartItem(
-  productId: string
+  productId: string,
 ): Promise<ApiResponse<CartData>> {
   try {
     const response = await fetch(
@@ -231,19 +237,19 @@ export async function removeCartItem(
       {
         method: "DELETE",
         credentials: "include",
-      }
+      },
     );
 
-    const data = await response.json();
+    const result = await getResponse<CartData>(
+      response,
+      "Failed to remove cart item",
+    );
 
-    if (!response.ok) {
-      return {
-        success: false,
-        message: data.message || "Failed to remove cart item",
-      };
+    if (result.success) {
+      notifyCartUpdated(result.data);
     }
 
-    return data;
+    return result;
   } catch (error) {
     return {
       success: false,
@@ -261,16 +267,16 @@ export async function clearCart(): Promise<ApiResponse<CartData>> {
       credentials: "include",
     });
 
-    const data = await response.json();
+    const result = await getResponse<CartData>(
+      response,
+      "Failed to clear cart",
+    );
 
-    if (!response.ok) {
-      return {
-        success: false,
-        message: data.message || "Failed to clear cart",
-      };
+    if (result.success) {
+      notifyCartUpdated(result.data);
     }
 
-    return data;
+    return result;
   } catch (error) {
     return {
       success: false,
