@@ -1,8 +1,20 @@
+
 "use client";
 
-import { useState, type FormEvent, type ChangeEvent, Suspense } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, LockKeyhole, Loader2, ShieldCheck, AlertCircle } from "lucide-react";
+import {
+  useState,
+  type FormEvent,
+  type ChangeEvent,
+  Suspense,
+} from "react";
+import { useSearchParams } from "next/navigation";
+import {
+  ArrowLeft,
+  LockKeyhole,
+  Loader2,
+  ShieldCheck,
+  AlertCircle,
+} from "lucide-react";
 import Link from "next/link";
 
 const API_URL =
@@ -63,7 +75,14 @@ function CheckoutContent() {
           },
           credentials: "include",
           body: JSON.stringify({
-            deliveryInfo: formData,
+            deliveryInfo: {
+              name: formData.name.trim(),
+              phone: formData.phone.trim(),
+              address: formData.address.trim(),
+              city: formData.city.trim(),
+              area: formData.area.trim(),
+              instructions: formData.note.trim(),
+            },
           }),
         }
       );
@@ -71,20 +90,28 @@ function CheckoutContent() {
       const result = await response.json();
 
       if (!response.ok) {
-        throw new Error(result.message || "Unable to start payment.");
+        throw new Error(
+          result.message || "Unable to start payment."
+        );
       }
 
-      if (!result.checkoutUrl) {
+      // Backend returns checkoutUrl inside result.data
+      const checkoutUrl =
+        result.data?.checkoutUrl || result.checkoutUrl;
+
+      if (!checkoutUrl) {
+        console.error("Stripe response:", result);
         throw new Error("Stripe checkout URL was not returned.");
       }
 
-      window.location.href = result.checkoutUrl;
+      window.location.href = checkoutUrl;
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
           : "Something went wrong. Please try again."
       );
+
       setLoading(false);
     }
   };
@@ -117,11 +144,12 @@ function CheckoutContent() {
         {cancelled && (
           <div className="mb-6 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
             <AlertCircle size={20} className="mt-0.5 shrink-0" />
+
             <div>
               <p className="font-bold">Payment was cancelled.</p>
               <p className="mt-1">
-                Your payment was not completed. You can try again whenever you
-                are ready.
+                Your payment was not completed. You can try again whenever
+                you are ready.
               </p>
             </div>
           </div>
@@ -138,6 +166,7 @@ function CheckoutContent() {
                 <label className="mb-2 block text-sm font-semibold text-gray-700">
                   Full Name *
                 </label>
+
                 <input
                   name="name"
                   value={formData.name}
@@ -152,6 +181,7 @@ function CheckoutContent() {
                 <label className="mb-2 block text-sm font-semibold text-gray-700">
                   Phone Number *
                 </label>
+
                 <input
                   name="phone"
                   type="tel"
@@ -167,6 +197,7 @@ function CheckoutContent() {
                 <label className="mb-2 block text-sm font-semibold text-gray-700">
                   Street Address *
                 </label>
+
                 <input
                   name="address"
                   value={formData.address}
@@ -181,6 +212,7 @@ function CheckoutContent() {
                 <label className="mb-2 block text-sm font-semibold text-gray-700">
                   City / District *
                 </label>
+
                 <input
                   name="city"
                   value={formData.city}
@@ -195,6 +227,7 @@ function CheckoutContent() {
                 <label className="mb-2 block text-sm font-semibold text-gray-700">
                   Area *
                 </label>
+
                 <input
                   name="area"
                   value={formData.area}
@@ -209,6 +242,7 @@ function CheckoutContent() {
                 <label className="mb-2 block text-sm font-semibold text-gray-700">
                   Delivery Note (Optional)
                 </label>
+
                 <textarea
                   name="note"
                   value={formData.note}
@@ -231,10 +265,12 @@ function CheckoutContent() {
                 <h3 className="font-bold text-[#173D23]">
                   Secure Stripe Payment
                 </h3>
+
                 <p className="mt-1 text-sm leading-6 text-gray-500">
-                  You will be redirected to Stripe's secure checkout page to
-                  complete your payment.
+                  You will be redirected to Stripe's secure checkout page
+                  to complete your payment.
                 </p>
+
                 <div className="mt-3 flex items-center gap-2 text-xs font-semibold text-[#477B43]">
                   <ShieldCheck size={15} />
                   Secure payment processing

@@ -1,43 +1,102 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense } from "react";
-import { CheckCircle2, ShoppingBag, ArrowRight, ShieldCheck } from "lucide-react";
+import { Suspense, useEffect, useState } from "react";
+import { CheckCircle2, ShoppingBag, ArrowRight, ShieldCheck, Loader2, AlertCircle } from "lucide-react";
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 function PaymentSuccessContent() {
   const searchParams = useSearchParams();
   const sessionId = searchParams.get("session_id");
 
+  const [status, setStatus] = useState<"loading" | "success" | "error">("loading");
+  const [message, setMessage] = useState("Confirming your payment...");
+
+  useEffect(() => {
+    let active = true;
+
+    const confirmPayment = async () => {
+      if (!sessionId) {
+        setStatus("error");
+        setMessage("Missing payment session. If you just paid, please check My Orders.");
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/payments/confirm`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sessionId }),
+        });
+
+        const result = await response.json().catch(() => null);
+
+        if (!active) return;
+
+        if (response.ok && result?.success) {
+          setStatus("success");
+          setMessage(result?.message || "Payment confirmed successfully.");
+          // Update navbar cart badge etc.
+          window.dispatchEvent(new Event("cart-updated"));
+          return;
+        }
+
+        // If not paid yet (rare) or another issue, still guide user to orders.
+        setStatus("error");
+        setMessage(result?.message || "Payment confirmation could not be completed. Please check My Orders.");
+      } catch (err) {
+        if (!active) return;
+        setStatus("error");
+        setMessage(err instanceof Error ? err.message : "Failed to confirm payment.");
+      }
+    };
+
+    confirmPayment();
+    return () => {
+      active = false;
+    };
+  }, [sessionId]);
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#F4F7F1] px-4 py-12">
       <div className="w-full max-w-lg rounded-3xl border border-[#E2EBDD] bg-white p-8 text-center shadow-xl sm:p-10">
-        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-green-100">
-          <CheckCircle2 size={44} className="text-green-600" />
+        <div className={`mx-auto flex h-20 w-20 items-center justify-center rounded-full ${
+          status === "error" ? "bg-amber-100" : "bg-green-100"
+        }`}>
+          {status === "loading" ? (
+            <Loader2 size={40} className="animate-spin text-green-600" />
+          ) : status === "error" ? (
+            <AlertCircle size={42} className="text-amber-600" />
+          ) : (
+            <CheckCircle2 size={44} className="text-green-600" />
+          )}
         </div>
 
-        <span className="mt-7 inline-block rounded-full bg-green-50 px-4 py-2 text-xs font-bold uppercase tracking-wider text-green-700">
-          Payment Submitted
+        <span className={`mt-7 inline-block rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wider ${
+          status === "error" ? "bg-amber-50 text-amber-700" : "bg-green-50 text-green-700"
+        }`}>
+          {status === "loading" ? "Confirming Payment" : status === "error" ? "Payment Received" : "Payment Confirmed"}
         </span>
 
         <h1 className="mt-5 text-3xl font-black text-[#173D23]">
-          Thank You!
+          {status === "loading" ? "Please wait..." : status === "error" ? "Almost there" : "Thank You!"}
         </h1>
 
         <p className="mt-3 text-sm leading-7 text-gray-500">
-          Your payment process has been completed. Stripe is notifying
-          GreenBasket to confirm your order. You can check your order status
-          from your customer dashboard.
+          {status === "loading"
+            ? "We are confirming your Stripe payment and updating your order."
+            : status === "success"
+              ? "Your payment was confirmed and your order has been updated. You can view the order details from your dashboard."
+              : `${message} Your Stripe payment may already be successful; the order status will update once confirmation completes.`}
         </p>
 
         {sessionId && (
           <div className="mt-6 rounded-xl bg-gray-50 p-4 text-left">
-            <p className="text-xs font-semibold text-gray-400">
-              PAYMENT SESSION
-            </p>
-            <p className="mt-1 break-all text-xs font-medium text-gray-600">
-              {sessionId}
-            </p>
+            <p className="text-xs font-semibold text-gray-400">PAYMENT SESSION</p>
+            <p className="mt-1 break-all text-xs font-medium text-gray-600">{sessionId}</p>
           </div>
         )}
 
