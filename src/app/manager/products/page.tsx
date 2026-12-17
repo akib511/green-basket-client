@@ -17,10 +17,10 @@ import {
   ShoppingBasket,
   SlidersHorizontal,
   X,
+  Pencil,
 } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
-import { useManagerToast } from "../layout";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
@@ -46,8 +46,6 @@ export default function ManagerProductsPage() {
   const router = useRouter();
   const { data: session, isPending: sessionPending } =
     authClient.useSession();
-
-  const { showToast } = useManagerToast();
 
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -75,9 +73,7 @@ export default function ManagerProductsPage() {
       const result = await response.json();
 
       if (!response.ok || !result.success) {
-        throw new Error(
-          result.message || "Failed to retrieve products"
-        );
+        throw new Error(result.message || "Failed to retrieve products");
       }
 
       setProducts(result.data.products || []);
@@ -232,8 +228,6 @@ export default function ManagerProductsPage() {
 
   return (
     <div className="space-y-7 p-4 sm:p-6 lg:p-8">
-      {/* Page Heading */}
-
       <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
         <div>
           <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-green-700">
@@ -258,8 +252,6 @@ export default function ManagerProductsPage() {
           Add New Product
         </Link>
       </div>
-
-      {/* Statistics */}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
@@ -295,8 +287,6 @@ export default function ManagerProductsPage() {
         />
       </div>
 
-      {/* Product Management */}
-
       <section className="overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-sm">
         <div className="border-b border-gray-100 p-5 sm:p-6">
           <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
@@ -311,42 +301,27 @@ export default function ManagerProductsPage() {
             </div>
 
             <div className="flex flex-wrap gap-2">
-              <button
-                onClick={() => setStockFilter("all")}
-                className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
-                  stockFilter === "all"
-                    ? "bg-green-700 text-white"
-                    : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                }`}
-              >
-                All ({products.length})
-              </button>
-
-              <button
-                onClick={() => setStockFilter("available")}
-                className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
-                  stockFilter === "available"
-                    ? "bg-green-700 text-white"
-                    : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                }`}
-              >
-                Available ({availableProducts})
-              </button>
-
-              <button
-                onClick={() => setStockFilter("out_of_stock")}
-                className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
-                  stockFilter === "out_of_stock"
-                    ? "bg-green-700 text-white"
-                    : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                }`}
-              >
-                Out of Stock ({outOfStockProducts})
-              </button>
+              {(["all", "available", "out_of_stock"] as const).map(
+                (filter) => (
+                  <button
+                    key={filter}
+                    onClick={() => setStockFilter(filter)}
+                    className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
+                      stockFilter === filter
+                        ? "bg-green-700 text-white"
+                        : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                    }`}
+                  >
+                    {filter === "all"
+                      ? `All (${products.length})`
+                      : filter === "available"
+                        ? `Available (${availableProducts})`
+                        : `Out of Stock (${outOfStockProducts})`}
+                  </button>
+                )
+              )}
             </div>
           </div>
-
-          {/* Filters */}
 
           <div className="mt-6 grid grid-cols-1 gap-3 md:grid-cols-3">
             <div className="relative">
@@ -400,8 +375,6 @@ export default function ManagerProductsPage() {
           </div>
         </div>
 
-        {/* Product List */}
-
         {filteredProducts.length === 0 ? (
           <div className="px-6 py-20 text-center">
             <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-green-50">
@@ -440,8 +413,6 @@ export default function ManagerProductsPage() {
           </div>
         ) : (
           <>
-            {/* Desktop Table */}
-
             <div className="hidden overflow-x-auto lg:block">
               <table className="w-full text-left">
                 <thead className="bg-gray-50/80">
@@ -516,26 +487,19 @@ export default function ManagerProductsPage() {
                       </td>
 
                       <td className="px-6 py-4">
-                        <button
-                          onClick={() =>
-                            showToast(
-                              "Product editing will be available in the next step.",
-                              "info"
-                            )
-                          }
+                        <Link
+                          href={`/manager/products/${product._id}/edit`}
                           className="inline-flex items-center gap-1.5 text-xs font-bold text-green-700 transition hover:text-green-900"
                         >
-                          Manage
+                          Edit Product
                           <ArrowRight className="h-3.5 w-3.5" />
-                        </button>
+                        </Link>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-
-            {/* Mobile Product Cards */}
 
             <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 lg:hidden">
               {filteredProducts.map((product) => (
@@ -587,6 +551,14 @@ export default function ManagerProductsPage() {
                         </p>
                       </div>
                     </div>
+
+                    <Link
+                      href={`/manager/products/${product._id}/edit`}
+                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-700 px-4 py-3 text-sm font-semibold text-white transition hover:bg-green-800"
+                    >
+                      <Pencil className="h-4 w-4" />
+                      Edit Product
+                    </Link>
                   </div>
                 </div>
               ))}
@@ -594,8 +566,6 @@ export default function ManagerProductsPage() {
           </>
         )}
       </section>
-
-      {/* Footer Note */}
 
       <div className="flex flex-col gap-2 rounded-2xl border border-green-100 bg-green-50/70 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
