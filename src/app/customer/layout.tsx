@@ -141,11 +141,7 @@ export default function CustomerLayout({ children }: { children: ReactNode }) {
               <p className="text-[10px] font-semibold uppercase tracking-[2px] text-gray-400">Customer Portal</p>
             </div>
           </Link>
-          <button
-            type="button"
-            onClick={() => setSidebarOpen(false)}
-            className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 lg:hidden"
-          >
+          <button type="button" onClick={() => setSidebarOpen(false)} className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 lg:hidden">
             <X size={20} />
           </button>
         </div>
@@ -162,10 +158,7 @@ export default function CustomerLayout({ children }: { children: ReactNode }) {
             <p className="truncate text-sm font-semibold text-gray-800">{user.name || "Customer"}</p>
             <p className="truncate text-[11px] text-gray-500">{user.email || ""}</p>
           </div>
-          <Link
-            href="/"
-            className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-gray-500 transition hover:bg-[#F3F7F1] hover:text-[#247A35]"
-          >
+          <Link href="/" className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-gray-500 transition hover:bg-[#F3F7F1] hover:text-[#247A35]">
             <Store size={19} />
             Back to Website
           </Link>
@@ -182,29 +175,21 @@ export default function CustomerLayout({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="min-h-screen lg:pl-[270px]">
-        <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between border-b border-gray-100 bg-white/95 px-4 backdrop-blur-md sm:px-7 lg:px-9">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setSidebarOpen(true)}
-              className="rounded-xl border border-gray-200 p-2 text-gray-600 hover:bg-gray-50 lg:hidden"
-            >
-              <Menu size={21} />
-            </button>
-            <div>
-              <h2 className="text-lg font-bold text-gray-800">{pageTitle}</h2>
-              <p className="hidden text-xs text-gray-400 sm:block">Manage your shopping experience</p>
-            </div>
-          </div>
-
-          <Link
-            href="/shop"
-            className="flex items-center gap-2 rounded-xl bg-[#247A35] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#195D29] sm:text-sm"
+        {/* Compact page header (global navbar is shown by AppShell) */}
+        <div className="flex items-center gap-3 border-b border-gray-100 bg-white/90 px-4 py-3 backdrop-blur-sm sm:px-7 lg:px-9">
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(true)}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50 lg:hidden"
+            aria-label="Open sidebar menu"
           >
-            <Store size={16} />
-            <span>Shop Now</span>
-          </Link>
-        </header>
+            <Menu size={20} />
+          </button>
+          <div className="min-w-0">
+            <h2 className="truncate text-base font-bold text-gray-800">{pageTitle}</h2>
+            <p className="hidden text-xs text-gray-400 sm:block">Manage your shopping experience</p>
+          </div>
+        </div>
 
         <main className="p-4 sm:p-6 lg:p-8">{children}</main>
       </div>

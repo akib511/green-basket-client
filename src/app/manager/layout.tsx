@@ -1,5 +1,4 @@
-
-"use client";
+﻿"use client";
 
 import {
   createContext,
@@ -12,11 +11,7 @@ import {
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
-import {
-  getDashboardPathForRole,
-  getRoleLabel,
-  normalizeRole,
-} from "@/lib/auth-utils";
+import { getDashboardPathForRole, normalizeRole } from "@/lib/auth-utils";
 import { fetchManagerContext, type ManagerContext } from "@/lib/api";
 import {
   LayoutDashboard,
@@ -28,10 +23,8 @@ import {
   UserRound,
   Settings,
   LogOut,
-  Search,
   Menu,
   X,
-  ChevronDown,
   Leaf,
   CheckCircle2,
   CircleAlert,
@@ -48,11 +41,9 @@ const ToastContext = createContext<ToastContextType | null>(null);
 
 export function useManagerToast() {
   const context = useContext(ToastContext);
-
   if (!context) {
     throw new Error("useManagerToast must be used inside ManagerLayout");
   }
-
   return context;
 }
 
@@ -70,94 +61,54 @@ const accountNavigation = [
   { label: "Settings", href: "/manager/settings", icon: Settings },
 ];
 
-export default function ManagerLayout({
-  children,
-}: {
-  children: ReactNode;
-}) {
+export default function ManagerLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-
   const { data: session, isPending } = authClient.useSession();
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [managerContext, setManagerContext] = useState<ManagerContext | null>(null);
+  const [toast, setToast] = useState<{ message: string; type: ToastType; id: number } | null>(null);
 
-  const [managerContext, setManagerContext] =
-    useState<ManagerContext | null>(null);
+  const role = normalizeRole((session?.user as { role?: string } | undefined)?.role);
 
-  const [toast, setToast] = useState<{
-    message: string;
-    type: ToastType;
-    id: number;
-  } | null>(null);
+  const showToast = useCallback((message: string, type: ToastType = "success") => {
+    setToast({ message, type, id: Date.now() });
+  }, []);
 
-  const role = normalizeRole(
-    (session?.user as { role?: string } | undefined)?.role
-  );
-
-  const showToast = useCallback(
-    (message: string, type: ToastType = "success") => {
-      setToast({
-        message,
-        type,
-        id: Date.now(),
-      });
-    },
-    []
-  );
-
-  // Authentication & Role Protection
   useEffect(() => {
     if (isPending) return;
-
     if (!session?.user) {
       router.replace("/login");
       return;
     }
-
     if (role !== "manager") {
       router.replace(getDashboardPathForRole(role));
     }
   }, [isPending, session, role, router]);
 
-  // Load Manager Store Information
   useEffect(() => {
     if (!session?.user || role !== "manager") return;
-
     let active = true;
-
     const loadContext = async () => {
       try {
         const result = await fetchManagerContext();
-
         if (active && result.success) {
           setManagerContext(result.data as ManagerContext);
         }
       } catch {
-        if (active) {
-          showToast(
-            "Unable to load your store information.",
-            "error"
-          );
-        }
+        if (active) showToast("Unable to load your store information.", "error");
       }
     };
-
     loadContext();
-
     return () => {
       active = false;
     };
   }, [session?.user, role, showToast]);
 
-  // Auto Dismiss Toast
   useEffect(() => {
     if (!toast) return;
-
-    const timer = window.setTimeout(() => {
-      setToast(null);
-    }, 3500);
-
+    const timer = window.setTimeout(() => setToast(null), 3500);
     return () => window.clearTimeout(timer);
   }, [toast]);
 
@@ -169,24 +120,14 @@ export default function ManagerLayout({
     );
   }
 
-  const user = session.user as {
-    name?: string | null;
-    email?: string;
-    role?: string;
-    image?: string | null;
-  };
-
-  const initials = (user.name || "Manager")
-    .split(" ")
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+  const pageTitle =
+    navigation.find((item) => item.href === pathname)?.label ||
+    accountNavigation.find((item) => item.href === pathname)?.label ||
+    (pathname.startsWith("/manager/products/") ? "Product Management" : "Manager Portal");
 
   return (
     <ToastContext.Provider value={{ showToast }}>
       <div className="min-h-screen bg-[#F7FAF7] text-gray-800">
-        {/* Mobile Sidebar Overlay */}
         {sidebarOpen && (
           <button
             type="button"
@@ -196,32 +137,25 @@ export default function ManagerLayout({
           />
         )}
 
-        {/* Sidebar */}
         <aside
           className={`fixed inset-y-0 left-0 z-50 flex w-[265px] flex-col border-r border-gray-100 bg-white transition-transform duration-300 lg:translate-x-0 ${
             sidebarOpen ? "translate-x-0" : "-translate-x-full"
           }`}
         >
           <div className="flex h-[76px] items-center justify-between border-b border-gray-100 px-6">
-            <Link
-              href="/"
-              className="flex items-center gap-2.5"
-            >
+            <Link href="/" className="flex items-center gap-2.5">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-green-700 text-white">
                 <Leaf size={23} />
               </div>
-
               <div>
                 <h1 className="text-xl font-extrabold tracking-tight text-gray-900">
                   Green<span className="text-green-700">Basket</span>
                 </h1>
-
                 <p className="text-[10px] font-semibold uppercase tracking-[2px] text-gray-400">
                   Manager Portal
                 </p>
               </div>
             </Link>
-
             <button
               type="button"
               onClick={() => setSidebarOpen(false)}
@@ -232,20 +166,15 @@ export default function ManagerLayout({
           </div>
 
           <div className="flex-1 overflow-y-auto px-4 py-7">
-            <p className="mb-3 px-3 text-[11px] font-bold uppercase tracking-[1.5px] text-gray-400">
-              Workspace
-            </p>
-
+            <p className="mb-3 px-3 text-[11px] font-bold uppercase tracking-[1.5px] text-gray-400">Workspace</p>
             <nav className="space-y-1.5">
               {navigation.map((item) => {
                 const Icon = item.icon;
-
                 const active =
                   pathname === item.href ||
                   (item.href === "/manager/products" &&
                     pathname.startsWith("/manager/products/") &&
                     pathname !== "/manager/products/add");
-
                 return (
                   <Link
                     key={item.label}
@@ -258,37 +187,25 @@ export default function ManagerLayout({
                     }`}
                   >
                     <Icon size={19} />
-
                     {item.label}
-
-                    {active && (
-                      <span className="ml-auto h-1.5 w-1.5 rounded-full bg-white" />
-                    )}
+                    {active && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-white" />}
                   </Link>
                 );
               })}
             </nav>
 
-            <p className="mb-3 mt-9 px-3 text-[11px] font-bold uppercase tracking-[1.5px] text-gray-400">
-              Account
-            </p>
-
+            <p className="mb-3 mt-9 px-3 text-[11px] font-bold uppercase tracking-[1.5px] text-gray-400">Account</p>
             <nav className="space-y-1.5">
               {accountNavigation.map((item) => {
                 const Icon = item.icon;
-                const active =
-                  pathname === item.href ||
-                  pathname.startsWith(`${item.href}/`);
-
+                const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
                 return (
                   <Link
                     key={item.label}
                     href={item.href}
                     onClick={() => setSidebarOpen(false)}
                     className={`flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-semibold transition ${
-                      active
-                        ? "bg-green-700 text-white"
-                        : "text-gray-500 hover:bg-green-50 hover:text-green-800"
+                      active ? "bg-green-700 text-white" : "text-gray-500 hover:bg-green-50 hover:text-green-800"
                     }`}
                   >
                     <Icon size={19} />
@@ -299,23 +216,17 @@ export default function ManagerLayout({
             </nav>
           </div>
 
-          {/* Store Information */}
           <div className="px-4 pb-5">
             <div className="rounded-2xl bg-green-50 p-4">
               <div className="mb-3 flex items-center gap-2">
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-green-700">
                   <Store size={18} />
                 </div>
-
-                <span className="text-xs font-bold text-green-900">
-                  Your Store
-                </span>
+                <span className="text-xs font-bold text-green-900">Your Store</span>
               </div>
-
               <p className="truncate text-sm font-bold text-gray-800">
                 {managerContext?.store?.name || "Store not assigned"}
               </p>
-
               <p className="mt-1 text-xs capitalize text-gray-500">
                 {managerContext?.store?.status || "Waiting for assignment"}
               </p>
@@ -332,95 +243,26 @@ export default function ManagerLayout({
           </div>
         </aside>
 
-        {/* Main Content */}
         <div className="min-h-screen lg:pl-[265px]">
-          {/* Topbar */}
-          <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between border-b border-gray-100 bg-white/95 px-4 backdrop-blur-md sm:px-7 lg:px-9">
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setSidebarOpen(true)}
-                className="rounded-xl border border-gray-200 p-2 text-gray-600 lg:hidden"
-              >
-                <Menu size={21} />
-              </button>
-
-              <div>
-                <h2 className="text-lg font-bold text-gray-900">
-                  {navigation.find((item) => item.href === pathname)?.label ||
-                    accountNavigation.find(
-                      (item) => item.href === pathname
-                    )?.label ||
-                    (pathname.startsWith("/manager/products/")
-                      ? "Product Management"
-                      : "Manager Portal")}
-                </h2>
-
-                <p className="hidden text-xs text-gray-400 sm:block">
-                  Manage your store and daily operations
-                </p>
-              </div>
+          {/* Compact page header (global navbar is shown by AppShell) */}
+          <div className="flex items-center gap-3 border-b border-gray-100 bg-white/90 px-4 py-3 backdrop-blur-sm sm:px-7 lg:px-9">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50 lg:hidden"
+              aria-label="Open sidebar menu"
+            >
+              <Menu size={20} />
+            </button>
+            <div className="min-w-0">
+              <h2 className="truncate text-base font-bold text-gray-900 sm:text-lg">{pageTitle}</h2>
+              <p className="hidden text-xs text-gray-400 sm:block">Manage your store and daily operations</p>
             </div>
+          </div>
 
-            <div className="flex items-center gap-3 sm:gap-5">
-              <div className="hidden h-10 w-60 items-center gap-2 rounded-xl border border-gray-200 bg-gray-50 px-3 md:flex">
-                <Search size={17} className="text-gray-400" />
-
-                <input
-                  type="text"
-                  placeholder="Search anything..."
-                  className="w-full bg-transparent text-xs outline-none placeholder:text-gray-400"
-                />
-              </div>
-
-              <button
-                type="button"
-                aria-label="Notifications"
-                onClick={() => router.push("/manager/notifications")}
-                className="relative rounded-xl border border-gray-100 p-2.5 text-gray-500 transition hover:bg-green-50 hover:text-green-700"
-              >
-                <Bell size={19} />
-              </button>
-
-              <div className="flex items-center gap-2.5 border-l border-gray-100 pl-3 sm:pl-5">
-                <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-green-100 text-sm font-bold text-green-800">
-                  {user.image ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={user.image}
-                      alt={user.name || "Manager"}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    initials
-                  )}
-                </div>
-
-                <div className="hidden sm:block">
-                  <p className="max-w-32 truncate text-sm font-bold text-gray-800">
-                    {user.name || "Manager"}
-                  </p>
-
-                  <p className="text-[11px] text-gray-400">
-                    {getRoleLabel(user.role)}
-                  </p>
-                </div>
-
-                <ChevronDown
-                  size={15}
-                  className="hidden text-gray-400 sm:block"
-                />
-              </div>
-            </div>
-          </header>
-
-          {/* Nested Pages */}
-          <main className="min-h-[calc(100vh-76px)]">
-            {children}
-          </main>
+          <main className="min-h-[calc(100vh-140px)]">{children}</main>
         </div>
 
-        {/* Global Toast */}
         {toast && (
           <div
             key={toast.id}
@@ -450,27 +292,13 @@ export default function ManagerLayout({
                 <Info size={21} />
               )}
             </div>
-
             <div className="min-w-0 flex-1">
               <p className="text-sm font-bold text-gray-900">
-                {toast.type === "success"
-                  ? "Success"
-                  : toast.type === "error"
-                    ? "Something went wrong"
-                    : "Information"}
+                {toast.type === "success" ? "Success" : toast.type === "error" ? "Something went wrong" : "Information"}
               </p>
-
-              <p className="mt-0.5 text-xs leading-5 text-gray-500">
-                {toast.message}
-              </p>
+              <p className="mt-0.5 text-xs leading-5 text-gray-500">{toast.message}</p>
             </div>
-
-            <button
-              type="button"
-              onClick={() => setToast(null)}
-              aria-label="Close notification"
-              className="text-gray-400 hover:text-gray-700"
-            >
+            <button type="button" onClick={() => setToast(null)} aria-label="Close notification" className="text-gray-400 hover:text-gray-700">
               <X size={17} />
             </button>
           </div>

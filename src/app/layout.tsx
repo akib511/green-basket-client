@@ -5,6 +5,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import AppShell from "@/components/shared/app-shell";
 import "./globals.css";
 
+
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
@@ -32,7 +33,8 @@ export default function RootLayout({
       data-scroll-behavior="smooth"
     >
       <body className="min-h-screen">
-        <AppShell>{children}</AppShell>
+        <AppShell>
+          {children}</AppShell>
       </body>
     </html>
   );

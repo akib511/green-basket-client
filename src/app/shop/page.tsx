@@ -15,6 +15,7 @@ import {
   ShoppingCart,
   Zap,
   Check,
+  Heart,
 } from "lucide-react";
 import { addToCart } from "@/lib/api";
 
@@ -86,6 +87,10 @@ export default function ShopPage() {
   const [addingProductId, setAddingProductId] = useState("");
   const [buyingProductId, setBuyingProductId] = useState("");
 
+  const [wishlistIds, setWishlistIds] = useState<string[]>([]);
+  const [wishlistLoading, setWishlistLoading] = useState(false);
+  const [wishlistBusyId, setWishlistBusyId] = useState("");
+
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [categoryId, setCategoryId] = useState("");
@@ -96,7 +101,10 @@ export default function ShopPage() {
   const [page, setPage] = useState(1);
   const [showFilters, setShowFilters] = useState(false);
 
-  const showNotice = (message: string, type: "success" | "error" = "success") => {
+  const showNotice = (
+    message: string,
+    type: "success" | "error" = "success"
+  ) => {
     setNotice(message);
     setNoticeType(type);
   };
@@ -152,9 +160,35 @@ export default function ShopPage() {
     }
   }, [page, search, categoryId, minPrice, maxPrice, sort]);
 
+  const fetchWishlist = useCallback(async () => {
+    try {
+      setWishlistLoading(true);
+
+      const response = await fetch(`${API_BASE_URL}/api/wishlist`, {
+        credentials: "include",
+        cache: "no-store",
+      });
+
+      if (!response.ok) return;
+
+      const result = await response.json();
+
+      if (result.success && Array.isArray(result.data)) {
+        setWishlistIds(
+          result.data.map((product: { _id: string }) => product._id)
+        );
+      }
+    } catch (error) {
+      console.error("Wishlist Fetch Error:", error);
+    } finally {
+      setWishlistLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     fetchCategories();
-  }, [fetchCategories]);
+    fetchWishlist();
+  }, [fetchCategories, fetchWishlist]);
 
   useEffect(() => {
     fetchProducts();
@@ -181,6 +215,50 @@ export default function ShopPage() {
     setMaxPrice("");
     setSort("newest");
     setPage(1);
+  };
+
+  const handleWishlist = async (product: ShopProduct) => {
+    if (wishlistBusyId || wishlistLoading) return;
+
+    const isWishlisted = wishlistIds.includes(product._id);
+
+    try {
+      setWishlistBusyId(product._id);
+
+      const response = await fetch(
+        `${API_BASE_URL}/api/wishlist/${product._id}`,
+        {
+          method: isWishlisted ? "DELETE" : "POST",
+          credentials: "include",
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        showNotice(
+          result.message || "Unable to update wishlist.",
+          "error"
+        );
+        return;
+      }
+
+      setWishlistIds((current) =>
+        isWishlisted
+          ? current.filter((id) => id !== product._id)
+          : [...current, product._id]
+      );
+
+      showNotice(
+        isWishlisted
+          ? `${product.name} removed from wishlist.`
+          : `${product.name} added to wishlist.`
+      );
+    } catch {
+      showNotice("Something went wrong. Please try again.", "error");
+    } finally {
+      setWishlistBusyId("");
+    }
   };
 
   const handleCartClick = async (product: ShopProduct) => {
@@ -213,7 +291,10 @@ export default function ShopPage() {
       const result = await addToCart(product._id, 1);
 
       if (!result.success) {
-        showNotice(result.message || "Unable to proceed with this product.", "error");
+        showNotice(
+          result.message || "Unable to proceed with this product.",
+          "error"
+        );
         return;
       }
 
@@ -520,6 +601,9 @@ export default function ShopPage() {
               const isBuying = buyingProductId === product._id;
               const isBusy = Boolean(addingProductId || buyingProductId);
 
+              const isWishlisted = wishlistIds.includes(product._id);
+              const isWishlistBusy = wishlistBusyId === product._id;
+
               return (
                 <article
                   key={product._id}
@@ -539,12 +623,44 @@ export default function ShopPage() {
                       <ShoppingBasket size={42} className="text-[#A7C99C]" />
                     )}
 
+                    {/* Discount Badge */}
                     {discounted && (
                       <span className="absolute left-2 top-2 rounded-md bg-[#E85D3F] px-2 py-1 text-[10px] font-bold text-white">
                         {discountPercentage}% OFF
                       </span>
                     )}
 
+                    {/* Wishlist Button */}
+                    <button
+                      type="button"
+                      onClick={() => handleWishlist(product)}
+                      disabled={Boolean(wishlistBusyId) || wishlistLoading}
+                      aria-label={
+                        isWishlisted
+                          ? "Remove from wishlist"
+                          : "Add to wishlist"
+                      }
+                      title={
+                        isWishlisted
+                          ? "Remove from Wishlist"
+                          : "Add to Wishlist"
+                      }
+                      className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-gray-500 shadow-md transition hover:scale-110 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {isWishlistBusy ? (
+                        <RefreshCw size={17} className="animate-spin" />
+                      ) : (
+                        <Heart
+                          size={18}
+                          fill={isWishlisted ? "currentColor" : "none"}
+                          className={
+                            isWishlisted ? "text-red-500" : "text-gray-500"
+                          }
+                        />
+                      )}
+                    </button>
+
+                    {/* Stock Badge */}
                     {product.stock <= 10 && (
                       <span className="absolute bottom-2 left-2 rounded-md bg-white/95 px-2 py-1 text-[10px] font-semibold text-orange-600">
                         Only {product.stock} left

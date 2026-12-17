@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
@@ -19,10 +19,8 @@ export default function AppShell({
 
   return (
     <div className="flex min-h-screen flex-col">
-      {!isDashboard && <NavbarClient />}
-
+      <NavbarClient />
       <main className="flex-1">{children}</main>
-
       {!isDashboard && <Footer />}
     </div>
   );
