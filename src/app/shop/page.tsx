@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import {
   Search,
   ShoppingBasket,
@@ -13,9 +14,9 @@ import {
   X,
   ShoppingCart,
   Zap,
-  Leaf,
   Check,
 } from "lucide-react";
+import { addToCart } from "@/lib/api";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
@@ -71,6 +72,8 @@ const formatPrice = (price: number) =>
   }).format(price);
 
 export default function ShopPage() {
+  const router = useRouter();
+
   const [products, setProducts] = useState<ShopProduct[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [pagination, setPagination] = useState<Pagination | null>(null);
@@ -78,6 +81,10 @@ export default function ShopPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [noticeType, setNoticeType] = useState<"success" | "error">("success");
+
+  const [addingProductId, setAddingProductId] = useState("");
+  const [buyingProductId, setBuyingProductId] = useState("");
 
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
@@ -88,6 +95,11 @@ export default function ShopPage() {
 
   const [page, setPage] = useState(1);
   const [showFilters, setShowFilters] = useState(false);
+
+  const showNotice = (message: string, type: "success" | "error" = "success") => {
+    setNotice(message);
+    setNoticeType(type);
+  };
 
   const fetchCategories = useCallback(async () => {
     try {
@@ -171,12 +183,46 @@ export default function ShopPage() {
     setPage(1);
   };
 
-  const handleCartClick = () => {
-    setNotice("Cart functionality will be connected in the next step.");
+  const handleCartClick = async (product: ShopProduct) => {
+    if (addingProductId || buyingProductId) return;
+
+    try {
+      setAddingProductId(product._id);
+
+      const result = await addToCart(product._id, 1);
+
+      if (!result.success) {
+        showNotice(result.message || "Failed to add product to cart.", "error");
+        return;
+      }
+
+      showNotice(`${product.name} added to your cart successfully.`);
+    } catch {
+      showNotice("Something went wrong. Please try again.", "error");
+    } finally {
+      setAddingProductId("");
+    }
   };
 
-  const handleBuyNow = () => {
-    setNotice("Checkout functionality will be connected in the next step.");
+  const handleBuyNow = async (product: ShopProduct) => {
+    if (addingProductId || buyingProductId) return;
+
+    try {
+      setBuyingProductId(product._id);
+
+      const result = await addToCart(product._id, 1);
+
+      if (!result.success) {
+        showNotice(result.message || "Unable to proceed with this product.", "error");
+        return;
+      }
+
+      router.push("/cart");
+    } catch {
+      showNotice("Something went wrong. Please try again.", "error");
+    } finally {
+      setBuyingProductId("");
+    }
   };
 
   const hasFilters =
@@ -187,14 +233,9 @@ export default function ShopPage() {
 
   return (
     <div className="min-h-screen bg-[#F7F9F5]">
-
-      {/* Compact Hero */}
-   
       <main className="mx-auto max-w-[1500px] px-4 py-4 sm:py-9">
-
         {/* Search & Categories */}
         <div className="mb-6 rounded-2xl border border-[#E8EDE4] bg-white p-4 shadow-sm">
-
           <form
             onSubmit={handleSearch}
             className="flex items-center gap-2 rounded-xl border border-gray-200 bg-[#FAFBF9] p-1.5 focus-within:border-[#39834A]"
@@ -440,10 +481,7 @@ export default function ShopPage() {
         {/* Empty */}
         {!loading && !error && products.length === 0 && (
           <div className="rounded-2xl border border-gray-100 bg-white px-5 py-16 text-center">
-            <PackageSearch
-              size={42}
-              className="mx-auto text-[#39834A]"
-            />
+            <PackageSearch size={42} className="mx-auto text-[#39834A]" />
             <h3 className="mt-4 text-lg font-bold text-[#173B20]">
               No Products Found
             </h3>
@@ -463,8 +501,7 @@ export default function ShopPage() {
         {!loading && !error && products.length > 0 && (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
             {products.map((product) => {
-              const imageUrl =
-                product.image || product.images?.[0] || "";
+              const imageUrl = product.image || product.images?.[0] || "";
 
               const discounted =
                 typeof product.discountPrice === "number" &&
@@ -479,12 +516,15 @@ export default function ShopPage() {
                   )
                 : 0;
 
+              const isAdding = addingProductId === product._id;
+              const isBuying = buyingProductId === product._id;
+              const isBusy = Boolean(addingProductId || buyingProductId);
+
               return (
                 <article
                   key={product._id}
                   className="group min-w-0 overflow-hidden rounded-xl border border-[#E9EEE6] bg-white transition duration-200 hover:-translate-y-0.5 hover:border-[#B9D5AF] hover:shadow-lg hover:shadow-green-900/[0.06]"
                 >
-                  {/* Product Image */}
                   <div className="relative flex h-36 items-center justify-center overflow-hidden bg-[#F1F5ED] sm:h-40">
                     {imageUrl ? (
                       <img
@@ -496,10 +536,7 @@ export default function ShopPage() {
                         }}
                       />
                     ) : (
-                      <ShoppingBasket
-                        size={42}
-                        className="text-[#A7C99C]"
-                      />
+                      <ShoppingBasket size={42} className="text-[#A7C99C]" />
                     )}
 
                     {discounted && (
@@ -515,7 +552,6 @@ export default function ShopPage() {
                     )}
                   </div>
 
-                  {/* Details */}
                   <div className="p-3">
                     <p className="mb-1 flex items-center gap-1 text-[10px] text-gray-400">
                       <Store size={11} className="shrink-0 text-[#39834A]" />
@@ -536,9 +572,7 @@ export default function ShopPage() {
                       <div className="flex flex-wrap items-baseline gap-1.5">
                         <span className="text-base font-extrabold text-[#267A3D]">
                           {formatPrice(
-                            discounted
-                              ? product.discountPrice!
-                              : product.price
+                            discounted ? product.discountPrice! : product.price
                           )}
                         </span>
 
@@ -554,24 +588,34 @@ export default function ShopPage() {
                       </p>
                     </div>
 
-                    {/* Action Buttons */}
+                    {/* Functional Action Buttons */}
                     <div className="mt-3 grid grid-cols-2 gap-1.5">
                       <button
                         type="button"
-                        onClick={handleCartClick}
-                        className="flex items-center justify-center gap-1 rounded-lg border border-[#267A3D] px-1.5 py-2 text-[10px] font-bold text-[#267A3D] transition hover:bg-[#EDF5E9]"
+                        onClick={() => handleCartClick(product)}
+                        disabled={isBusy}
+                        className="flex items-center justify-center gap-1 rounded-lg border border-[#267A3D] px-1.5 py-2 text-[10px] font-bold text-[#267A3D] transition hover:bg-[#EDF5E9] disabled:cursor-not-allowed disabled:opacity-60"
                       >
-                        <ShoppingCart size={13} />
-                        Add Cart
+                        {isAdding ? (
+                          <RefreshCw size={13} className="animate-spin" />
+                        ) : (
+                          <ShoppingCart size={13} />
+                        )}
+                        {isAdding ? "Adding..." : "Add Cart"}
                       </button>
 
                       <button
                         type="button"
-                        onClick={handleBuyNow}
-                        className="flex items-center justify-center gap-1 rounded-lg bg-[#267A3D] px-1.5 py-2 text-[10px] font-bold text-white transition hover:bg-[#1D6330]"
+                        onClick={() => handleBuyNow(product)}
+                        disabled={isBusy}
+                        className="flex items-center justify-center gap-1 rounded-lg bg-[#267A3D] px-1.5 py-2 text-[10px] font-bold text-white transition hover:bg-[#1D6330] disabled:cursor-not-allowed disabled:opacity-60"
                       >
-                        <Zap size={13} />
-                        Buy Now
+                        {isBuying ? (
+                          <RefreshCw size={13} className="animate-spin" />
+                        ) : (
+                          <Zap size={13} />
+                        )}
+                        {isBuying ? "Please wait..." : "Buy Now"}
                       </button>
                     </div>
                   </div>
@@ -614,8 +658,12 @@ export default function ShopPage() {
 
       {/* Feedback Toast */}
       {notice && (
-        <div className="fixed bottom-5 right-5 z-50 flex max-w-sm items-start gap-3 rounded-xl bg-[#173B20] px-4 py-3.5 text-sm text-white shadow-2xl">
-          <Check size={18} className="mt-0.5 shrink-0 text-[#A7D98B]" />
+        <div
+          className={`fixed bottom-5 right-5 z-50 flex max-w-sm items-start gap-3 rounded-xl px-4 py-3.5 text-sm text-white shadow-2xl ${
+            noticeType === "success" ? "bg-[#173B20]" : "bg-red-600"
+          }`}
+        >
+          <Check size={18} className="mt-0.5 shrink-0 text-white" />
           <p>{notice}</p>
           <button
             onClick={() => setNotice("")}
