@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { FormEvent } from "react";
 import {
   Tags,
   CheckCircle2,
@@ -21,6 +22,9 @@ import {
   Fish,
   X,
   Save,
+  Loader2,
+  AlertCircle,
+  RefreshCw,
 } from "lucide-react";
 
 type Category = {
@@ -32,87 +36,21 @@ type Category = {
   icon: string;
 };
 
-const initialCategories: Category[] = [
-  {
-    id: "CAT-001",
-    name: "Fruits",
-    description: "Fresh and seasonal fruits",
-    products: 145,
-    status: "Active",
-    icon: "apple",
-  },
-  {
-    id: "CAT-002",
-    name: "Vegetables",
-    description: "Fresh vegetables and leafy greens",
-    products: 210,
-    status: "Active",
-    icon: "carrot",
-  },
-  {
-    id: "CAT-003",
-    name: "Dairy & Eggs",
-    description: "Milk, cheese, butter and eggs",
-    products: 86,
-    status: "Active",
-    icon: "milk",
-  },
-  {
-    id: "CAT-004",
-    name: "Rice & Grains",
-    description: "Rice, flour and other grains",
-    products: 0,
-    status: "Inactive",
-    icon: "wheat",
-  },
-  {
-    id: "CAT-005",
-    name: "Beverages",
-    description: "Juices, drinks and refreshments",
-    products: 75,
-    status: "Active",
-    icon: "coffee",
-  },
-  {
-    id: "CAT-006",
-    name: "Fish & Meat",
-    description: "Fresh fish, chicken and meat",
-    products: 92,
-    status: "Active",
-    icon: "fish",
-  },
-];
+type CategoryForm = {
+  name: string;
+  description: string;
+  icon: string;
+};
 
-const summaryCards = [
-  {
-    title: "Total Categories",
-    value: "24",
-    subtitle: "Across all stores",
-    icon: Tags,
-    color: "bg-blue-50 text-blue-600",
-  },
-  {
-    title: "Active Categories",
-    value: "20",
-    subtitle: "Currently available",
-    icon: CheckCircle2,
-    color: "bg-green-50 text-green-600",
-  },
-  {
-    title: "Total Products",
-    value: "2,450",
-    subtitle: "Across all categories",
-    icon: Package,
-    color: "bg-purple-50 text-purple-600",
-  },
-  {
-    title: "Empty Categories",
-    value: "4",
-    subtitle: "No products assigned",
-    icon: FolderOpen,
-    color: "bg-amber-50 text-amber-600",
-  },
-];
+type Summary = {
+  totalCategories: number;
+  activeCategories: number;
+  totalProducts: number;
+  emptyCategories: number;
+};
+
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 const categoryIcons = [
   { value: "apple", label: "Fruits", Icon: Apple },
@@ -123,19 +61,82 @@ const categoryIcons = [
   { value: "fish", label: "Fish & Meat", Icon: Fish },
 ];
 
+const emptyForm: CategoryForm = {
+  name: "",
+  description: "",
+  icon: "apple",
+};
+
+const initialSummary: Summary = {
+  totalCategories: 0,
+  activeCategories: 0,
+  totalProducts: 0,
+  emptyCategories: 0,
+};
+
 export default function CategoriesPage() {
-  const [categories, setCategories] = useState(initialCategories);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [summary, setSummary] = useState<Summary>(initialSummary);
+
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
 
-  const [form, setForm] = useState({
-    name: "",
-    description: "",
-    icon: "apple",
-  });
+  const [form, setForm] = useState<CategoryForm>(emptyForm);
+
+  const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(
+    null
+  );
+
+  // ============================================
+  // Fetch Categories
+  // ============================================
+
+  const fetchCategories = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const response = await fetch(`${API_URL}/api/admin/categories`, {
+        method: "GET",
+        credentials: "include",
+        cache: "no-store",
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Failed to fetch categories.");
+      }
+
+      setCategories(data.categories || []);
+      setSummary(data.summary || initialSummary);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong while fetching categories."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchCategories();
+  }, [fetchCategories]);
+
+  // ============================================
+  // Filter Categories
+  // ============================================
 
   const filteredCategories = useMemo(() => {
     return categories.filter((category) => {
@@ -153,85 +154,229 @@ export default function CategoriesPage() {
     });
   }, [categories, search, filter]);
 
+  // ============================================
+  // Summary Cards
+  // ============================================
+
+  const summaryCards = [
+    {
+      title: "Total Categories",
+      value: summary.totalCategories.toLocaleString(),
+      subtitle: "Across all stores",
+      icon: Tags,
+      color: "bg-blue-50 text-blue-600",
+    },
+    {
+      title: "Active Categories",
+      value: summary.activeCategories.toLocaleString(),
+      subtitle: "Currently available",
+      icon: CheckCircle2,
+      color: "bg-green-50 text-green-600",
+    },
+    {
+      title: "Total Products",
+      value: summary.totalProducts.toLocaleString(),
+      subtitle: "Across all categories",
+      icon: Package,
+      color: "bg-purple-50 text-purple-600",
+    },
+    {
+      title: "Empty Categories",
+      value: summary.emptyCategories.toLocaleString(),
+      subtitle: "No products assigned",
+      icon: FolderOpen,
+      color: "bg-amber-50 text-amber-600",
+    },
+  ];
+
+  // ============================================
+  // Modal
+  // ============================================
+
   const openAddModal = () => {
     setEditingId(null);
-    setForm({
-      name: "",
-      description: "",
-      icon: "apple",
-    });
+    setForm(emptyForm);
+    setError("");
+    setSuccess("");
     setIsModalOpen(true);
   };
 
   const openEditModal = (category: Category) => {
     setEditingId(category.id);
+
     setForm({
       name: category.name,
       description: category.description,
-      icon: category.icon,
+      icon: category.icon || "apple",
     });
+
+    setError("");
+    setSuccess("");
     setIsModalOpen(true);
   };
 
-  const saveCategory = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-
-    if (!form.name.trim()) return;
-
-    if (editingId) {
-      setCategories((previous) =>
-        previous.map((category) =>
-          category.id === editingId
-            ? {
-                ...category,
-                name: form.name.trim(),
-                description: form.description.trim(),
-                icon: form.icon,
-              }
-            : category
-        )
-      );
-    } else {
-      const newCategory: Category = {
-        id: `CAT-${String(categories.length + 1).padStart(3, "0")}`,
-        name: form.name.trim(),
-        description: form.description.trim(),
-        products: 0,
-        status: "Active",
-        icon: form.icon,
-      };
-
-      setCategories((previous) => [...previous, newCategory]);
-    }
+  const closeModal = () => {
+    if (saving) return;
 
     setIsModalOpen(false);
+    setEditingId(null);
+    setForm(emptyForm);
   };
 
-  const deleteCategory = (id: string) => {
+  // ============================================
+  // Create / Update Category
+  // ============================================
+
+  const saveCategory = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    if (!form.name.trim()) {
+      setError("Category name is required.");
+      return;
+    }
+
+    try {
+      setSaving(true);
+      setError("");
+      setSuccess("");
+
+      const isEditing = Boolean(editingId);
+
+      const url = isEditing
+        ? `${API_URL}/api/admin/categories/${editingId}`
+        : `${API_URL}/api/admin/categories`;
+
+      const response = await fetch(url, {
+        method: isEditing ? "PUT" : "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name: form.name.trim(),
+          description: form.description.trim(),
+          icon: form.icon,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Failed to save category.");
+      }
+
+      setIsModalOpen(false);
+      setEditingId(null);
+      setForm(emptyForm);
+
+      setSuccess(
+        isEditing
+          ? "Category updated successfully."
+          : "Category created successfully."
+      );
+
+      await fetchCategories();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to save category."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // ============================================
+  // Delete Category
+  // ============================================
+
+  const deleteCategory = async (id: string) => {
     const confirmed = window.confirm(
       "Are you sure you want to delete this category?"
     );
 
     if (!confirmed) return;
 
-    setCategories((previous) =>
-      previous.filter((category) => category.id !== id)
-    );
+    try {
+      setDeletingId(id);
+      setError("");
+      setSuccess("");
+
+      const response = await fetch(
+        `${API_URL}/api/admin/categories/${id}`,
+        {
+          method: "DELETE",
+          credentials: "include",
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Failed to delete category.");
+      }
+
+      setSuccess("Category deleted successfully.");
+
+      await fetchCategories();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to delete category."
+      );
+    } finally {
+      setDeletingId(null);
+    }
   };
 
-  const toggleStatus = (id: string) => {
-    setCategories((previous) =>
-      previous.map((category) =>
-        category.id === id
-          ? {
-              ...category,
-              status:
-                category.status === "Active" ? "Inactive" : "Active",
-            }
-          : category
-      )
-    );
+  // ============================================
+  // Toggle Category Status
+  // ============================================
+
+  const toggleStatus = async (category: Category) => {
+    const newStatus =
+      category.status === "Active" ? "Inactive" : "Active";
+
+    try {
+      setUpdatingStatusId(category.id);
+      setError("");
+      setSuccess("");
+
+      const response = await fetch(
+        `${API_URL}/api/admin/categories/${category.id}/status`,
+        {
+          method: "PATCH",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            status: newStatus,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Failed to update category status.");
+      }
+
+      setSuccess(`Category ${newStatus.toLowerCase()} successfully.`);
+
+      await fetchCategories();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to update category status."
+      );
+    } finally {
+      setUpdatingStatusId(null);
+    }
   };
+
+  // ============================================
+  // Category Icon
+  // ============================================
 
   const getIcon = (icon: string) => {
     const selected = categoryIcons.find((item) => item.value === icon);
@@ -268,6 +413,35 @@ export default function CategoriesPage() {
         </button>
       </div>
 
+      {/* Alerts */}
+      {error && !isModalOpen && (
+        <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          <AlertCircle size={19} className="mt-0.5 shrink-0" />
+          <p className="flex-1">{error}</p>
+
+          <button
+            onClick={() => setError("")}
+            className="text-red-500 hover:text-red-700"
+          >
+            <X size={17} />
+          </button>
+        </div>
+      )}
+
+      {success && (
+        <div className="flex items-center gap-3 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-700">
+          <CheckCircle2 size={19} />
+          <p className="flex-1">{success}</p>
+
+          <button
+            onClick={() => setSuccess("")}
+            className="text-green-600 hover:text-green-800"
+          >
+            <X size={17} />
+          </button>
+        </div>
+      )}
+
       {/* Summary Cards */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {summaryCards.map((card) => {
@@ -293,7 +467,7 @@ export default function CategoriesPage() {
               </p>
 
               <h2 className="mt-1 text-2xl font-bold text-gray-900">
-                {card.value}
+                {loading ? "..." : card.value}
               </h2>
 
               <p className="mt-1 text-xs text-gray-400">
@@ -311,6 +485,7 @@ export default function CategoriesPage() {
             <h2 className="text-lg font-bold text-gray-900">
               All Categories
             </h2>
+
             <p className="mt-1 text-sm text-gray-500">
               Manage and organize your grocery categories.
             </p>
@@ -348,6 +523,19 @@ export default function CategoriesPage() {
                 <option value="Inactive">Inactive</option>
               </select>
             </div>
+
+            <button
+              onClick={fetchCategories}
+              disabled={loading}
+              title="Refresh Categories"
+              className="flex h-10 items-center justify-center gap-2 rounded-xl border border-gray-200 px-4 text-sm font-medium text-gray-600 transition hover:bg-gray-50 disabled:opacity-50"
+            >
+              <RefreshCw
+                size={16}
+                className={loading ? "animate-spin" : ""}
+              />
+              Refresh
+            </button>
           </div>
         </div>
 
@@ -364,106 +552,139 @@ export default function CategoriesPage() {
             </thead>
 
             <tbody className="divide-y divide-gray-100">
-              {filteredCategories.map((category) => {
-                const Icon = getIcon(category.icon);
+              {loading ? (
+                <tr>
+                  <td colSpan={5} className="px-5 py-20 text-center">
+                    <div className="flex flex-col items-center justify-center">
+                      <Loader2
+                        size={30}
+                        className="animate-spin text-green-700"
+                      />
 
-                return (
-                  <tr
-                    key={category.id}
-                    className="transition hover:bg-gray-50/70"
-                  >
-                    <td className="px-5 py-4">
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-green-50 text-green-700">
-                          <Icon size={21} />
+                      <p className="mt-3 text-sm text-gray-500">
+                        Loading categories...
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+              ) : filteredCategories.length > 0 ? (
+                filteredCategories.map((category) => {
+                  const Icon = getIcon(category.icon);
+
+                  return (
+                    <tr
+                      key={category.id}
+                      className="transition hover:bg-gray-50/70"
+                    >
+                      <td className="px-5 py-4">
+                        <div className="flex items-center gap-3">
+                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-green-50 text-green-700">
+                            <Icon size={21} />
+                          </div>
+
+                          <div>
+                            <p className="font-semibold text-gray-900">
+                              {category.name}
+                            </p>
+
+                            <p className="mt-1 text-xs text-gray-400">
+                              CAT-{category.id.slice(-6).toUpperCase()}
+                            </p>
+                          </div>
                         </div>
+                      </td>
 
-                        <div>
-                          <p className="font-semibold text-gray-900">
-                            {category.name}
-                          </p>
-                          <p className="mt-1 text-xs text-gray-400">
-                            {category.id}
-                          </p>
+                      <td className="px-5 py-4 text-sm text-gray-500">
+                        {category.description || "No description"}
+                      </td>
+
+                      <td className="px-5 py-4">
+                        <span className="inline-flex items-center gap-2 text-sm font-medium text-gray-700">
+                          <Package size={16} className="text-gray-400" />
+                          {category.products}
+                        </span>
+                      </td>
+
+                      <td className="px-5 py-4">
+                        <button
+                          onClick={() => toggleStatus(category)}
+                          disabled={updatingStatusId === category.id}
+                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                            category.status === "Active"
+                              ? "bg-green-50 text-green-700 hover:bg-green-100"
+                              : "bg-gray-100 text-gray-500 hover:bg-gray-200"
+                          }`}
+                        >
+                          {updatingStatusId === category.id ? (
+                            <Loader2 size={13} className="animate-spin" />
+                          ) : (
+                            <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                          )}
+
+                          {category.status}
+                        </button>
+                      </td>
+
+                      <td className="px-5 py-4">
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            onClick={() => openEditModal(category)}
+                            title="Edit Category"
+                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition hover:bg-green-50 hover:text-green-700"
+                          >
+                            <Pencil size={15} />
+                          </button>
+
+                          <button
+                            onClick={() => deleteCategory(category.id)}
+                            disabled={deletingId === category.id}
+                            title="Delete Category"
+                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+                          >
+                            {deletingId === category.id ? (
+                              <Loader2 size={15} className="animate-spin" />
+                            ) : (
+                              <Trash2 size={15} />
+                            )}
+                          </button>
+
+                          <button
+                            title="More Options"
+                            onClick={() => openEditModal(category)}
+                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition hover:bg-gray-100"
+                          >
+                            <MoreHorizontal size={17} />
+                          </button>
                         </div>
-                      </div>
-                    </td>
+                      </td>
+                    </tr>
+                  );
+                })
+              ) : (
+                <tr>
+                  <td colSpan={5}>
+                    <div className="flex flex-col items-center justify-center px-5 py-16 text-center">
+                      <Tags size={35} className="text-gray-300" />
 
-                    <td className="px-5 py-4 text-sm text-gray-500">
-                      {category.description}
-                    </td>
+                      <h3 className="mt-3 font-semibold text-gray-800">
+                        No categories found
+                      </h3>
 
-                    <td className="px-5 py-4">
-                      <span className="inline-flex items-center gap-2 text-sm font-medium text-gray-700">
-                        <Package size={16} className="text-gray-400" />
-                        {category.products}
-                      </span>
-                    </td>
-
-                    <td className="px-5 py-4">
-                      <button
-                        onClick={() => toggleStatus(category.id)}
-                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${
-                          category.status === "Active"
-                            ? "bg-green-50 text-green-700"
-                            : "bg-gray-100 text-gray-500"
-                        }`}
-                      >
-                        <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                        {category.status}
-                      </button>
-                    </td>
-
-                    <td className="px-5 py-4">
-                      <div className="flex items-center justify-end gap-2">
-                        <button
-                          onClick={() => openEditModal(category)}
-                          title="Edit Category"
-                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition hover:bg-green-50 hover:text-green-700"
-                        >
-                          <Pencil size={15} />
-                        </button>
-
-                        <button
-                          onClick={() => deleteCategory(category.id)}
-                          title="Delete Category"
-                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition hover:bg-red-50 hover:text-red-600"
-                        >
-                          <Trash2 size={15} />
-                        </button>
-
-                        <button
-                          title="More Options"
-                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition hover:bg-gray-100"
-                        >
-                          <MoreHorizontal size={17} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
+                      <p className="mt-1 text-sm text-gray-500">
+                        Try changing your search or filter.
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
-
-          {filteredCategories.length === 0 && (
-            <div className="flex flex-col items-center justify-center px-5 py-16 text-center">
-              <Tags size={35} className="text-gray-300" />
-
-              <h3 className="mt-3 font-semibold text-gray-800">
-                No categories found
-              </h3>
-
-              <p className="mt-1 text-sm text-gray-500">
-                Try changing your search or filter.
-              </p>
-            </div>
-          )}
         </div>
 
         <div className="flex flex-col justify-between gap-3 border-t border-gray-100 px-5 py-4 sm:flex-row sm:items-center">
           <p className="text-sm text-gray-500">
-            Showing {filteredCategories.length} of {categories.length} categories
+            Showing {filteredCategories.length} of {categories.length}{" "}
+            categories
           </p>
 
           <button
@@ -478,11 +699,6 @@ export default function CategoriesPage() {
         </div>
       </section>
 
-      <p className="text-xs text-gray-400">
-        Demo data is currently being used. Category information will be
-        connected to MongoDB during backend integration.
-      </p>
-
       {/* Add / Edit Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
@@ -492,20 +708,29 @@ export default function CategoriesPage() {
                 <h2 className="text-lg font-bold text-gray-900">
                   {editingId ? "Edit Category" : "Add New Category"}
                 </h2>
+
                 <p className="mt-1 text-sm text-gray-500">
                   Enter category information below.
                 </p>
               </div>
 
               <button
-                onClick={() => setIsModalOpen(false)}
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100"
+                onClick={closeModal}
+                disabled={saving}
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 disabled:opacity-50"
               >
                 <X size={19} />
               </button>
             </div>
 
             <form onSubmit={saveCategory} className="space-y-5 p-5">
+              {error && (
+                <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                  <AlertCircle size={17} className="mt-0.5 shrink-0" />
+                  <p>{error}</p>
+                </div>
+              )}
+
               <div>
                 <label className="mb-2 block text-sm font-medium text-gray-700">
                   Category Name
@@ -566,18 +791,29 @@ export default function CategoriesPage() {
               <div className="flex justify-end gap-3 border-t border-gray-100 pt-5">
                 <button
                   type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="rounded-xl border border-gray-200 px-5 py-2.5 text-sm font-semibold text-gray-600 transition hover:bg-gray-50"
+                  onClick={closeModal}
+                  disabled={saving}
+                  className="rounded-xl border border-gray-200 px-5 py-2.5 text-sm font-semibold text-gray-600 transition hover:bg-gray-50 disabled:opacity-50"
                 >
                   Cancel
                 </button>
 
                 <button
                   type="submit"
-                  className="flex items-center gap-2 rounded-xl bg-green-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-green-800"
+                  disabled={saving}
+                  className="flex items-center gap-2 rounded-xl bg-green-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  <Save size={16} />
-                  {editingId ? "Save Changes" : "Create Category"}
+                  {saving ? (
+                    <Loader2 size={16} className="animate-spin" />
+                  ) : (
+                    <Save size={16} />
+                  )}
+
+                  {saving
+                    ? "Saving..."
+                    : editingId
+                      ? "Save Changes"
+                      : "Create Category"}
                 </button>
               </div>
             </form>
