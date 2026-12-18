@@ -12,6 +12,12 @@ type SessionUser = {
   name?: string | null;
   email?: string | null;
   role?: string | null;
+  photoURL?: string | null;
+};
+
+type ProfileUpdate = {
+  name: string;
+  photoURL: string;
 };
 
 export default function NavbarClient() {
@@ -19,14 +25,45 @@ export default function NavbarClient() {
   const { data: session, isPending } = authClient.useSession();
 
   const [cartCount, setCartCount] = useState(0);
+  const [profileOverride, setProfileOverride] =
+    useState<ProfileUpdate | null>(null);
 
   const user = session?.user as SessionUser | undefined;
   const role = normalizeRole(user?.role);
 
+  useEffect(() => {
+    const handleProfileUpdate = (event: Event) => {
+      const customEvent = event as CustomEvent<ProfileUpdate>;
+
+      if (customEvent.detail) {
+        setProfileOverride(customEvent.detail);
+      }
+    };
+
+    window.addEventListener("profile-updated", handleProfileUpdate);
+
+    return () => {
+      window.removeEventListener("profile-updated", handleProfileUpdate);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (user) {
+      setProfileOverride(null);
+    }
+  }, [user?.email, user?.name, user?.photoURL]);
+
   const navbarUser = user?.email
     ? {
-        name: user.name?.trim() || "User",
+        name:
+          profileOverride?.name ||
+          user.name?.trim() ||
+          "User",
         email: user.email,
+        photoURL:
+          profileOverride?.photoURL ??
+          user.photoURL ??
+          "",
         role:
           role === "manager"
             ? ("store_manager" as const)
@@ -77,7 +114,10 @@ export default function NavbarClient() {
 
   const handleLogout = async () => {
     await authClient.signOut();
+
     setCartCount(0);
+    setProfileOverride(null);
+
     router.push("/login");
     router.refresh();
   };

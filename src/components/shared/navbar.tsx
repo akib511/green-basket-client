@@ -1,39 +1,35 @@
 ﻿"use client";
 
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import {
-  Leaf,
-  ShoppingCart,
   Menu,
-  UserRound,
-  LogOut,
-  LayoutDashboard,
-  UserCircle,
-  ChevronDown,
-  Store,
-  ShieldCheck,
   Home,
   ShoppingBag,
+  ShoppingCart,
+  LayoutDashboard,
+  UserRound,
   Bell,
+  Settings,
+  LogOut,
+  Store,
+  ShieldCheck,
+  ChevronDown,
+  Leaf,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   Sheet,
   SheetContent,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from "@/components/ui/avatar";
 
 type UserRole = "admin" | "store_manager" | "customer";
 
@@ -41,6 +37,7 @@ type NavbarUser = {
   name: string;
   email: string;
   role: UserRole;
+  photoURL?: string;
 };
 
 type NavbarProps = {
@@ -50,356 +47,493 @@ type NavbarProps = {
   onLogout?: () => void;
 };
 
-const navigationLinks = [
-  { label: "Home", href: "/", icon: Home },
-  { label: "Shop", href: "/shop", icon: ShoppingBag },
-];
-
-const dashboardRoutes: Record<UserRole, string> = {
-  admin: "/admin/dashboard",
-  store_manager: "/manager/dashboard",
-  customer: "/customer/dashboard",
-};
-
-const profileRoutes: Record<UserRole, string> = {
-  admin: "/admin/dashboard",
-  store_manager: "/manager/profile",
-  customer: "/customer/profile",
-};
-
-const notificationsRoutes: Record<UserRole, string> = {
-  admin: "/admin/dashboard",
-  store_manager: "/manager/notifications",
-  customer: "/customer/dashboard",
-};
-
-const roleLabels: Record<UserRole, string> = {
-  admin: "Administrator",
-  store_manager: "Store Manager",
-  customer: "Customer",
-};
-
 export default function Navbar({
-  user = null,
+  user,
   cartCount = 0,
   notificationCount = 0,
   onLogout,
 }: NavbarProps) {
   const pathname = usePathname();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const router = useRouter();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const profileRef = useRef<HTMLDivElement | null>(null);
 
-  const dashboardHref = user ? dashboardRoutes[user.role] : "/login";
-  const profileHref = user ? profileRoutes[user.role] : "/login";
-  const notificationsHref = user ? notificationsRoutes[user.role] : "/login";
+  const dashboardPath =
+    user?.role === "admin"
+      ? "/admin/dashboard"
+      : user?.role === "store_manager"
+        ? "/manager/dashboard"
+        : "/customer/dashboard";
 
-  const closeMobileMenu = () => setMobileMenuOpen(false);
-  const isActive = (href: string) => pathname === href;
-  const avatarLetter = user?.name?.charAt(0).toUpperCase() || "U";
+  const profilePath =
+    user?.role === "admin"
+      ? "/admin/profile"
+      : user?.role === "store_manager"
+        ? "/manager/profile"
+        : "/customer/profile";
+
+  const notificationPath =
+    user?.role === "admin"
+      ? "/admin/notifications"
+      : user?.role === "store_manager"
+        ? "/manager/notifications"
+        : "/customer/notifications";
+
+  const roleLabel =
+    user?.role === "admin"
+      ? "Administrator"
+      : user?.role === "store_manager"
+        ? "Store Manager"
+        : "Customer";
+
+  const isActive = (path: string) => pathname === path;
+
+  useEffect(() => {
+    setProfileOpen(false);
+    setMobileOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    const handlePointerDown = (event: MouseEvent) => {
+      if (!profileRef.current) return;
+      if (!profileRef.current.contains(event.target as Node)) {
+        setProfileOpen(false);
+      }
+    };
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setProfileOpen(false);
+    };
+
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
+
+  const navLinkClass = (path: string) =>
+    `relative flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-all ${
+      isActive(path)
+        ? "bg-green-50 text-green-800"
+        : "text-gray-600 hover:bg-green-50 hover:text-green-800"
+    }`;
+
+  const closeMobile = () => setMobileOpen(false);
+
+  const go = (path: string) => {
+    setProfileOpen(false);
+    setMobileOpen(false);
+    router.push(path);
+  };
+
+  const handleLogout = () => {
+    setProfileOpen(false);
+    setMobileOpen(false);
+    onLogout?.();
+  };
+
+  const ProfileAvatar = ({ size = "h-10 w-10" }: { size?: string }) => (
+    <Avatar className={`${size} border border-green-100`}>
+      <AvatarImage
+        src={user?.photoURL || ""}
+        alt={user?.name || "User"}
+        className="object-cover"
+      />
+      <AvatarFallback className="bg-green-100 font-bold text-green-800">
+        {user?.name?.charAt(0)?.toUpperCase() || "U"}
+      </AvatarFallback>
+    </Avatar>
+  );
+
+  const CartButton = ({ mobile = false }: { mobile?: boolean }) => (
+    <Link
+      href="/cart"
+      onClick={mobile ? closeMobile : undefined}
+      className={`relative flex items-center justify-center rounded-xl transition hover:bg-green-50 ${
+        mobile ? "h-11 w-full justify-start gap-3 px-3" : "h-10 w-10"
+      }`}
+    >
+      <ShoppingCart className="h-5 w-5 text-gray-700" />
+
+      {mobile && (
+        <span className="text-sm font-semibold text-gray-700">Cart</span>
+      )}
+
+      {cartCount > 0 && (
+        <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-green-700 px-1 text-[10px] font-bold text-white">
+          {cartCount > 99 ? "99+" : cartCount}
+        </span>
+      )}
+    </Link>
+  );
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-green-100 bg-white/95 shadow-sm shadow-green-900/[0.03] backdrop-blur-xl">
+    <header className="sticky top-0 z-50 w-full border-b border-gray-100 bg-white/95 shadow-sm backdrop-blur-md">
       <div className="mx-auto flex h-[76px] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-
-        {/* Logo */}
-        <Link href="/" className="group flex shrink-0 items-center gap-2.5">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-green-500 to-green-700 text-white shadow-lg shadow-green-600/20 transition-transform duration-300 group-hover:rotate-[-8deg] group-hover:scale-105">
-            <Leaf size={25} strokeWidth={2.2} />
+        {/* Brand */}
+        <Link href="/" className="flex shrink-0 items-center gap-2.5">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-green-700 text-white shadow-sm">
+            <Leaf className="h-6 w-6" />
           </div>
-          <div className="flex flex-col">
-            <span className="text-[22px] font-extrabold tracking-tight text-green-950 sm:text-2xl">
+
+          <div>
+            <h1 className="text-xl font-extrabold tracking-tight text-green-900">
               Green<span className="text-green-600">Basket</span>
-            </span>
-            <span className="-mt-1 text-[9px] font-semibold uppercase tracking-[2px] text-gray-400">
-              Freshness Delivered
-            </span>
+            </h1>
+            <p className="-mt-0.5 text-[10px] font-medium tracking-wider text-gray-400">
+              FRESHNESS DELIVERED
+            </p>
           </div>
         </Link>
 
         {/* Desktop Navigation */}
-        <nav className="hidden items-center gap-2 md:flex">
-          {navigationLinks.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className={`relative rounded-full px-5 py-2.5 text-sm font-semibold transition-all duration-200 ${
-                isActive(link.href)
-                  ? "bg-green-50 text-green-700"
-                  : "text-gray-600 hover:bg-green-50 hover:text-green-700"
-              }`}
-            >
-              {link.label}
-              {isActive(link.href) && (
-                <span className="absolute bottom-0 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-green-600" />
-              )}
-            </Link>
-          ))}
+        <nav className="hidden items-center gap-1 lg:flex">
+          <Link href="/" className={navLinkClass("/")}>
+            <Home className="h-4 w-4" />
+            Home
+          </Link>
+
+          <Link href="/shop" className={navLinkClass("/shop")}>
+            <ShoppingBag className="h-4 w-4" />
+            Shop
+          </Link>
 
           {user && (
             <Link
-              href={dashboardHref}
-              className={`rounded-full px-5 py-2.5 text-sm font-semibold transition-all duration-200 ${
-                pathname.startsWith(dashboardHref)
-                  ? "bg-green-50 text-green-700"
-                  : "text-gray-600 hover:bg-green-50 hover:text-green-700"
-              }`}
+              href={dashboardPath}
+              className={navLinkClass(dashboardPath)}
             >
+              <LayoutDashboard className="h-4 w-4" />
               Dashboard
             </Link>
           )}
         </nav>
 
         {/* Desktop Actions */}
-        <div className="hidden items-center gap-3 md:flex">
-          {/* Notifications */}
-          <Link
-            href={notificationsHref}
-            aria-label="Notifications"
-            className="group relative flex h-11 w-11 items-center justify-center rounded-full border border-green-100 bg-green-50/70 text-green-700 transition-all duration-200 hover:border-green-200 hover:bg-green-100"
-          >
-            <Bell size={20} strokeWidth={2} className="transition-transform duration-200 group-hover:scale-110" />
-            {notificationCount > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-red-500 px-1 text-[10px] font-bold text-white">
-                {notificationCount > 99 ? "99+" : notificationCount}
-              </span>
-            )}
-          </Link>
+        <div className="hidden items-center gap-3 lg:flex">
+          <CartButton />
 
-          {/* Cart */}
-          <Link
-            href="/cart"
-            aria-label={`Shopping cart with ${cartCount} items`}
-            className="group relative flex h-11 w-11 items-center justify-center rounded-full border border-green-100 bg-green-50/70 text-green-700 transition-all duration-200 hover:border-green-200 hover:bg-green-100"
-          >
-            <ShoppingCart size={21} strokeWidth={2} className="transition-transform duration-200 group-hover:scale-110" />
-            {cartCount > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-orange-500 px-1 text-[10px] font-bold text-white">
-                {cartCount > 99 ? "99+" : cartCount}
-              </span>
-            )}
-          </Link>
-
-          {!user ? (
+          {user ? (
             <>
-              <Link href="/login">
-                <Button variant="ghost" className="h-11 rounded-full px-5 font-semibold text-green-700 hover:bg-green-50 hover:text-green-800">
-                  Login
-                </Button>
+              <Link
+                href={notificationPath}
+                className="relative flex h-10 w-10 items-center justify-center rounded-xl transition hover:bg-green-50"
+                aria-label="Notifications"
+              >
+                <Bell className="h-5 w-5 text-gray-600" />
+
+                {notificationCount > 0 && (
+                  <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white">
+                    {notificationCount > 9 ? "9+" : notificationCount}
+                  </span>
+                )}
               </Link>
-              <Link href="/register">
-                <Button className="h-11 rounded-full bg-green-600 px-6 font-semibold text-white shadow-md shadow-green-600/20 transition-all hover:-translate-y-0.5 hover:bg-green-700 hover:shadow-lg hover:shadow-green-600/25">
-                  Get Started
-                </Button>
-              </Link>
+
+              {/* Profile Dropdown */}
+              <div className="relative" ref={profileRef}>
+                <button
+                  type="button"
+                  onClick={() => setProfileOpen((v) => !v)}
+                  className="flex items-center gap-2 rounded-xl border border-gray-100 py-1.5 pl-2 pr-3 transition hover:border-green-200 hover:bg-green-50"
+                  aria-haspopup="menu"
+                  aria-expanded={profileOpen}
+                >
+                  <ProfileAvatar />
+
+                  <div className="hidden text-left xl:block">
+                    <p className="max-w-[125px] truncate text-sm font-bold text-gray-800">
+                      {user.name}
+                    </p>
+                    <p className="text-[11px] font-medium text-gray-400">
+                      {roleLabel}
+                    </p>
+                  </div>
+
+                  <ChevronDown
+                    className={`h-4 w-4 text-gray-400 transition ${profileOpen ? "rotate-180" : ""}`}
+                  />
+                </button>
+
+                {profileOpen && (
+                  <div className="absolute right-0 top-[calc(100%+10px)] z-50 w-72 rounded-2xl border border-gray-100 bg-white p-2 shadow-xl shadow-gray-200/50">
+                    <div className="rounded-xl bg-gradient-to-br from-green-50 to-white p-3">
+                      <div className="flex items-center gap-3">
+                        <ProfileAvatar size="h-11 w-11" />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-bold text-gray-900">
+                            {user.name}
+                          </p>
+                          <p className="truncate text-xs text-gray-500">
+                            {user.email}
+                          </p>
+                          <span className="mt-1 inline-block rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-green-700 ring-1 ring-green-100">
+                            {roleLabel}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="my-2 h-px bg-gray-100" />
+
+                    <button
+                      type="button"
+                      onClick={() => go(profilePath)}
+                      className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-green-50 hover:text-green-800"
+                    >
+                      <UserRound className="h-4 w-4" />
+                      My Profile
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => go(dashboardPath)}
+                      className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-green-50 hover:text-green-800"
+                    >
+                      <LayoutDashboard className="h-4 w-4" />
+                      Dashboard
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => go(notificationPath)}
+                      className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-green-50 hover:text-green-800"
+                    >
+                      <Bell className="h-4 w-4" />
+                      Notifications
+                    </button>
+
+                    {user.role === "store_manager" && (
+                      <button
+                        type="button"
+                        onClick={() => go("/manager/store")}
+                        className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-green-50 hover:text-green-800"
+                      >
+                        <Store className="h-4 w-4" />
+                        Store Settings
+                      </button>
+                    )}
+
+                    {user.role === "admin" && (
+                      <button
+                        type="button"
+                        onClick={() => go("/admin/dashboard")}
+                        className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-green-50 hover:text-green-800"
+                      >
+                        <ShieldCheck className="h-4 w-4" />
+                        Admin Panel
+                      </button>
+                    )}
+
+                    <div className="my-2 h-px bg-gray-100" />
+
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-50"
+                    >
+                      <LogOut className="h-4 w-4" />
+                      Logout
+                    </button>
+                  </div>
+                )}
+              </div>
             </>
           ) : (
-            <DropdownMenu>
-              <DropdownMenuTrigger className="group flex h-12 items-center gap-2 rounded-full border border-transparent px-2.5 transition-all hover:border-green-100 hover:bg-green-50 outline-none">
-                <Avatar className="h-9 w-9 border-2 border-green-100">
-                  <AvatarFallback className="bg-green-100 font-bold text-green-700">{avatarLetter}</AvatarFallback>
-                </Avatar>
-                <span className="max-w-28 truncate text-sm font-semibold text-gray-700">{user.name}</span>
-                <ChevronDown size={15} className="text-gray-400 transition-transform group-data-[state=open]:rotate-180" />
-              </DropdownMenuTrigger>
+            <div className="flex items-center gap-2">
+              <Link
+                href="/login"
+                className="inline-flex h-10 items-center justify-center rounded-xl px-4 text-sm font-semibold text-gray-700 transition hover:bg-green-50 hover:text-green-800"
+              >
+                Login
+              </Link>
 
-              <DropdownMenuContent align="end" sideOffset={12} className="w-64 rounded-2xl border border-green-100 p-2 shadow-xl shadow-green-950/10">
-                <DropdownMenuLabel className="px-3 py-3">
-                  <div className="flex items-center gap-3">
-                    <Avatar className="h-10 w-10">
-                      <AvatarFallback className="bg-green-100 font-bold text-green-700">{avatarLetter}</AvatarFallback>
-                    </Avatar>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-gray-900">{user.name}</p>
-                      <p className="truncate text-xs font-normal text-gray-500">{user.email}</p>
-                      <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-green-600">{roleLabels[user.role]}</p>
-                    </div>
-                  </div>
-                </DropdownMenuLabel>
-
-                <DropdownMenuSeparator />
-
-                <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-2.5">
-                  <Link href={profileHref} className="flex w-full items-center gap-3">
-                    <UserCircle size={17} className="text-green-600" />
-                    <span>My Profile</span>
-                  </Link>
-                </DropdownMenuItem>
-
-                <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-2.5">
-                  <Link href={dashboardHref} className="flex w-full items-center gap-3">
-                    <LayoutDashboard size={17} className="text-green-600" />
-                    <span>Dashboard</span>
-                  </Link>
-                </DropdownMenuItem>
-
-                <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-2.5">
-                  <Link href={notificationsHref} className="flex w-full items-center gap-3">
-                    <Bell size={17} className="text-green-600" />
-                    <span>Notifications</span>
-                  </Link>
-                </DropdownMenuItem>
-
-                {user.role === "store_manager" && (
-                  <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-2.5">
-                    <Link href="/manager/store" className="flex w-full items-center gap-3">
-                      <Store size={17} className="text-green-600" />
-                      <span>Store Settings</span>
-                    </Link>
-                  </DropdownMenuItem>
-                )}
-
-                {user.role === "admin" && (
-                  <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-2.5">
-                    <Link href="/admin/dashboard" className="flex w-full items-center gap-3">
-                      <ShieldCheck size={17} className="text-green-600" />
-                      <span>Admin Panel</span>
-                    </Link>
-                  </DropdownMenuItem>
-                )}
-
-                <DropdownMenuSeparator />
-
-                <DropdownMenuItem onClick={onLogout} className="cursor-pointer rounded-lg px-3 py-2.5 text-red-600 focus:bg-red-50 focus:text-red-600">
-                  <LogOut size={17} className="mr-2" />
-                  Logout
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+              <Link
+                href="/register"
+                className="inline-flex h-10 items-center justify-center rounded-xl bg-green-700 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-green-800"
+              >
+                Get Started
+              </Link>
+            </div>
           )}
         </div>
 
-        {/* Mobile Actions */}
-        <div className="flex items-center gap-2 md:hidden">
-          <Link href={notificationsHref} aria-label="Notifications" className="relative flex h-10 w-10 items-center justify-center rounded-full bg-green-50 text-green-700 transition-colors hover:bg-green-100">
-            <Bell size={20} />
-            {notificationCount > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-red-500 px-1 text-[10px] font-bold text-white">
-                {notificationCount > 99 ? "99+" : notificationCount}
-              </span>
-            )}
-          </Link>
-
-          <Link href="/cart" aria-label={`Shopping cart with ${cartCount} items`} className="relative flex h-10 w-10 items-center justify-center rounded-full bg-green-50 text-green-700 transition-colors hover:bg-green-100">
-            <ShoppingCart size={21} />
+        {/* Mobile Navigation */}
+        <div className="flex items-center gap-2 lg:hidden">
+          <Link
+            href="/cart"
+            className="relative flex h-10 w-10 items-center justify-center rounded-xl hover:bg-green-50"
+            aria-label="Cart"
+          >
+            <ShoppingCart className="h-5 w-5 text-gray-700" />
             {cartCount > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-orange-500 px-1 text-[10px] font-bold text-white">
+              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-green-700 px-1 text-[10px] font-bold text-white">
                 {cartCount > 99 ? "99+" : cartCount}
               </span>
             )}
           </Link>
 
-          <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+          <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetTrigger
               aria-label="Open navigation menu"
-              className="flex h-10 w-10 items-center justify-center rounded-xl border border-green-100 bg-white text-green-800 transition-colors hover:bg-green-50"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-700 transition hover:bg-green-50 hover:text-green-800"
             >
-              <Menu size={22} />
+              <Menu className="h-5 w-5" />
             </SheetTrigger>
 
-            <SheetContent side="right" className="w-[300px] border-l border-green-100 bg-white p-0 sm:w-[360px]">
-              <div className="flex items-center gap-2.5 border-b border-green-100 bg-green-50/50 px-5 py-6">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-green-600 text-white">
-                  <Leaf size={23} />
-                </div>
-                <div>
-                  <p className="text-xl font-extrabold text-green-950">
-                    Green<span className="text-green-600">Basket</span>
-                  </p>
-                  <p className="text-[9px] font-semibold uppercase tracking-[2px] text-gray-400">Freshness Delivered</p>
-                </div>
-              </div>
+            <SheetContent
+              side="right"
+              className="w-[300px] overflow-y-auto border-gray-100 p-0 sm:w-[350px]"
+            >
+              <div className="flex h-full flex-col">
+                <div className="border-b border-gray-100 p-5">
+                  <Link
+                    href="/"
+                    onClick={closeMobile}
+                    className="flex items-center gap-2"
+                  >
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-green-700 text-white">
+                      <Leaf className="h-6 w-6" />
+                    </div>
 
-              <div className="flex h-[calc(100%-89px)] flex-col overflow-y-auto px-5 py-6">
+                    <span className="text-xl font-extrabold text-green-900">
+                      Green<span className="text-green-600">Basket</span>
+                    </span>
+                  </Link>
+                </div>
+
                 {user && (
-                  <div className="mb-6 flex items-center gap-3 rounded-2xl border border-green-100 bg-green-50/60 p-4">
-                    <Avatar className="h-11 w-11 border-2 border-white">
-                      <AvatarFallback className="bg-green-100 font-bold text-green-700">{avatarLetter}</AvatarFallback>
-                    </Avatar>
-                    <div className="min-w-0">
-                      <p className="truncate font-bold text-gray-900">{user.name}</p>
-                      <p className="truncate text-xs text-gray-500">{user.email}</p>
-                      <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-green-600">{roleLabels[user.role]}</p>
+                  <div className="border-b border-gray-100 bg-green-50/70 p-5">
+                    <div className="flex items-center gap-3">
+                      <ProfileAvatar size="h-12 w-12" />
+
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-bold text-gray-900">
+                          {user.name}
+                        </p>
+                        <p className="truncate text-xs text-gray-500">
+                          {user.email}
+                        </p>
+                        <p className="mt-1 text-[11px] font-semibold text-green-700">
+                          {roleLabel}
+                        </p>
+                      </div>
                     </div>
                   </div>
                 )}
 
-                <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[2px] text-gray-400">Navigation</p>
-                <nav className="flex flex-col gap-2">
-                  {navigationLinks.map((link) => {
-                    const Icon = link.icon;
-                    return (
-                      <Link
-                        key={link.href}
-                        href={link.href}
-                        onClick={closeMobileMenu}
-                        className={`flex items-center gap-3 rounded-xl px-4 py-3.5 text-sm font-semibold transition-all ${
-                          isActive(link.href) ? "bg-green-50 text-green-700" : "text-gray-600 hover:bg-green-50 hover:text-green-700"
-                        }`}
-                      >
-                        <Icon size={19} />
-                        {link.label}
-                      </Link>
-                    );
-                  })}
+                <nav className="flex-1 space-y-1 p-4">
+                  <Link
+                    href="/"
+                    onClick={closeMobile}
+                    className={navLinkClass("/")}
+                  >
+                    <Home className="h-5 w-5" />
+                    Home
+                  </Link>
+
+                  <Link
+                    href="/shop"
+                    onClick={closeMobile}
+                    className={navLinkClass("/shop")}
+                  >
+                    <ShoppingBag className="h-5 w-5" />
+                    Shop
+                  </Link>
+
                   {user && (
-                    <Link
-                      href={dashboardHref}
-                      onClick={closeMobileMenu}
-                      className={`flex items-center gap-3 rounded-xl px-4 py-3.5 text-sm font-semibold transition-all ${
-                        pathname.startsWith(dashboardHref) ? "bg-green-50 text-green-700" : "text-gray-600 hover:bg-green-50 hover:text-green-700"
-                      }`}
-                    >
-                      <LayoutDashboard size={19} />
-                      Dashboard
-                    </Link>
+                    <>
+                      <Link
+                        href={dashboardPath}
+                        onClick={closeMobile}
+                        className={navLinkClass(dashboardPath)}
+                      >
+                        <LayoutDashboard className="h-5 w-5" />
+                        Dashboard
+                      </Link>
+
+                      <Link
+                        href={profilePath}
+                        onClick={closeMobile}
+                        className={navLinkClass(profilePath)}
+                      >
+                        <UserRound className="h-5 w-5" />
+                        My Profile
+                      </Link>
+
+                      <Link
+                        href={notificationPath}
+                        onClick={closeMobile}
+                        className={navLinkClass(notificationPath)}
+                      >
+                        <Bell className="h-5 w-5" />
+                        Notifications
+                        {notificationCount > 0 && (
+                          <span className="ml-auto rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-bold text-white">
+                            {notificationCount}
+                          </span>
+                        )}
+                      </Link>
+
+                      {user.role === "store_manager" && (
+                        <Link
+                          href="/manager/store"
+                          onClick={closeMobile}
+                          className={navLinkClass("/manager/store")}
+                        >
+                          <Settings className="h-5 w-5" />
+                          Store Settings
+                        </Link>
+                      )}
+
+                      {user.role === "admin" && (
+                        <Link
+                          href="/admin/dashboard"
+                          onClick={closeMobile}
+                          className={navLinkClass("/admin/dashboard")}
+                        >
+                          <ShieldCheck className="h-5 w-5" />
+                          Admin Panel
+                        </Link>
+                      )}
+                    </>
                   )}
+
+                  <CartButton mobile />
                 </nav>
 
-                <div className="my-6 border-t border-gray-100" />
-
-                {user ? (
-                  <>
-                    <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[2px] text-gray-400">Account</p>
-                    <Link href={profileHref} onClick={closeMobileMenu} className="flex items-center gap-3 rounded-xl px-4 py-3.5 text-sm font-semibold text-gray-600 transition-colors hover:bg-green-50 hover:text-green-700">
-                      <UserRound size={19} />
-                      My Profile
-                    </Link>
-                    <Link href={notificationsHref} onClick={closeMobileMenu} className="flex items-center gap-3 rounded-xl px-4 py-3.5 text-sm font-semibold text-gray-600 transition-colors hover:bg-green-50 hover:text-green-700">
-                      <Bell size={19} />
-                      Notifications
-                    </Link>
-
-                    <div className="mt-auto pt-6">
-                      <Button
-                        variant="outline"
-                        className="h-12 w-full justify-start rounded-xl border-red-100 text-red-600 hover:bg-red-50 hover:text-red-600"
-                        onClick={() => {
-                          closeMobileMenu();
-                          onLogout?.();
-                        }}
+                <div className="border-t border-gray-100 p-4">
+                  {user ? (
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-50"
+                    >
+                      <LogOut className="h-4 w-4" />
+                      Logout
+                    </button>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-2">
+                      <Link
+                        href="/login"
+                        onClick={closeMobile}
+                        className="inline-flex h-10 items-center justify-center rounded-xl border border-gray-200 px-4 text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
                       >
-                        <LogOut size={18} className="mr-2" />
-                        Logout
-                      </Button>
-                    </div>
-                  </>
-                ) : (
-                  <div className="mt-auto flex flex-col gap-3">
-                    <Link href="/login" onClick={closeMobileMenu} className="w-full">
-                      <Button variant="outline" className="h-12 w-full rounded-xl border-green-200 font-semibold text-green-700 hover:bg-green-50">
                         Login
-                      </Button>
-                    </Link>
-                    <Link href="/register" onClick={closeMobileMenu} className="w-full">
-                      <Button className="h-12 w-full rounded-xl bg-green-600 font-semibold text-white shadow-md shadow-green-600/20 hover:bg-green-700">
-                        Get Started
-                      </Button>
-                    </Link>
-                  </div>
-                )}
+                      </Link>
 
-                <div className="mt-6 rounded-xl bg-green-50 p-4 text-center">
-                  <p className="text-xs font-semibold text-green-800">Fresh groceries, delivered with care.</p>
-                  <p className="mt-1 text-[10px] text-green-600">© 2026 GreenBasket</p>
+                      <Link
+                        href="/register"
+                        onClick={closeMobile}
+                        className="inline-flex h-10 items-center justify-center rounded-xl bg-green-700 px-4 text-sm font-semibold text-white transition hover:bg-green-800"
+                      >
+                        Register
+                      </Link>
+                    </div>
+                  )}
                 </div>
               </div>
             </SheetContent>
@@ -409,3 +543,6 @@ export default function Navbar({
     </header>
   );
 }
+
+
+

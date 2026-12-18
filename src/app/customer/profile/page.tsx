@@ -75,17 +75,19 @@ export default function CustomerProfilePage() {
     setError("");
 
     try {
+      const name = profile.name.trim();
       const photoURL = profile.photoURL?.trim() || "";
 
-      if (
-        photoURL &&
-        !/^https?:\/\/.+/i.test(photoURL)
-      ) {
+      if (name.length < 2) {
+        throw new Error("Name must be at least 2 characters.");
+      }
+
+      if (photoURL && !/^https?:\/\/.+/i.test(photoURL)) {
         throw new Error("Please enter a valid image URL.");
       }
 
       const { error: updateError } = await authClient.updateUser({
-        name: profile.name.trim(),
+        name,
         photoURL,
       });
 
@@ -93,8 +95,49 @@ export default function CustomerProfilePage() {
         throw new Error(updateError.message || "Profile update failed.");
       }
 
+      // Immediately update Navbar
+      window.dispatchEvent(
+        new CustomEvent("profile-updated", {
+          detail: {
+            name,
+            photoURL,
+          },
+        })
+      );
+
+      setProfile((previous) => ({
+        ...previous,
+        name,
+        photoURL,
+      }));
+
       setMessage("Your profile has been updated successfully!");
-      await fetchProfile();
+
+      // Refresh profile data from Better Auth
+      const response = await fetch("/api/auth/get-session", {
+        credentials: "include",
+        cache: "no-store",
+      });
+
+      const result = await response.json();
+
+      if (response.ok && result?.user) {
+        setProfile({
+          name: result.user.name || name,
+          email: result.user.email || profile.email,
+          photoURL: result.user.photoURL || photoURL,
+          role: result.user.role || profile.role,
+        });
+
+        window.dispatchEvent(
+          new CustomEvent("profile-updated", {
+            detail: {
+              name: result.user.name || name,
+              photoURL: result.user.photoURL || photoURL,
+            },
+          })
+        );
+      }
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Unable to update profile."
@@ -116,6 +159,7 @@ export default function CustomerProfilePage() {
     return (
       <div className="rounded-xl border border-red-100 bg-red-50 p-8 text-center">
         <p className="font-semibold text-red-700">{error}</p>
+
         <button
           onClick={fetchProfile}
           className="mt-4 inline-flex items-center gap-2 rounded-lg bg-green-700 px-5 py-2.5 text-sm font-semibold text-white"
@@ -129,17 +173,16 @@ export default function CustomerProfilePage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 pb-10">
-      {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-gray-900">
           My Profile
         </h1>
+
         <p className="mt-1 text-sm text-gray-500">
           Manage your personal information and profile details.
         </p>
       </div>
 
-      {/* Profile Overview */}
       <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white">
         <div className="h-32 bg-gradient-to-r from-green-800 via-green-700 to-emerald-500" />
 
@@ -173,7 +216,6 @@ export default function CustomerProfilePage() {
         </div>
       </div>
 
-      {/* Edit Profile */}
       <form
         onSubmit={handleSubmit}
         className="rounded-2xl border border-gray-100 bg-white p-6 sm:p-8"
@@ -182,13 +224,13 @@ export default function CustomerProfilePage() {
           <h2 className="text-lg font-bold text-gray-900">
             Personal Information
           </h2>
+
           <p className="mt-1 text-sm text-gray-500">
             Update your account information below.
           </p>
         </div>
 
         <div className="space-y-5">
-          {/* Full Name */}
           <div>
             <label className="mb-2 block text-sm font-semibold text-gray-700">
               Full Name
@@ -215,7 +257,6 @@ export default function CustomerProfilePage() {
             </div>
           </div>
 
-          {/* Email */}
           <div>
             <label className="mb-2 block text-sm font-semibold text-gray-700">
               Email Address
@@ -240,7 +281,6 @@ export default function CustomerProfilePage() {
             </p>
           </div>
 
-          {/* Profile Photo URL */}
           <div>
             <label className="mb-2 block text-sm font-semibold text-gray-700">
               Profile Photo URL
@@ -272,7 +312,6 @@ export default function CustomerProfilePage() {
           </div>
         </div>
 
-        {/* Messages */}
         {message && (
           <div className="mt-5 rounded-lg border border-green-100 bg-green-50 p-3 text-sm font-medium text-green-700">
             {message}
@@ -285,7 +324,6 @@ export default function CustomerProfilePage() {
           </div>
         )}
 
-        {/* Actions */}
         <div className="mt-8 flex flex-wrap justify-end gap-3 border-t border-gray-100 pt-6">
           <button
             type="button"
