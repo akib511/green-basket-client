@@ -18,7 +18,6 @@ import {
   X,
   Leaf,
   ChevronRight,
-  Tag,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { getDashboardPathForRole, normalizeRole } from "@/lib/auth-utils";
@@ -27,7 +26,6 @@ const navigation = [
   { title: "Overview", href: "/customer/dashboard", icon: LayoutDashboard },
   { title: "My Orders", href: "/customer/orders", icon: ShoppingBag },
   { title: "Track Orders", href: "/customer/tracking", icon: Package },
-  { title: "Offers", href: "/customer/dashboard/offers", icon: Tag },
   { title: "My Wishlist", href: "/customer/wishlist", icon: Heart },
   { title: "My Cart", href: "/customer/cart", icon: ShoppingCart },
   { title: "My Reviews", href: "/customer/reviews", icon: Star },

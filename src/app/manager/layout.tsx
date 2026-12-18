@@ -21,7 +21,7 @@ import {
   ShoppingBag,
   Bell,
   UserRound,
-  Settings,
+
   LogOut,
   Menu,
   X,
@@ -58,7 +58,7 @@ const navigation = [
 const accountNavigation = [
   { label: "Notifications", href: "/manager/notifications", icon: Bell },
   { label: "My Profile", href: "/manager/profile", icon: UserRound },
-  { label: "Settings", href: "/manager/settings", icon: Settings },
+  
 ];
 
 export default function ManagerLayout({ children }: { children: ReactNode }) {
@@ -117,7 +117,7 @@ export default function ManagerLayout({ children }: { children: ReactNode }) {
       "/manager/dashboard",
       "/manager/store",
       "/manager/profile",
-      "/manager/settings",
+      
       "/manager/notifications",
     ];
     const isAllowed = allowedWhenNotApproved.some(

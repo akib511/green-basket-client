@@ -5,6 +5,12 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Hide global app chrome on the 404 page (navbar/footer live in layout). */
+body[data-not-found="true"] nav,
+body[data-not-found="true"] footer {
+  display: none !important;
+}
+
 @theme inline {
   --font-heading: var(--font-geist-sans);
   --font-sans: var(--font-geist-sans);
