@@ -139,7 +139,7 @@ export default function ManagerDashboardPage() {
 
   const isApproved =
     store?.status === "active" &&
-    store?.registrationStatus === "approved";
+    (store?.registrationStatus === "approved" || !store?.registrationStatus);
 
   const isPendingApproval =
     store?.registrationStatus === "pending";

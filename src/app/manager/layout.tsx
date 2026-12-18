@@ -107,6 +107,28 @@ export default function ManagerLayout({ children }: { children: ReactNode }) {
   }, [session?.user, role, showToast]);
 
   useEffect(() => {
+    if (!managerContext) return;
+    const status = managerContext.store?.status;
+    const registrationStatus = (managerContext.store as { registrationStatus?: string } | null | undefined)?.registrationStatus;
+    const approved =
+      status === "active" &&
+      (registrationStatus === "approved" || registrationStatus === undefined);
+    const allowedWhenNotApproved = [
+      "/manager/dashboard",
+      "/manager/store",
+      "/manager/profile",
+      "/manager/settings",
+      "/manager/notifications",
+    ];
+    const isAllowed = allowedWhenNotApproved.some(
+      (p) => pathname === p || pathname.startsWith(`${p}/`),
+    );
+    if (!approved && !isAllowed) {
+      router.replace("/manager/store");
+    }
+  }, [managerContext, pathname, router]);
+
+  useEffect(() => {
     if (!toast) return;
     const timer = window.setTimeout(() => setToast(null), 3500);
     return () => window.clearTimeout(timer);
