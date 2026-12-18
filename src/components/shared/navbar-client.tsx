@@ -103,7 +103,10 @@ export default function NavbarClient() {
       return;
     }
 
-    if (role === "manager") return;
+    if (role !== "customer") {
+      setCartCount(0);
+      return;
+    }
 
     updateCartCount();
 

@@ -70,7 +70,7 @@ export default function Navbar({
     user?.role === "customer"
       ? "/customer/cart"
       : "/cart";
-  const showCart = user?.role !== "store_manager";
+  const showCart = user?.role !== "store_manager" && user?.role !== "admin";
 
 const profilePath =
   user?.role === "admin"

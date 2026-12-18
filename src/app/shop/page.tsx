@@ -45,7 +45,10 @@ const grid = "grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 xl:g
 export default function ShopPage() {
   const router = useRouter();
   const { data: session } = authClient.useSession();
-  const isManager = (session?.user as { role?: string } | undefined)?.role === "manager";
+  const sessionRole = (session?.user as { role?: string } | undefined)?.role;
+  const isManager = sessionRole === "manager";
+  const isAdmin = sessionRole === "admin";
+  const canShop = !isManager && !isAdmin;
 
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -100,14 +103,16 @@ export default function ShopPage() {
       .then((r) => r.success && r.data && setCategories(r.data))
       .catch(console.error);
 
-    if (isManager) return;
+    if (!canShop) {
+      return;
+    }
 
     fetch(`${API}/api/wishlist`, { credentials: "include", cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((r) => r?.success && Array.isArray(r.data) &&
         setWishlist(r.data.map((p: { _id: string }) => p._id)))
       .catch(console.error);
-  }, [isManager]);
+  }, [canShop]);
 
   useEffect(() => {
     if (!notice) return;
@@ -133,8 +138,8 @@ export default function ShopPage() {
 
   const toggleWishlist = async (p: Product) => {
     if (wishBusy) return;
-    if (isManager) {
-      say("Store managers cannot use wishlist/favorites.", false);
+    if (!canShop) {
+      say("Admins and store managers cannot use wishlist/favorites.", false);
       return;
     }
 
@@ -168,8 +173,8 @@ export default function ShopPage() {
   // Add to Cart: শুধু Cart-এ product যোগ করবে।
   const handleAddToCart = async (p: Product) => {
     if (busy) return;
-    if (isManager) {
-      say("Store managers cannot buy or add products to the cart.", false);
+    if (!canShop) {
+      say("Admins and store managers cannot buy or add products to the cart.", false);
       return;
     }
 
@@ -191,8 +196,12 @@ export default function ShopPage() {
 
   // Buy Now: checkout this product directly without changing the cart.
   const handleBuyNow = (productId: string) => {
-    if (isManager) {
-      say("Store managers cannot buy products.", false);
+    if (!canShop) {
+      say("Admins and store managers cannot buy products.", false);
+      return;
+    }
+    if (!session?.user) {
+      router.push(`/login?callbackUrl=${encodeURIComponent(`/shop/${productId}`)}`);
       return;
     }
     router.push(`/checkout?productId=${encodeURIComponent(productId)}&qty=1`);

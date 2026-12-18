@@ -29,6 +29,8 @@ export default function CartPage() {
   const { data: session } = authClient.useSession();
   const role = normalizeRole((session?.user as { role?: string } | undefined)?.role);
   const isManager = role === "manager";
+  const isAdmin = role === "admin";
+  const isBlocked = isManager || isAdmin;
 
   const [cart, setCart] = useState<CartData>({
     items: [],
@@ -137,23 +139,23 @@ export default function CartPage() {
     }
   };
 
-  if (isManager) {
+  if (isBlocked) {
     return (
       <section className="flex min-h-[60vh] items-center justify-center bg-[#F7F9F5] px-4">
         <div className="w-full max-w-md rounded-3xl border border-gray-100 bg-white p-8 text-center shadow-sm">
           <ShoppingCart className="mx-auto h-12 w-12 text-green-700" />
           <h1 className="mt-5 text-xl font-bold text-gray-900">
-            Cart is not available for managers
+            Cart is not available for {isAdmin ? "admins" : "managers"}
           </h1>
           <p className="mt-2 text-sm leading-6 text-gray-500">
-            Store managers can manage products and orders, but cannot add
+            {isAdmin ? "Administrators" : "Store managers"} can browse products, but cannot add
             items to cart or buy products.
           </p>
           <Link
-            href="/manager/dashboard"
+            href={isAdmin ? "/admin/dashboard" : "/manager/dashboard"}
             className="mt-6 inline-flex items-center gap-2 rounded-xl bg-green-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-green-800"
           >
-            Back to Manager Dashboard
+            Back to Dashboard
           </Link>
         </div>
       </section>

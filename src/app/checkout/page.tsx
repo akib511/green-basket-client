@@ -33,6 +33,8 @@ function CheckoutContent() {
   const cancelled = searchParams.get("payment") === "cancelled";
   const role = normalizeRole((session?.user as { role?: string } | undefined)?.role);
   const isManager = role === "manager";
+  const isAdmin = role === "admin";
+  const isBlocked = isManager || isAdmin;
   const productId = searchParams.get("productId");
   const qtyParam = Number(searchParams.get("qty") || "1");
   const quantity =
@@ -62,8 +64,8 @@ function CheckoutContent() {
     event.preventDefault();
     setError("");
 
-    if (isManager) {
-      setError("Store managers cannot buy products.");
+    if (isBlocked) {
+      setError("Admins and store managers cannot buy products.");
       return;
     }
 
@@ -174,20 +176,20 @@ function CheckoutContent() {
           </div>
         )}
 
-        {isManager && (
+        {isBlocked && (
           <div className="mb-6 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
             <AlertCircle size={20} className="mt-0.5 shrink-0" />
             <div>
-              <p className="font-bold">Purchasing is not available for managers.</p>
+              <p className="font-bold">Purchasing is not available for {isAdmin ? "admins" : "managers"}.</p>
               <p className="mt-1">
-                Store managers can manage products and orders, but cannot add
+                {isAdmin ? "Administrators" : "Store managers"} can browse products, but cannot add
                 items to cart or buy products.
               </p>
             </div>
           </div>
         )}
 
-        {productId && !isManager && (
+        {productId && !isBlocked && (
           <div className="mb-6 rounded-xl border border-[#D7E8D0] bg-[#F2F9EF] p-4 text-sm text-[#315C37]">
             <p className="font-bold">Buying this product directly</p>
             <p className="mt-1">
@@ -329,7 +331,7 @@ function CheckoutContent() {
 
           <button
             type="submit"
-            disabled={loading || isManager}
+            disabled={loading || isBlocked}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#285C32] px-6 py-4 text-sm font-bold text-white shadow-lg transition hover:bg-[#1C4625] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading ? (

@@ -85,6 +85,8 @@ export default function ProductDetailsPage() {
   const { data: session } = authClient.useSession();
   const userRole = (session?.user as { role?: string } | undefined)?.role;
   const isManager = userRole === "manager";
+  const isAdmin = userRole === "admin";
+  const canShop = !isManager && !isAdmin;
 
   const productId = params.id;
 
@@ -150,7 +152,7 @@ export default function ProductDetailsPage() {
       }
 
       // Check wishlist (customers only)
-      if (!isManager) {
+      if (canShop) {
         try {
           const wishlistResponse = await fetch(
             `${API_URL}/api/wishlist`,
@@ -177,6 +179,8 @@ export default function ProductDetailsPage() {
         } catch {
           // Wishlist is optional for product details.
         }
+      } else {
+        setIsWishlisted(false);
       }
     } catch (err) {
       setError(
@@ -185,7 +189,7 @@ export default function ProductDetailsPage() {
     } finally {
       setLoading(false);
     }
-  }, [productId, isManager]);
+  }, [productId, canShop]);
 
   useEffect(() => {
     if (productId) {
@@ -222,8 +226,8 @@ export default function ProductDetailsPage() {
 
   const handleAddToCart = async (buyNow = false) => {
     if (!product) return;
-    if (isManager) {
-      setToast("Store managers cannot buy or add products to the cart.");
+    if (!canShop) {
+      setToast("Admins and store managers cannot buy or add products to the cart.");
       return;
     }
 
@@ -253,8 +257,8 @@ export default function ProductDetailsPage() {
 
   const handleWishlist = async () => {
     if (!product) return;
-    if (isManager) {
-      setToast("Store managers cannot use wishlist/favorites.");
+    if (!canShop) {
+      setToast("Admins and store managers cannot use wishlist/favorites.");
       return;
     }
 
