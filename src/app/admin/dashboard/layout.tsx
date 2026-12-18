@@ -32,6 +32,7 @@ const menuGroups = [
       { name: "Orders", href: "/admin/dashboard/orders", icon: ShoppingCart },
       { name: "Deliveries", href: "/admin/dashboard/deliveries", icon: Truck },
       { name: "Customers", href: "/admin/dashboard/users", icon: Users },
+      { name: "Managers", href: "/admin/dashboard/managers", icon: UserRound },
       { name: "Stores", href: "/admin/dashboard/stores", icon: Store },
       { name: "Products", href: "/admin/dashboard/products", icon: Package },
       { name: "Categories", href: "/admin/dashboard/categories", icon: Tags },
