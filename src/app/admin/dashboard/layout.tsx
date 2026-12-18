@@ -12,10 +12,7 @@ import {
   Settings,
   UserRound,
   Headphones,
-  Mail,
   Bell,
-  Search,
-  ChevronDown,
   Menu,
   X,
   Leaf,
@@ -60,7 +57,6 @@ export default function AdminDashboardLayout({
 }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
 
   return (
     <div className="min-h-screen bg-[#F3F7F3] lg:flex">
@@ -160,88 +156,16 @@ export default function AdminDashboardLayout({
       {/* Main Area */}
       <div className="min-w-0 flex-1">
 
-        {/* Topbar */}
-        <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between border-b border-gray-100 bg-white/95 px-4 backdrop-blur-xl sm:px-7 lg:px-9">
-
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => setMobileOpen(true)}
-              className="rounded-lg border border-gray-200 p-2 text-gray-600 lg:hidden"
-            >
-              <Menu size={20} />
-            </button>
-
-            <div className="hidden w-[300px] items-center gap-3 rounded-xl bg-[#F3F6F4] px-4 py-3 sm:flex">
-              <Search size={18} className="text-gray-400" />
-
-              <input
-                type="text"
-                placeholder="Search something here..."
-                className="w-full bg-transparent text-xs outline-none placeholder:text-gray-400"
-              />
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 sm:gap-5">
-            <button
-              aria-label="Messages"
-              className="relative rounded-xl bg-gray-50 p-2.5 text-gray-600 hover:bg-green-50"
-            >
-              <Mail size={19} />
-              <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-red-500" />
-            </button>
-
-            <button
-              aria-label="Notifications"
-              className="relative rounded-xl bg-gray-50 p-2.5 text-gray-600 hover:bg-green-50"
-            >
-              <Bell size={19} />
-              <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-green-500" />
-            </button>
-
-            <div className="relative border-l border-gray-100 pl-3 sm:pl-5">
-              <button
-                onClick={() => setProfileOpen(!profileOpen)}
-                className="flex items-center gap-2.5"
-              >
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#E8F6EC] text-sm font-bold text-[#29985D]">
-                  A
-                </div>
-
-                <div className="hidden text-left sm:block">
-                  <p className="text-sm font-semibold text-gray-800">
-                    Admin
-                  </p>
-                  <p className="text-[10px] text-gray-400">
-                    admin@greenbasket.com
-                  </p>
-                </div>
-
-                <ChevronDown size={16} className="text-gray-500" />
-              </button>
-
-              {profileOpen && (
-                <div className="absolute right-0 top-14 w-48 rounded-xl border border-gray-100 bg-white p-2 shadow-xl">
-                  <Link
-                    href="/admin/dashboard/profile"
-                    className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-gray-600 hover:bg-gray-50"
-                  >
-                    <UserRound size={16} />
-                    My Account
-                  </Link>
-
-                  <Link
-                    href="/"
-                    className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-red-500 hover:bg-red-50"
-                  >
-                    <LogOut size={16} />
-                    Logout
-                  </Link>
-                </div>
-              )}
-            </div>
-          </div>
-        </header>
+        {/* Mobile sidebar trigger (the global navbar stays on all pages) */}
+        {!mobileOpen && (
+          <button
+            aria-label="Open sidebar"
+            onClick={() => setMobileOpen(true)}
+            className="fixed left-4 top-20 z-30 rounded-lg border border-gray-200 bg-white p-2 text-gray-600 shadow-sm lg:hidden"
+          >
+            <Menu size={20} />
+          </button>
+        )}
 
         {/* Dashboard Content */}
         <main className="mx-auto w-full max-w-[1700px] p-4 sm:p-7 lg:p-9">
