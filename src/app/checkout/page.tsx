@@ -17,16 +17,26 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
+import { authClient } from "@/lib/auth-client";
+import { normalizeRole } from "@/lib/auth-utils";
+
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 function CheckoutContent() {
   const searchParams = useSearchParams();
+  const { data: session } = authClient.useSession();
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   const cancelled = searchParams.get("payment") === "cancelled";
+  const role = normalizeRole((session?.user as { role?: string } | undefined)?.role);
+  const isManager = role === "manager";
+  const productId = searchParams.get("productId");
+  const qtyParam = Number(searchParams.get("qty") || "1");
+  const quantity =
+    Number.isInteger(qtyParam) && qtyParam > 0 ? qtyParam : 1;
 
   const [formData, setFormData] = useState({
     name: "",
@@ -51,6 +61,11 @@ function CheckoutContent() {
   const handleCheckout = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
+
+    if (isManager) {
+      setError("Store managers cannot buy products.");
+      return;
+    }
 
     if (
       !formData.name.trim() ||
@@ -83,6 +98,10 @@ function CheckoutContent() {
               area: formData.area.trim(),
               instructions: formData.note.trim(),
             },
+            // Buy Now checks out only this product; cart checkout sends no items.
+            ...(productId
+              ? { items: [{ productId, quantity }] }
+              : {}),
           }),
         }
       );
@@ -120,11 +139,11 @@ function CheckoutContent() {
     <main className="min-h-screen bg-[#F4F7F1] px-4 py-10">
       <div className="mx-auto max-w-3xl">
         <Link
-          href="/cart"
+          href={productId ? `/shop/${productId}` : "/cart"}
           className="mb-8 inline-flex items-center gap-2 text-sm font-semibold text-[#315C37] hover:text-[#173D23]"
         >
           <ArrowLeft size={17} />
-          Back to Cart
+          {productId ? "Back to Product" : "Back to Cart"}
         </Link>
 
         <div className="mb-8">
@@ -152,6 +171,29 @@ function CheckoutContent() {
                 you are ready.
               </p>
             </div>
+          </div>
+        )}
+
+        {isManager && (
+          <div className="mb-6 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            <AlertCircle size={20} className="mt-0.5 shrink-0" />
+            <div>
+              <p className="font-bold">Purchasing is not available for managers.</p>
+              <p className="mt-1">
+                Store managers can manage products and orders, but cannot add
+                items to cart or buy products.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {productId && !isManager && (
+          <div className="mb-6 rounded-xl border border-[#D7E8D0] bg-[#F2F9EF] p-4 text-sm text-[#315C37]">
+            <p className="font-bold">Buying this product directly</p>
+            <p className="mt-1">
+              Quantity: {quantity}. Your cart will not be changed by this
+              purchase.
+            </p>
           </div>
         )}
 
@@ -287,7 +329,7 @@ function CheckoutContent() {
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || isManager}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#285C32] px-6 py-4 text-sm font-bold text-white shadow-lg transition hover:bg-[#1C4625] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading ? (

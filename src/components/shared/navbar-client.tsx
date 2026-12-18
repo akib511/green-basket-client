@@ -93,6 +93,9 @@ export default function NavbarClient() {
       return;
     }
 
+    // Managers cannot use the cart, so don't call the cart API for them.
+    if (role === "manager") return;
+
     updateCartCount();
 
     const handleCartUpdate = (event: Event) => {
@@ -110,7 +113,7 @@ export default function NavbarClient() {
     return () => {
       window.removeEventListener("cart-updated", handleCartUpdate);
     };
-  }, [isPending, navbarUser?.email, updateCartCount]);
+  }, [isPending, navbarUser?.email, role, updateCartCount]);
 
   const handleLogout = async () => {
     await authClient.signOut();

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   Leaf,
   MapPin,
@@ -22,6 +22,15 @@ import {
 export default function Footer() {
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
+  const [year, setYear] = useState(2026);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setYear(new Date().getFullYear());
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const handleSubscribe = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -325,7 +334,7 @@ export default function Footer() {
       <div className="border-t border-white/10">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-5 text-center sm:px-6 md:flex-row lg:px-8">
           <p className="text-xs text-white/50">
-            © {new Date().getFullYear()} GreenBasket. All rights reserved.
+            © {year} GreenBasket. All rights reserved.
           </p>
 
           <p className="text-xs text-white/50">

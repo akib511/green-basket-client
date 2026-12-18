@@ -29,7 +29,7 @@ const navigation = [
   { title: "Track Orders", href: "/customer/tracking", icon: Package },
   { title: "Offers", href: "/customer/dashboard/offers", icon: Tag },
   { title: "My Wishlist", href: "/customer/wishlist", icon: Heart },
-  { title: "My Cart", href: "/cart", icon: ShoppingCart },
+  { title: "My Cart", href: "/customer/cart", icon: ShoppingCart },
   { title: "My Reviews", href: "/customer/reviews", icon: Star },
 ];
 

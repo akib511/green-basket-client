@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
+import { useManagerToast } from "@/app/manager/layout";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
@@ -49,6 +50,7 @@ export default function ManagerProductsPage() {
   const router = useRouter();
   const { data: session, isPending: sessionPending } =
     authClient.useSession();
+  const { showToast } = useManagerToast();
 
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -62,7 +64,6 @@ export default function ManagerProductsPage() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
 
   const fetchProducts = useCallback(async () => {
     try {
@@ -114,18 +115,12 @@ export default function ManagerProductsPage() {
       return;
     }
 
-    fetchProducts();
+    const timer = window.setTimeout(() => {
+      fetchProducts();
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, [session, sessionPending, router, fetchProducts]);
-
-  useEffect(() => {
-    if (!successMessage) return;
-
-    const timer = setTimeout(() => {
-      setSuccessMessage("");
-    }, 3500);
-
-    return () => clearTimeout(timer);
-  }, [successMessage]);
 
   const handleDeleteProduct = async () => {
     if (!selectedProduct) return;
@@ -154,7 +149,7 @@ export default function ManagerProductsPage() {
         )
       );
 
-      setSuccessMessage(`${selectedProduct.name} deleted successfully.`);
+      showToast(`${selectedProduct.name} deleted successfully.`, "success");
       setSelectedProduct(null);
     } catch (error) {
       setDeleteError(
@@ -286,22 +281,6 @@ export default function ManagerProductsPage() {
 
   return (
     <div className="space-y-7 p-4 sm:p-6 lg:p-8">
-      {successMessage && (
-        <div className="fixed right-4 top-5 z-[100] flex max-w-sm items-center gap-3 rounded-2xl border border-green-200 bg-white px-5 py-4 shadow-xl">
-          <CheckCircle2 className="h-5 w-5 shrink-0 text-green-600" />
-          <p className="text-sm font-semibold text-gray-800">
-            {successMessage}
-          </p>
-          <button
-            onClick={() => setSuccessMessage("")}
-            className="ml-auto text-gray-400 hover:text-gray-700"
-            aria-label="Close notification"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      )}
-
       <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
         <div>
           <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-green-700">

@@ -1,7 +1,13 @@
 ﻿"use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type FormEvent,
+} from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { getDashboardPathForRole, normalizeRole } from "@/lib/auth-utils";
@@ -28,6 +34,10 @@ import {
   FileText,
   Loader2,
   AlertCircle,
+  Wallet,
+  TrendingUp,
+  Truck,
+  CalendarDays,
 } from "lucide-react";
 
 const API_BASE_URL =
@@ -44,6 +54,35 @@ interface StoreInfo {
   status: string;
   registrationStatus: string;
   rejectionReason: string;
+}
+
+interface OrderStats {
+  totalOrders: number;
+  pendingOrders: number;
+  confirmedOrders: number;
+  processingOrders: number;
+  shippedOrders: number;
+  deliveredOrders: number;
+  totalSales: number;
+  pendingAmount: number;
+}
+
+interface ManagerOrder {
+  _id: string;
+  orderNumber: string;
+  customerName: string;
+  customerPhone?: string;
+  totalAmount: number;
+  orderStatus: string;
+  paymentStatus: string;
+  createdAt: string;
+  items?: { productName: string; quantity: number }[];
+}
+
+interface SalesPoint {
+  label: string;
+  fullLabel: string;
+  value: number;
 }
 
 const initialStoreForm = {
@@ -96,23 +135,87 @@ const metrics = [
   },
 ] as const;
 
-const orderMetrics = [
-  {
-    title: "Total Orders",
-    icon: ShoppingBag,
-    color: "text-blue-600 bg-blue-50",
-  },
-  {
-    title: "Pending Orders",
-    icon: Clock3,
-    color: "text-amber-600 bg-amber-50",
-  },
-  {
-    title: "Completed Orders",
-    icon: CheckCircle2,
-    color: "text-green-600 bg-green-50",
-  },
-];
+const initialOrderStats: OrderStats = {
+  totalOrders: 0,
+  pendingOrders: 0,
+  confirmedOrders: 0,
+  processingOrders: 0,
+  shippedOrders: 0,
+  deliveredOrders: 0,
+  totalSales: 0,
+  pendingAmount: 0,
+};
+
+const formatPrice = (amount: number) =>
+  `৳${Number(amount || 0).toLocaleString("en-BD")}`;
+
+const formatDate = (date: string) =>
+  new Date(date).toLocaleDateString("en-BD", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+
+const orderStatusStyles: Record<string, string> = {
+  pending: "bg-amber-50 text-amber-700",
+  confirmed: "bg-blue-50 text-blue-700",
+  processing: "bg-violet-50 text-violet-700",
+  shipped: "bg-orange-50 text-orange-700",
+  delivered: "bg-emerald-50 text-emerald-700",
+  cancelled: "bg-rose-50 text-rose-700",
+};
+
+const getOrderStatusStyle = (status: string) =>
+  orderStatusStyles[status] || "bg-slate-100 text-slate-600";
+
+const buildSalesSeries = (
+  orders: ManagerOrder[],
+  days: number,
+  now: Date | null,
+): SalesPoint[] => {
+  if (!now) return [];
+
+  const today = new Date(now.getTime());
+  today.setHours(23, 59, 59, 999);
+
+  const rangeStart = new Date(today);
+  rangeStart.setDate(rangeStart.getDate() - days + 1);
+  rangeStart.setHours(0, 0, 0, 0);
+
+  const bucketSize = Math.ceil(days / 7);
+  const series: SalesPoint[] = [];
+
+  for (let offset = 0; offset < days; offset += bucketSize) {
+    const bucketStart = new Date(rangeStart);
+    bucketStart.setDate(rangeStart.getDate() + offset);
+
+    const bucketEnd = new Date(rangeStart);
+    bucketEnd.setDate(rangeStart.getDate() + offset + bucketSize);
+
+    const value = orders.reduce((total, order) => {
+      const createdAt = new Date(order.createdAt);
+      return createdAt >= bucketStart && createdAt < bucketEnd
+        ? total + Number(order.totalAmount || 0)
+        : total;
+    }, 0);
+
+    const endLabel = new Date(bucketEnd);
+    endLabel.setDate(endLabel.getDate() - 1);
+
+    series.push({
+      label: bucketStart.toLocaleDateString("en-BD", {
+        day: "numeric",
+        month: "short",
+      }),
+      fullLabel: `${formatDate(bucketStart.toISOString())} – ${formatDate(
+        endLabel.toISOString(),
+      )}: ${formatPrice(value)}`,
+      value,
+    });
+  }
+
+  return series;
+};
 
 export default function ManagerDashboardPage() {
   const router = useRouter();
@@ -121,15 +224,22 @@ export default function ManagerDashboardPage() {
   const [store, setStore] = useState<StoreInfo | null>(null);
   const [dashboardStats, setDashboardStats] =
     useState<ManagerDashboardStats | null>(null);
+  const [orderStats, setOrderStats] = useState<OrderStats>(initialOrderStats);
+  const [recentOrders, setRecentOrders] = useState<ManagerOrder[]>([]);
 
   const [formData, setFormData] = useState(initialStoreForm);
+  const [salesDays, setSalesDays] = useState(7);
+  const [today, setToday] = useState<Date | null>(null);
 
   const [isLoadingStore, setIsLoadingStore] = useState(true);
   const [isLoadingStats, setIsLoadingStats] = useState(false);
+  const [isLoadingOrders, setIsLoadingOrders] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [storeError, setStoreError] = useState("");
   const [statsError, setStatsError] = useState("");
+  const [ordersError, setOrdersError] = useState("");
   const [submitError, setSubmitError] = useState("");
   const [submitSuccess, setSubmitSuccess] = useState("");
 
@@ -139,7 +249,7 @@ export default function ManagerDashboardPage() {
 
   const isApproved =
     store?.status === "active" &&
-    (store?.registrationStatus === "approved" || !store?.registrationStatus);
+    store?.registrationStatus === "approved";
 
   const isPendingApproval =
     store?.registrationStatus === "pending";
@@ -222,37 +332,92 @@ export default function ManagerDashboardPage() {
     };
   }, [session?.user, role]);
 
-  // Load dashboard statistics only after store approval
-  useEffect(() => {
-    if (!isApproved) return;
-
-    let isMounted = true;
-
-    const loadStats = async () => {
+  // Load product, order and revenue data only after store approval.
+  const loadDashboardData = useCallback(async (showRefresh = false) => {
+    if (showRefresh) {
+      setIsRefreshing(true);
+    } else {
       setIsLoadingStats(true);
-      setStatsError("");
+      setIsLoadingOrders(true);
+    }
 
-      const result = await fetchManagerDashboardStats();
+    setStatsError("");
+    setOrdersError("");
 
-      if (!isMounted) return;
+    try {
+      const [productResult, ordersResponse, statsResponse] =
+        await Promise.all([
+          fetchManagerDashboardStats(),
+          fetch(`${API_BASE_URL}/api/orders/manager`, {
+            credentials: "include",
+            cache: "no-store",
+          }),
+          fetch(`${API_BASE_URL}/api/orders/manager/stats`, {
+            credentials: "include",
+            cache: "no-store",
+          }),
+        ]);
 
-      if (result.success && result.data) {
-        setDashboardStats(result.data);
+      if (productResult.success && productResult.data) {
+        setDashboardStats(productResult.data);
       } else {
         setStatsError(
-          result.message || "Failed to load product statistics."
+          productResult.message || "Failed to load product statistics."
         );
       }
 
+      const ordersResult = await ordersResponse.json();
+      const statsResult = await statsResponse.json();
+      let ordersSectionFailed = false;
+
+      if (ordersResponse.ok && Array.isArray(ordersResult.data)) {
+        setRecentOrders(ordersResult.data);
+      } else {
+        ordersSectionFailed = true;
+        setOrdersError(
+          ordersResult.message || "Failed to load recent orders."
+        );
+      }
+
+      if (statsResponse.ok && statsResult.data) {
+        setOrderStats(statsResult.data);
+      } else if (!ordersSectionFailed) {
+        setOrdersError(
+          statsResult.message || "Failed to load order statistics."
+        );
+      }
+    } catch {
+      setStatsError("Failed to load dashboard data. Please try again.");
+      setOrdersError("Failed to load dashboard data. Please try again.");
+    } finally {
       setIsLoadingStats(false);
-    };
+      setIsLoadingOrders(false);
+      setIsRefreshing(false);
+    }
+  }, []);
 
-    loadStats();
+  useEffect(() => {
+    if (!isApproved) return;
 
-    return () => {
-      isMounted = false;
-    };
-  }, [isApproved]);
+    const timer = window.setTimeout(() => {
+      loadDashboardData();
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, [isApproved, loadDashboardData]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setToday(new Date());
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const salesSeries = useMemo(
+    () => buildSalesSeries(recentOrders, salesDays, today),
+    [recentOrders, salesDays, today]
+  );
 
   const handleInputChange = (
     event: React.ChangeEvent<
@@ -315,13 +480,17 @@ export default function ManagerDashboardPage() {
         );
       }
 
-      setStore((previous) => ({
-        id: previous?.id,
-        ...formData,
-        status: "pending",
-        registrationStatus: "pending",
-        rejectionReason: "",
-      }));
+      const savedStore = result.data?.store as StoreInfo | undefined;
+
+      setStore(
+        savedStore || {
+          id: store?.id,
+          ...formData,
+          status: "pending",
+          registrationStatus: "pending",
+          rejectionReason: "",
+        }
+      );
 
       setSubmitSuccess(
         "Your store registration has been submitted successfully!"
@@ -678,6 +847,68 @@ export default function ManagerDashboardPage() {
   }
 
   // Approved manager dashboard
+  const inProgressOrders =
+    orderStats.confirmedOrders +
+    orderStats.processingOrders +
+    orderStats.shippedOrders;
+
+  const chartWidth = 700;
+  const chartHeight = 180;
+  const maxSales = Math.max(...salesSeries.map((point) => point.value), 0);
+  const chartPoints = salesSeries.map((point, index) => ({
+    ...point,
+    x:
+      salesSeries.length === 1
+        ? chartWidth / 2
+        : (index / (salesSeries.length - 1)) * chartWidth,
+    y:
+      maxSales > 0
+        ? chartHeight - (point.value / maxSales) * (chartHeight - 16)
+        : chartHeight,
+  }));
+  const linePath = chartPoints
+    .map(
+      (point, index) =>
+        `${index === 0 ? "M" : "L"} ${point.x.toFixed(1)} ${point.y.toFixed(1)}`
+    )
+    .join(" ");
+  const areaPath = `${linePath} L ${chartWidth} ${chartHeight} L 0 ${chartHeight} Z`;
+  const periodSales = salesSeries.reduce(
+    (total, point) => total + point.value,
+    0
+  );
+
+  const orderCards = [
+    {
+      title: "Paid Orders",
+      value: orderStats.totalOrders,
+      note: "Orders with completed payment",
+      icon: ShoppingBag,
+      color: "bg-blue-50 text-blue-600",
+    },
+    {
+      title: "Awaiting Action",
+      value: orderStats.pendingOrders,
+      note: `${formatPrice(orderStats.pendingAmount)} to confirm`,
+      icon: Clock3,
+      color: "bg-amber-50 text-amber-600",
+    },
+    {
+      title: "In Progress",
+      value: inProgressOrders,
+      note: "Confirmed, processing or shipped",
+      icon: Truck,
+      color: "bg-violet-50 text-violet-600",
+    },
+    {
+      title: "Delivered",
+      value: orderStats.deliveredOrders,
+      note: "Successfully completed orders",
+      icon: CheckCircle2,
+      color: "bg-emerald-50 text-emerald-600",
+    },
+  ];
+
   return (
     <div className="mx-auto max-w-[1600px] px-4 py-7 sm:px-7 lg:px-9">
       <section className="mb-8 flex flex-col justify-between gap-5 rounded-2xl bg-gradient-to-r from-green-800 via-green-700 to-green-600 p-6 text-white shadow-lg shadow-green-900/10 sm:flex-row sm:items-center sm:p-8">
@@ -692,7 +923,7 @@ export default function ManagerDashboardPage() {
           </h1>
 
           <p className="mt-2 max-w-xl text-sm leading-6 text-green-100">
-            Here's what's happening with your store today. Keep track of
+            Here is what is happening with your store today. Keep track of
             products, orders and store performance.
           </p>
         </div>
@@ -704,6 +935,36 @@ export default function ManagerDashboardPage() {
           <Plus size={18} />
           Add New Product
         </Link>
+      </section>
+
+      <section className="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-green-100 bg-white px-5 py-4 shadow-sm">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <div className="flex items-center gap-2 text-sm font-semibold text-gray-700">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            Store is live
+          </div>
+          <div className="flex items-center gap-2 text-xs text-gray-500">
+            <CalendarDays size={15} className="text-green-700" />
+            {formatPrice(orderStats.totalSales)} paid revenue
+          </div>
+          <div className="flex items-center gap-2 text-xs text-gray-500">
+            <Clock3 size={15} className="text-amber-600" />
+            {orderStats.pendingOrders} orders need action
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => loadDashboardData(true)}
+          disabled={isRefreshing}
+          className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-bold text-gray-600 transition hover:border-green-200 hover:text-green-700 disabled:opacity-60"
+        >
+          <RefreshCw
+            size={14}
+            className={isRefreshing ? "animate-spin" : ""}
+          />
+          {isRefreshing ? "Refreshing..." : "Refresh data"}
+        </button>
       </section>
 
       <section className="mb-9">
@@ -730,10 +991,14 @@ export default function ManagerDashboardPage() {
             <span>{statsError}</span>
             <button
               type="button"
-              onClick={() => window.location.reload()}
+              onClick={() => loadDashboardData(true)}
               className="inline-flex shrink-0 items-center gap-1 font-bold"
+              disabled={isRefreshing}
             >
-              <RefreshCw size={14} />
+              <RefreshCw
+                size={14}
+                className={isRefreshing ? "animate-spin" : ""}
+              />
               Retry
             </button>
           </div>
@@ -756,13 +1021,15 @@ export default function ManagerDashboardPage() {
                   <ArrowUpRight size={17} className="text-gray-300" />
                 </div>
 
-                <p className="mt-5 text-2xl font-extrabold text-gray-900">
+                <div className="mt-5 h-8">
                   {isLoadingStats ? (
-                    <span className="text-gray-300">...</span>
+                    <div className="h-8 w-14 animate-pulse rounded-lg bg-gray-100" />
                   ) : (
-                    value ?? "-"
+                    <p className="text-2xl font-extrabold text-gray-900">
+                      {value ?? 0}
+                    </p>
                   )}
-                </p>
+                </div>
 
                 <p className="mt-1 text-sm font-semibold text-gray-700">
                   {metric.title}
@@ -778,35 +1045,70 @@ export default function ManagerDashboardPage() {
       </section>
 
       <section className="mb-9">
-        <div className="mb-5">
-          <h2 className="text-lg font-extrabold text-gray-900">
-            Orders Overview
-          </h2>
-          <p className="mt-1 text-xs text-gray-400">
-            Track your customer orders
-          </p>
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-extrabold text-gray-900">
+              Orders Overview
+            </h2>
+            <p className="mt-1 text-xs text-gray-400">
+              Live status of paid customer orders
+            </p>
+          </div>
+
+          <Link
+            href="/manager/orders"
+            className="flex items-center gap-1 text-xs font-bold text-green-700 hover:text-green-900"
+          >
+            Manage Orders <ArrowUpRight size={15} />
+          </Link>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          {orderMetrics.map((metric) => {
-            const Icon = metric.icon;
+        {ordersError && (
+          <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            <span>{ordersError}</span>
+            <button
+              type="button"
+              onClick={() => loadDashboardData(true)}
+              className="inline-flex shrink-0 items-center gap-1 font-bold"
+              disabled={isRefreshing}
+            >
+              <RefreshCw
+                size={14}
+                className={isRefreshing ? "animate-spin" : ""}
+              />
+              Retry
+            </button>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {orderCards.map((card) => {
+            const Icon = card.icon;
 
             return (
               <div
-                key={metric.title}
-                className="flex items-center gap-4 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm"
+                key={card.title}
+                className="flex items-center gap-4 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
               >
-                <div className={`rounded-xl p-3 ${metric.color}`}>
+                <div className={`rounded-xl p-3 ${card.color}`}>
                   <Icon size={23} />
                 </div>
 
                 <div>
-                  <p className="text-2xl font-extrabold text-gray-400">—</p>
-                  <p className="mt-1 text-sm font-semibold text-gray-500">
-                    {metric.title}
+                  <div className="h-8">
+                    {isLoadingOrders ? (
+                      <div className="h-8 w-12 animate-pulse rounded-lg bg-gray-100" />
+                    ) : (
+                      <p className="text-2xl font-extrabold text-gray-900">
+                        {card.value}
+                      </p>
+                    )}
+                  </div>
+                  <p className="mt-1 text-sm font-semibold text-gray-700">
+                    {card.title}
                   </p>
                   <p className="mt-1 text-[11px] text-gray-400">
-                    Orders API not connected
+                    {card.note}
                   </p>
                 </div>
               </div>
@@ -817,36 +1119,167 @@ export default function ManagerDashboardPage() {
 
       <section className="mb-9 grid grid-cols-1 gap-5 xl:grid-cols-3">
         <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm xl:col-span-2">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="text-lg font-extrabold text-gray-900">
                 Sales Overview
               </h2>
               <p className="mt-1 text-xs text-gray-400">
-                Your store revenue performance
+                Revenue from paid orders in your store
               </p>
             </div>
 
-            <select
-              disabled
-              aria-label="Sales period"
-              className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-500 outline-none"
-            >
-              <option>Last 7 Days</option>
-            </select>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-green-50 px-3 py-2 text-xs font-bold text-green-700">
+                <Wallet size={15} />
+                {formatPrice(orderStats.totalSales)} total
+              </span>
+
+              <select
+                value={salesDays}
+                onChange={(event) => setSalesDays(Number(event.target.value))}
+                aria-label="Sales period"
+                className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-600 outline-none transition focus:border-green-500"
+              >
+                <option value={7}>Last 7 days</option>
+                <option value={30}>Last 30 days</option>
+                <option value={90}>Last 90 days</option>
+              </select>
+            </div>
           </div>
 
-          <div className="mt-8 flex h-[220px] flex-col items-center justify-center rounded-xl border border-dashed border-gray-200 bg-gray-50/70 text-center">
-            <div className="mb-3 rounded-xl bg-green-50 p-3 text-green-700">
-              <ChartNoAxesCombined size={26} />
+          <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="rounded-xl border border-green-100 bg-green-50/60 p-4">
+              <div className="flex items-center gap-2 text-xs font-semibold text-green-700">
+                <TrendingUp size={15} />
+                Paid revenue in this period
+              </div>
+              <p className="mt-2 text-xl font-extrabold text-gray-900">
+                {isLoadingOrders ? (
+                  <span className="inline-block h-6 w-24 animate-pulse rounded bg-green-100" />
+                ) : (
+                  formatPrice(periodSales)
+                )}
+              </p>
             </div>
-            <p className="text-sm font-bold text-gray-700">
-              Sales Analytics
-            </p>
-            <p className="mt-1 max-w-xs text-xs leading-5 text-gray-400">
-              Sales analytics will be available after the Orders and
-              Payment APIs are connected.
-            </p>
+
+            <div className="rounded-xl border border-amber-100 bg-amber-50/60 p-4">
+              <div className="flex items-center gap-2 text-xs font-semibold text-amber-700">
+                <Clock3 size={15} />
+                Awaiting confirmation
+              </div>
+              <p className="mt-2 text-xl font-extrabold text-gray-900">
+                {isLoadingOrders ? (
+                  <span className="inline-block h-6 w-24 animate-pulse rounded bg-amber-100" />
+                ) : (
+                  formatPrice(orderStats.pendingAmount)
+                )}
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-7">
+            {isLoadingOrders ? (
+              <div className="h-[220px] animate-pulse rounded-xl bg-gray-100" />
+            ) : maxSales === 0 ? (
+              <div className="flex h-[220px] flex-col items-center justify-center rounded-xl border border-dashed border-gray-200 bg-gray-50/70 text-center">
+                <div className="mb-3 rounded-xl bg-green-50 p-3 text-green-700">
+                  <ChartNoAxesCombined size={26} />
+                </div>
+                <p className="text-sm font-bold text-gray-700">
+                  No paid sales in this period
+                </p>
+                <p className="mt-1 max-w-xs text-xs leading-5 text-gray-400">
+                  Paid orders from customers will appear here automatically
+                  after checkout.
+                </p>
+              </div>
+            ) : (
+              <>
+                <div className="relative h-[220px]">
+                  <svg
+                    viewBox={`0 0 ${chartWidth} ${chartHeight}`}
+                    preserveAspectRatio="none"
+                    className="h-full w-full"
+                    role="img"
+                    aria-label="Paid sales over the selected period"
+                  >
+                    <defs>
+                      <linearGradient
+                        id="managerSalesGradient"
+                        x1="0"
+                        y1="0"
+                        x2="0"
+                        y2="1"
+                      >
+                        <stop
+                          offset="0%"
+                          stopColor="#75D45E"
+                          stopOpacity="0.35"
+                        />
+                        <stop
+                          offset="100%"
+                          stopColor="#75D45E"
+                          stopOpacity="0"
+                        />
+                      </linearGradient>
+                    </defs>
+
+                    {[0, 1, 2].map((line) => (
+                      <line
+                        key={line}
+                        x1="0"
+                        x2={chartWidth}
+                        y1={(chartHeight / 2) * line}
+                        y2={(chartHeight / 2) * line}
+                        stroke="#F0F2F0"
+                        strokeDasharray="4 4"
+                      />
+                    ))}
+
+                    <path d={areaPath} fill="url(#managerSalesGradient)" />
+                    <path
+                      d={linePath}
+                      fill="none"
+                      stroke="#247A35"
+                      strokeWidth="3"
+                      strokeLinejoin="round"
+                      strokeLinecap="round"
+                      vectorEffect="non-scaling-stroke"
+                    />
+
+                    {chartPoints.map((point) => (
+                      <circle
+                        key={point.label}
+                        cx={point.x}
+                        cy={point.y}
+                        r="4"
+                        fill="#ffffff"
+                        stroke="#247A35"
+                        strokeWidth="2"
+                        vectorEffect="non-scaling-stroke"
+                      >
+                        <title>{point.fullLabel}</title>
+                      </circle>
+                    ))}
+                  </svg>
+
+                  <div className="pointer-events-none absolute inset-y-0 right-0 flex flex-col justify-between py-1 text-[10px] text-gray-400">
+                    <span>{formatPrice(maxSales)}</span>
+                    <span>{formatPrice(maxSales / 2)}</span>
+                    <span>৳0</span>
+                  </div>
+                </div>
+
+                <div className="mt-2 flex justify-between gap-1 overflow-hidden text-[10px] text-gray-400">
+                  {salesSeries.map((point) => (
+                    <span key={point.label} className="truncate">
+                      {point.label}
+                    </span>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
         </div>
 
@@ -862,26 +1295,41 @@ export default function ManagerDashboardPage() {
             <Store size={27} />
           </div>
 
-          <h3 className="mt-4 text-lg font-bold text-gray-900">
+          <h3 className="mt-4 truncate text-lg font-bold text-gray-900">
             {store?.name || "My Store"}
           </h3>
 
-          <p className="mt-1 text-xs text-gray-400">
-            Your approved grocery store
-          </p>
-
-          <div className="mt-5 border-t border-gray-100 pt-4">
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-gray-500">Store Status</span>
-              <span className="rounded-full bg-green-50 px-3 py-1 text-[11px] font-bold capitalize text-green-700">
-                {store?.status}
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-green-50 px-3 py-1 text-[11px] font-bold capitalize text-green-700">
+              {store?.status}
+            </span>
+            {store?.category && (
+              <span className="rounded-full bg-gray-100 px-3 py-1 text-[11px] font-semibold text-gray-600">
+                {store.category}
               </span>
+            )}
+          </div>
+
+          {store?.description && (
+            <p className="mt-4 text-xs leading-5 text-gray-500">
+              {store.description}
+            </p>
+          )}
+
+          <div className="mt-5 space-y-3 border-t border-gray-100 pt-4">
+            <div className="flex items-start gap-2 text-xs text-gray-500">
+              <MapPin size={15} className="mt-0.5 shrink-0 text-green-700" />
+              <span>{store?.address || "No address added"}</span>
+            </div>
+            <div className="flex items-center gap-2 text-xs text-gray-500">
+              <Phone size={15} className="shrink-0 text-green-700" />
+              <span>{store?.contactNumber || "No contact number added"}</span>
             </div>
           </div>
 
           <Link
             href="/manager/store"
-            className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-green-700 px-4 py-3 text-xs font-bold text-white transition hover:bg-green-800"
+            className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-green-700 px-4 py-3 text-xs font-bold text-white transition hover:bg-green-800"
           >
             Manage My Store <ArrowRight size={15} />
           </Link>
@@ -895,7 +1343,7 @@ export default function ManagerDashboardPage() {
               Recent Orders
             </h2>
             <p className="mt-1 text-xs text-gray-400">
-              Latest orders from your store
+              Latest paid orders from your store
             </p>
           </div>
 
@@ -907,19 +1355,78 @@ export default function ManagerDashboardPage() {
           </Link>
         </div>
 
-        <div className="mt-6 flex min-h-[190px] flex-col items-center justify-center rounded-xl border border-dashed border-gray-200 bg-gray-50/70 px-4 text-center">
-          <div className="mb-3 rounded-xl bg-white p-3 text-gray-400 shadow-sm">
-            <ShoppingBag size={25} />
+        {isLoadingOrders ? (
+          <div className="mt-6 space-y-3">
+            {[0, 1, 2].map((row) => (
+              <div
+                key={row}
+                className="h-14 animate-pulse rounded-xl bg-gray-100"
+              />
+            ))}
           </div>
-
-          <p className="text-sm font-bold text-gray-700">
-            Recent orders will appear here
-          </p>
-
-          <p className="mt-1 max-w-sm text-xs leading-5 text-gray-400">
-            Recent orders will appear after the Orders API is implemented.
-          </p>
-        </div>
+        ) : recentOrders.length === 0 ? (
+          <div className="mt-6 flex min-h-[190px] flex-col items-center justify-center rounded-xl border border-dashed border-gray-200 bg-gray-50/70 px-4 text-center">
+            <div className="mb-3 rounded-xl bg-white p-3 text-gray-400 shadow-sm">
+              <ShoppingBag size={25} />
+            </div>
+            <p className="text-sm font-bold text-gray-700">No paid orders yet</p>
+            <p className="mt-1 max-w-sm text-xs leading-5 text-gray-400">
+              Orders will appear here after customers complete payment for
+              products from your store.
+            </p>
+          </div>
+        ) : (
+          <div className="mt-6 overflow-x-auto">
+            <table className="w-full min-w-[680px] text-left text-sm">
+              <thead>
+                <tr className="border-b border-gray-100 text-[11px] font-bold uppercase tracking-wide text-gray-400">
+                  <th className="pb-3">Order</th>
+                  <th className="pb-3">Customer</th>
+                  <th className="pb-3">Items</th>
+                  <th className="pb-3">Total</th>
+                  <th className="pb-3">Status</th>
+                  <th className="pb-3">Date</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {recentOrders.slice(0, 5).map((order) => (
+                  <tr key={order._id} className="text-xs text-gray-600">
+                    <td className="py-4 font-bold text-gray-900">
+                      {order.orderNumber}
+                    </td>
+                    <td className="py-4">
+                      <p className="font-semibold text-gray-800">
+                        {order.customerName}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-gray-400">
+                        {order.customerPhone || "—"}
+                      </p>
+                    </td>
+                    <td className="py-4">
+                      {order.items?.length || 0} item
+                      {order.items?.length === 1 ? "" : "s"}
+                    </td>
+                    <td className="py-4 font-bold text-gray-900">
+                      {formatPrice(order.totalAmount)}
+                    </td>
+                    <td className="py-4">
+                      <span
+                        className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold capitalize ${getOrderStatusStyle(
+                          order.orderStatus
+                        )}`}
+                      >
+                        {order.orderStatus}
+                      </span>
+                    </td>
+                    <td className="py-4 text-gray-400">
+                      {formatDate(order.createdAt)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
     </div>
   );

@@ -8,6 +8,7 @@ import {
   RefreshCw, PackageSearch, X, ShoppingCart, Zap, Check, Heart, ArrowRight,
 } from "lucide-react";
 import { addToCart } from "@/lib/api";
+import { authClient } from "@/lib/auth-client";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
@@ -43,6 +44,8 @@ const grid = "grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 xl:g
 
 export default function ShopPage() {
   const router = useRouter();
+  const { data: session } = authClient.useSession();
+  const isManager = (session?.user as { role?: string } | undefined)?.role === "manager";
 
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -50,7 +53,7 @@ export default function ShopPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState<{ text: string; ok: boolean } | null>(null);
-  const [busy, setBusy] = useState<{ id: string; type: "add" | "buy" } | null>(null);
+  const [busy, setBusy] = useState<{ id: string; type: "add" } | null>(null);
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [wishBusy, setWishBusy] = useState("");
   const [searchInput, setSearchInput] = useState("");
@@ -73,10 +76,13 @@ export default function ShopPage() {
       if (categoryId) params.set("categoryId", categoryId);
       if (price.min) params.set("minPrice", price.min);
       if (price.max) params.set("maxPrice", price.max);
+
       const res = await fetch(`${API}/api/shop/products?${params}`, { cache: "no-store" });
       const result = await res.json();
+
       if (!res.ok || !result.success || !result.data)
         throw new Error(result.message || "Failed to load products");
+
       setProducts(result.data.products);
       setPagination(result.data.pagination);
     } catch (e) {
@@ -93,12 +99,15 @@ export default function ShopPage() {
       .then((r) => r.json())
       .then((r) => r.success && r.data && setCategories(r.data))
       .catch(console.error);
+
+    if (isManager) return;
+
     fetch(`${API}/api/wishlist`, { credentials: "include", cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((r) => r?.success && Array.isArray(r.data) &&
         setWishlist(r.data.map((p: { _id: string }) => p._id)))
       .catch(console.error);
-  }, []);
+  }, [isManager]);
 
   useEffect(() => {
     if (!notice) return;
@@ -107,9 +116,13 @@ export default function ShopPage() {
   }, [notice]);
 
   const clearFilters = () => {
-    setSearch(""); setSearchInput(""); setCategoryId("");
-    setDraft({ min: "", max: "" }); setPrice({ min: "", max: "" });
-    setSort("newest"); setPage(1);
+    setSearch("");
+    setSearchInput("");
+    setCategoryId("");
+    setDraft({ min: "", max: "" });
+    setPrice({ min: "", max: "" });
+    setSort("newest");
+    setPage(1);
   };
 
   const handleSearch = (e: FormEvent) => {
@@ -120,17 +133,30 @@ export default function ShopPage() {
 
   const toggleWishlist = async (p: Product) => {
     if (wishBusy) return;
+    if (isManager) {
+      say("Store managers cannot use wishlist/favorites.", false);
+      return;
+    }
+
     const saved = wishlist.includes(p._id);
+
     try {
       setWishBusy(p._id);
+
       const res = await fetch(`${API}/api/wishlist/${p._id}`, {
         method: saved ? "DELETE" : "POST",
         credentials: "include",
       });
+
       const result = await res.json();
+
       if (!res.ok || !result.success)
         return say(result.message || "Unable to update wishlist.", false);
-      setWishlist((ids) => saved ? ids.filter((id) => id !== p._id) : [...ids, p._id]);
+
+      setWishlist((ids) =>
+        saved ? ids.filter((id) => id !== p._id) : [...ids, p._id]
+      );
+
       say(`${p.name} ${saved ? "removed from" : "added to"} wishlist.`);
     } catch {
       say("Something went wrong. Please try again.", false);
@@ -139,20 +165,37 @@ export default function ShopPage() {
     }
   };
 
-  const toCart = async (p: Product, type: "add" | "buy") => {
+  // Add to Cart: শুধু Cart-এ product যোগ করবে।
+  const handleAddToCart = async (p: Product) => {
     if (busy) return;
+    if (isManager) {
+      say("Store managers cannot buy or add products to the cart.", false);
+      return;
+    }
+
     try {
-      setBusy({ id: p._id, type });
+      setBusy({ id: p._id, type: "add" });
+
       const result = await addToCart(p._id, 1);
+
       if (!result.success)
         return say(result.message || "Failed to add product to cart.", false);
-      if (type === "buy") router.push("/cart");
-      else say(`${p.name} added to your cart.`);
+
+      say(`${p.name} added to your cart.`);
     } catch {
       say("Something went wrong. Please try again.", false);
     } finally {
       setBusy(null);
     }
+  };
+
+  // Buy Now: checkout this product directly without changing the cart.
+  const handleBuyNow = (productId: string) => {
+    if (isManager) {
+      say("Store managers cannot buy products.", false);
+      return;
+    }
+    router.push(`/checkout?productId=${encodeURIComponent(productId)}&qty=1`);
   };
 
   const goTo = (n: number) => {
@@ -184,6 +227,7 @@ export default function ShopPage() {
               Shop now <ArrowRight size={17} />
             </a>
           </div>
+
           <div aria-hidden="true" className="mx-auto hidden h-72 w-56 rounded-t-full border border-[#D9B86C]/50 p-3 md:block">
             <div className="flex h-full items-center justify-center rounded-t-full bg-gradient-to-b from-[#2C5A3D] to-[#173B28]">
               <ShoppingBasket size={100} strokeWidth={0.8} className="text-[#D9B86C]" />
@@ -224,10 +268,12 @@ export default function ShopPage() {
               <h2 className="font-display text-3xl font-medium sm:text-4xl">Discover products</h2>
               <p className="mt-2 text-sm text-gray-500">{pagination?.totalProducts ?? 0} products available</p>
             </div>
+
             <div className="flex flex-wrap items-center gap-2">
               <button onClick={() => setShowFilters(!showFilters)} className={`flex items-center gap-2 ${ghost}`}>
                 <SlidersHorizontal size={16} /> Filters
               </button>
+
               <select value={sort} onChange={(e) => { setSort(e.target.value); setPage(1); }} className={ghost}>
                 <option value="newest">Newest First</option>
                 <option value="oldest">Oldest First</option>
@@ -235,9 +281,11 @@ export default function ShopPage() {
                 <option value="price-high">Price: High to Low</option>
                 <option value="name">Name: A to Z</option>
               </select>
+
               <button onClick={fetchProducts} disabled={loading} aria-label="Refresh" className={ghost}>
                 <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
               </button>
+
               {hasFilters && (
                 <button onClick={clearFilters} className="flex items-center gap-1 text-sm font-bold text-red-600">
                   <X size={14} /> Clear all
@@ -260,6 +308,7 @@ export default function ShopPage() {
                   />
                 </label>
               ))}
+
               <button
                 disabled={badRange || Number(draft.min) < 0 || Number(draft.max) < 0}
                 onClick={() => { setPrice(draft); setPage(1); setShowFilters(false); }}
@@ -291,6 +340,7 @@ export default function ShopPage() {
                 const image = p.image || p.images?.[0];
                 const sale = !!p.discountPrice && p.discountPrice < p.price ? p.discountPrice : null;
                 const saved = wishlist.includes(p._id);
+
                 return (
                   <article key={p._id} className="group relative flex flex-col rounded-[22px] border border-[#E4E6DC] bg-white p-3 transition duration-300 hover:border-[#B8924A] hover:shadow-[0_20px_40px_-20px_rgba(15,42,28,0.3)]">
                     <Link href={`/shop/${p._id}`} className="flex aspect-square items-center justify-center overflow-hidden rounded-2xl bg-[#F0F2EA]">
@@ -300,11 +350,13 @@ export default function ShopPage() {
                         <ShoppingBasket size={60} strokeWidth={1} className="text-[#9DB093]" />
                       )}
                     </Link>
+
                     {sale !== null && (
                       <span className="absolute left-5 top-5 rounded-full bg-[#B4432F] px-2.5 py-1 text-[10px] font-bold text-white">
                         {Math.round((1 - sale / p.price) * 100)}% off
                       </span>
                     )}
+
                     <button
                       onClick={() => toggleWishlist(p)}
                       disabled={!!wishBusy}
@@ -319,14 +371,18 @@ export default function ShopPage() {
                         <Store size={11} className="shrink-0" />
                         <span className="truncate">{p.storeName || "GreenBasket Store"}</span>
                       </p>
+
                       <Link href={`/shop/${p._id}`}>
                         <h3 className="font-display mt-2 line-clamp-2 min-h-[42px] text-[15px] font-semibold leading-snug">{p.name}</h3>
                       </Link>
+
                       <p className="mt-1 text-[11px] text-[#5B7A4E]">{p.categoryName}</p>
+
                       <p className="mt-3 flex flex-wrap items-baseline gap-2">
                         <span className="text-lg font-extrabold">{taka(sale ?? p.price)}</span>
                         {sale !== null && <s className="text-xs text-gray-400">{taka(p.price)}</s>}
                       </p>
+
                       <p className="text-[11px] text-gray-400">
                         per {p.unit}
                         {p.stock <= 10 && (
@@ -335,20 +391,29 @@ export default function ShopPage() {
                           </span>
                         )}
                       </p>
+
                       <div className="mt-4 grid grid-cols-2 gap-2">
-                        {(["add", "buy"] as const).map((type) => (
-                          <button
-                            key={type}
-                            onClick={() => toCart(p, type)}
-                            disabled={!!busy || p.stock <= 0}
-                            className={`flex items-center justify-center gap-1 rounded-full border border-[#1F4D33] py-2.5 text-[11px] font-bold disabled:opacity-40 ${type === "buy" ? "bg-[#1F4D33] text-white" : "text-[#1F4D33]"}`}
-                          >
-                            {busy?.id === p._id && busy.type === type ? (
-                              <RefreshCw size={13} className="animate-spin" />
-                            ) : type === "add" ? <ShoppingCart size={13} /> : <Zap size={13} />}
-                            {type === "add" ? "Add" : "Buy now"}
-                          </button>
-                        ))}
+                        <button
+                          onClick={() => handleAddToCart(p)}
+                          disabled={!!busy || p.stock <= 0}
+                          className="flex items-center justify-center gap-1 rounded-full border border-[#1F4D33] py-2.5 text-[11px] font-bold text-[#1F4D33] disabled:opacity-40"
+                        >
+                          {busy?.id === p._id ? (
+                            <RefreshCw size={13} className="animate-spin" />
+                          ) : (
+                            <ShoppingCart size={13} />
+                          )}
+                          Add
+                        </button>
+
+                        <button
+                          onClick={() => handleBuyNow(p._id)}
+                          disabled={p.stock <= 0}
+                          className="flex items-center justify-center gap-1 rounded-full border border-[#1F4D33] bg-[#1F4D33] py-2.5 text-[11px] font-bold text-white disabled:opacity-40"
+                        >
+                          <Zap size={13} />
+                          Buy now
+                        </button>
                       </div>
                     </div>
                   </article>
@@ -362,7 +427,9 @@ export default function ShopPage() {
               <button disabled={!pagination.hasPrevPage} onClick={() => goTo(page - 1)} aria-label="Previous page" className={ghost}>
                 <ChevronLeft size={16} />
               </button>
+
               <span className="text-sm font-bold">{pagination.currentPage} / {pagination.totalPages}</span>
+
               <button disabled={!pagination.hasNextPage} onClick={() => goTo(page + 1)} aria-label="Next page" className={ghost}>
                 <ChevronRight size={16} />
               </button>

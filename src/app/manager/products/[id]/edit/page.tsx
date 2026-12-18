@@ -33,6 +33,7 @@ interface Product {
   unit: string;
   stock: number;
   status: "available" | "out_of_stock";
+  isOwner?: boolean;
 }
 
 interface Category {
@@ -128,6 +129,12 @@ export default function EditProductPage() {
           );
         }
 
+        if (selectedProduct.isOwner === false) {
+          showToast("You can only edit products from your own store.", "error");
+          router.replace("/manager/products");
+          return;
+        }
+
         setCategories(categoriesResult.data || []);
 
         setName(selectedProduct.name);
@@ -154,7 +161,7 @@ export default function EditProductPage() {
     };
 
     loadProduct();
-  }, [session, sessionPending, router, productId]);
+  }, [session, sessionPending, router, productId, showToast]);
 
   const validateForm = () => {
     if (

@@ -66,6 +66,12 @@ export default function Navbar({
         ? "/manager/dashboard"
         : "/customer/dashboard";
 
+  const cartPath =
+    user?.role === "customer"
+      ? "/customer/cart"
+      : "/cart";
+  const showCart = user?.role !== "store_manager";
+
   const profilePath =
     user?.role === "admin"
       ? "/admin/profile"
@@ -151,7 +157,7 @@ export default function Navbar({
 
   const CartButton = ({ mobile = false }: { mobile?: boolean }) => (
     <Link
-      href="/cart"
+      href={cartPath}
       onClick={mobile ? closeMobile : undefined}
       className={`relative flex items-center justify-center rounded-xl transition hover:bg-green-50 ${
         mobile ? "h-11 w-full justify-start gap-3 px-3" : "h-10 w-10"
@@ -215,7 +221,7 @@ export default function Navbar({
 
         {/* Desktop Actions */}
         <div className="hidden items-center gap-3 lg:flex">
-          <CartButton />
+          {showCart && <CartButton />}
 
           {user ? (
             <>
@@ -363,18 +369,20 @@ export default function Navbar({
 
         {/* Mobile Navigation */}
         <div className="flex items-center gap-2 lg:hidden">
-          <Link
-            href="/cart"
-            className="relative flex h-10 w-10 items-center justify-center rounded-xl hover:bg-green-50"
-            aria-label="Cart"
-          >
-            <ShoppingCart className="h-5 w-5 text-gray-700" />
-            {cartCount > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-green-700 px-1 text-[10px] font-bold text-white">
-                {cartCount > 99 ? "99+" : cartCount}
-              </span>
-            )}
-          </Link>
+          {showCart && (
+            <Link
+              href={cartPath}
+              className="relative flex h-10 w-10 items-center justify-center rounded-xl hover:bg-green-50"
+              aria-label="Cart"
+            >
+              <ShoppingCart className="h-5 w-5 text-gray-700" />
+              {cartCount > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-green-700 px-1 text-[10px] font-bold text-white">
+                  {cartCount > 99 ? "99+" : cartCount}
+                </span>
+              )}
+            </Link>
+          )}
 
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetTrigger
@@ -502,7 +510,7 @@ export default function Navbar({
                     </>
                   )}
 
-                  <CartButton mobile />
+                  {showCart && <CartButton mobile />}
                 </nav>
 
                 <div className="border-t border-gray-100 p-4">

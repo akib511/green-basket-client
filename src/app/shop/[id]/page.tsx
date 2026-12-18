@@ -22,6 +22,7 @@ import {
   MessageCircle,
 } from "lucide-react";
 import { addToCart } from "@/lib/api";
+import { authClient } from "@/lib/auth-client";
 
 const API_URL = "http://localhost:5000";
 
@@ -81,6 +82,9 @@ type RelatedProduct = {
 export default function ProductDetailsPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
+  const { data: session } = authClient.useSession();
+  const userRole = (session?.user as { role?: string } | undefined)?.role;
+  const isManager = userRole === "manager";
 
   const productId = params.id;
 
@@ -145,32 +149,34 @@ export default function ProductDetailsPage() {
         }
       }
 
-      // Check wishlist
-      try {
-        const wishlistResponse = await fetch(
-          `${API_URL}/api/wishlist`,
-          { credentials: "include" }
-        );
+      // Check wishlist (customers only)
+      if (!isManager) {
+        try {
+          const wishlistResponse = await fetch(
+            `${API_URL}/api/wishlist`,
+            { credentials: "include" }
+          );
 
-        if (wishlistResponse.ok) {
-          const wishlistResult = await wishlistResponse.json();
+          if (wishlistResponse.ok) {
+            const wishlistResult = await wishlistResponse.json();
 
-          const wishlistItems =
-            wishlistResult.data?.products ||
-            wishlistResult.products ||
-            wishlistResult.data ||
-            [];
+            const wishlistItems =
+              wishlistResult.data?.products ||
+              wishlistResult.products ||
+              wishlistResult.data ||
+              [];
 
-          if (Array.isArray(wishlistItems)) {
-            setIsWishlisted(
-              wishlistItems.some(
-                (item: RelatedProduct) => item._id === data._id
-              )
-            );
+            if (Array.isArray(wishlistItems)) {
+              setIsWishlisted(
+                wishlistItems.some(
+                  (item: RelatedProduct) => item._id === data._id
+                )
+              );
+            }
           }
+        } catch {
+          // Wishlist is optional for product details.
         }
-      } catch {
-        // Wishlist is optional for product details.
       }
     } catch (err) {
       setError(
@@ -179,7 +185,7 @@ export default function ProductDetailsPage() {
     } finally {
       setLoading(false);
     }
-  }, [productId]);
+  }, [productId, isManager]);
 
   useEffect(() => {
     if (productId) {
@@ -216,17 +222,26 @@ export default function ProductDetailsPage() {
 
   const handleAddToCart = async (buyNow = false) => {
     if (!product) return;
+    if (isManager) {
+      setToast("Store managers cannot buy or add products to the cart.");
+      return;
+    }
+
+    if (buyNow) {
+      // Buy now goes directly to checkout for this product only (cart items remain unchanged).
+      router.push(`/checkout?productId=${encodeURIComponent(product._id)}&qty=${quantity}`);
+      return;
+    }
 
     try {
       setCartLoading(true);
 
-      await addToCart(product._id, quantity);
+      const result = await addToCart(product._id, quantity);
+      if (!result?.success) {
+        throw new Error(result?.message || "Unable to add product to cart");
+      }
 
       setToast("Product added to cart successfully!");
-
-      if (buyNow) {
-        setTimeout(() => router.push("/cart"), 500);
-      }
     } catch (err) {
       setToast(
         err instanceof Error ? err.message : "Unable to add product to cart"
@@ -238,6 +253,10 @@ export default function ProductDetailsPage() {
 
   const handleWishlist = async () => {
     if (!product) return;
+    if (isManager) {
+      setToast("Store managers cannot use wishlist/favorites.");
+      return;
+    }
 
     try {
       setWishlistLoading(true);
