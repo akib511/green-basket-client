@@ -1,4 +1,5 @@
-﻿"use client";
+﻿
+"use client";
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -12,6 +13,7 @@ type SessionUser = {
   name?: string | null;
   email?: string | null;
   role?: string | null;
+  image?: string | null;
   photoURL?: string | null;
 };
 
@@ -31,6 +33,7 @@ export default function NavbarClient() {
   const user = session?.user as SessionUser | undefined;
   const role = normalizeRole(user?.role);
 
+  // Listen for profile updates
   useEffect(() => {
     const handleProfileUpdate = (event: Event) => {
       const customEvent = event as CustomEvent<ProfileUpdate>;
@@ -47,23 +50,29 @@ export default function NavbarClient() {
     };
   }, []);
 
+  // Clear temporary override when session updates
   useEffect(() => {
     if (user) {
       setProfileOverride(null);
     }
-  }, [user?.email, user?.name, user?.photoURL]);
+  }, [user?.email, user?.name, user?.image, user?.photoURL]);
 
+  // Navbar user data
   const navbarUser = user?.email
     ? {
         name:
           profileOverride?.name ||
           user.name?.trim() ||
           "User",
+
         email: user.email,
+
         photoURL:
           profileOverride?.photoURL ??
+          user.image ??
           user.photoURL ??
           "",
+
         role:
           role === "manager"
             ? ("store_manager" as const)
@@ -73,6 +82,7 @@ export default function NavbarClient() {
       }
     : null;
 
+  // Update cart count
   const updateCartCount = useCallback(async () => {
     try {
       const result = await fetchCart();
@@ -93,7 +103,6 @@ export default function NavbarClient() {
       return;
     }
 
-    // Managers cannot use the cart, so don't call the cart API for them.
     if (role === "manager") return;
 
     updateCartCount();
@@ -115,6 +124,7 @@ export default function NavbarClient() {
     };
   }, [isPending, navbarUser?.email, role, updateCartCount]);
 
+  // Logout
   const handleLogout = async () => {
     await authClient.signOut();
 

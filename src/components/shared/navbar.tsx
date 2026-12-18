@@ -72,12 +72,12 @@ export default function Navbar({
       : "/cart";
   const showCart = user?.role !== "store_manager";
 
-  const profilePath =
-    user?.role === "admin"
-      ? "/admin/profile"
-      : user?.role === "store_manager"
-        ? "/manager/profile"
-        : "/customer/profile";
+const profilePath =
+  user?.role === "admin"
+    ? "/admin/dashboard/profile"
+    : user?.role === "store_manager"
+      ? "/manager/profile"
+      : "/customer/profile";
 
   const notificationPath =
     user?.role === "admin"
