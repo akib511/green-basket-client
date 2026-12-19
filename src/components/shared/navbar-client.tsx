@@ -1,5 +1,4 @@
-﻿
-"use client";
+﻿"use client";
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -7,7 +6,11 @@ import { useRouter } from "next/navigation";
 import Navbar from "@/components/shared/navbar";
 import { authClient } from "@/lib/auth-client";
 import { getDashboardPathForRole, normalizeRole } from "@/lib/auth-utils";
-import { fetchCart, type CartData } from "@/lib/api";
+import {
+  fetchCart,
+  fetchUnreadNotificationCount,
+  type CartData,
+} from "@/lib/api";
 
 type SessionUser = {
   name?: string | null;
@@ -27,6 +30,8 @@ export default function NavbarClient() {
   const { data: session, isPending } = authClient.useSession();
 
   const [cartCount, setCartCount] = useState(0);
+  const [notificationCount, setNotificationCount] = useState(0);
+
   const [profileOverride, setProfileOverride] =
     useState<ProfileUpdate | null>(null);
 
@@ -95,6 +100,21 @@ export default function NavbarClient() {
     }
   }, []);
 
+  // Update unread notification count
+  const updateNotificationCount = useCallback(async () => {
+    try {
+      if (role !== "customer" && role !== "manager" && role !== "admin") return;
+      const result = await fetchUnreadNotificationCount(role);
+
+      if (result.success && result.data) {
+        setNotificationCount(result.data.count);
+      }
+    } catch (error) {
+      console.error("Notification Count Error:", error);
+    }
+  }, [role]);
+
+  // Cart Count
   useEffect(() => {
     if (isPending) return;
 
@@ -127,11 +147,39 @@ export default function NavbarClient() {
     };
   }, [isPending, navbarUser?.email, role, updateCartCount]);
 
+  // Notification Count - Poll every 3 seconds (customer + manager + admin)
+  useEffect(() => {
+    if (isPending) return;
+
+    if (!navbarUser || (role !== "customer" && role !== "manager" && role !== "admin")) {
+      setNotificationCount(0);
+      return;
+    }
+
+    // Fetch immediately
+    updateNotificationCount();
+
+    // Fetch every 3 seconds
+    const intervalId = window.setInterval(() => {
+      updateNotificationCount();
+    }, 3000);
+
+    return () => {
+      window.clearInterval(intervalId);
+    };
+  }, [
+    isPending,
+    navbarUser?.email,
+    role,
+    updateNotificationCount,
+  ]);
+
   // Logout
   const handleLogout = async () => {
     await authClient.signOut();
 
     setCartCount(0);
+    setNotificationCount(0);
     setProfileOverride(null);
 
     router.push("/login");
@@ -139,13 +187,14 @@ export default function NavbarClient() {
   };
 
   if (isPending) {
-    return <Navbar user={null} cartCount={0} />;
+    return <Navbar user={null} cartCount={0} notificationCount={0} />;
   }
 
   return (
     <Navbar
       user={navbarUser}
       cartCount={cartCount}
+      notificationCount={notificationCount}
       onLogout={navbarUser ? handleLogout : undefined}
     />
   );

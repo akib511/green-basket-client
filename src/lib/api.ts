@@ -1,4 +1,4 @@
-const API_BASE_URL =
+export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 export interface ApiResponse<T> {
@@ -52,6 +52,10 @@ export interface CartData {
   totalQuantity: number;
   subtotal: number;
   totalItems: number;
+}
+
+export interface NotificationUnreadCount {
+  count: number;
 }
 
 // Notify Navbar and other cart components
@@ -151,6 +155,33 @@ export async function fetchCart(): Promise<ApiResponse<CartData>> {
     return {
       success: false,
       message: "Network error while fetching cart",
+      error: error instanceof Error ? error.message : "Unknown error",
+    };
+  }
+}
+
+// Get Unread Notification Count
+export async function fetchUnreadNotificationCount(
+  role: "customer" | "manager" | "admin" = "customer",
+): Promise<ApiResponse<NotificationUnreadCount>> {
+  try {
+    const base = role === "manager" || role === "admin" ? role : "customer";
+    const response = await fetch(
+      `${API_BASE_URL}/api/${base}/notifications/unread-count`,
+      {
+        credentials: "include",
+        cache: "no-store",
+      },
+    );
+
+    return getResponse<NotificationUnreadCount>(
+      response,
+      "Failed to fetch unread notification count",
+    );
+  } catch (error) {
+    return {
+      success: false,
+      message: "Network error while fetching notification count",
       error: error instanceof Error ? error.message : "Unknown error",
     };
   }

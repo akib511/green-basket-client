@@ -1,4 +1,4 @@
-﻿import { betterAuth } from "better-auth";
+import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { MongoClient } from "mongodb";
 import { nextCookies } from "better-auth/next-js";
@@ -96,6 +96,53 @@ export const auth = betterAuth({
                   : photoURL,
             },
           };
+        },
+        after: async (user) => {
+          try {
+            if ((user as Record<string, unknown>).role !== "customer") return;
+            const settingsDoc = await db.collection("settings").findOne({ type: "general" });
+            const settings = {
+              emailNotifications: true,
+              orderNotifications: true,
+              newCustomerRegistration: true,
+              ...(settingsDoc?.values || {}),
+            };
+            if (settings.newCustomerRegistration === false) return;
+
+            const admins = await db
+              .collection("users")
+              .find({ role: "admin" }, { projection: { _id: 1, id: 1 } })
+              .toArray();
+            const userId = String((user as any).id || (user as any)._id || "");
+            if (!userId || admins.length === 0) return;
+
+            const now = new Date();
+            const docs = admins.map((admin) => {
+              const adminId = String((admin as any).id || (admin as any)._id);
+              return {
+                userId: adminId,
+                title: "New Customer Registered",
+                message: `${user.name || "A new customer"} has registered on GreenBasket.`,
+                type: "account",
+                category: "new_customer_registration",
+                relatedId: userId,
+                link: `/admin/dashboard/users?highlight=${userId}`,
+                isRead: false,
+                createdAt: now,
+                dedupeKey: `new_customer_registration:${userId}:admin:${adminId}`,
+              };
+            });
+
+            for (const doc of docs) {
+              await db.collection("notifications").updateOne(
+                { dedupeKey: doc.dedupeKey },
+                { $setOnInsert: doc },
+                { upsert: true }
+              );
+            }
+          } catch (error) {
+            console.error("New customer admin notification error:", error);
+          }
         },
       },
     },
