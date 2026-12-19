@@ -1,6 +1,7 @@
-﻿"use client";
+"use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   Search,
   ShoppingBag,
@@ -101,6 +102,8 @@ const formatDate = (date: string) =>
   });
 
 export default function ManagerOrdersPage() {
+  const searchParams = useSearchParams();
+  const highlightId = searchParams.get("highlight") || "";
   const [orders, setOrders] = useState<Order[]>([]);
   const [stats, setStats] = useState<OrderStats>({
     totalOrders: 0,
@@ -121,6 +124,8 @@ export default function ManagerOrdersPage() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [activeHighlightId, setActiveHighlightId] = useState("");
+  const orderRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   const fetchOrders = useCallback(async (showRefresh = false) => {
     try {
@@ -172,6 +177,27 @@ export default function ManagerOrdersPage() {
   useEffect(() => {
     fetchOrders();
   }, [fetchOrders]);
+
+  useEffect(() => {
+    if (!highlightId || loading) return;
+    const exists = orders.some((o) => o._id === highlightId);
+    if (!exists) return;
+    setSearch("");
+    setActiveFilter("all");
+    setExpandedId(highlightId);
+    setActiveHighlightId(highlightId);
+    const timer = window.setTimeout(() => {
+      const target = orderRefs.current[highlightId];
+      target?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 100);
+    const clearTimer = window.setTimeout(() => {
+      setActiveHighlightId((current) => (current === highlightId ? "" : current));
+    }, 5000);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(clearTimer);
+    };
+  }, [highlightId, loading, orders]);
 
   const filteredOrders = useMemo(() => {
     return orders.filter((order) => {
@@ -472,7 +498,14 @@ export default function ManagerOrdersPage() {
             return (
               <div
                 key={order._id}
-                className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm"
+                ref={(el) => {
+                  orderRefs.current[order._id] = el;
+                }}
+                className={`overflow-hidden rounded-2xl border bg-white shadow-sm transition ${
+                  activeHighlightId === order._id
+                    ? "border-orange-300 bg-orange-50 ring-2 ring-orange-300"
+                    : "border-gray-100"
+                }`}
               >
                 {/* Order Header */}
                 <div className="flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:justify-between">

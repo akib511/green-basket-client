@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   ArrowDownToLine,
   ArrowUpRight,
@@ -89,6 +90,9 @@ const getStatusStyle = (status: string) => {
 };
 
 export default function AdminTransactionsPage() {
+  const searchParams = useSearchParams();
+  const highlightId = (searchParams.get("highlight") || "").trim();
+  const [highlightedId, setHighlightedId] = useState("");
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [summary, setSummary] = useState<Summary>(emptySummary);
 
@@ -163,6 +167,20 @@ export default function AdminTransactionsPage() {
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage
   );
+
+  useEffect(() => {
+    if (!highlightId || loading || filteredTransactions.length === 0) return;
+    const idx = filteredTransactions.findIndex((t) => t.id === highlightId);
+    if (idx === -1) return;
+    const targetPage = Math.floor(idx / itemsPerPage) + 1;
+    if (currentPage !== targetPage) setCurrentPage(targetPage);
+    setHighlightedId(highlightId);
+    const timer = window.setTimeout(() => {
+      document.getElementById(`txn-${highlightId}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 180);
+    const clear = window.setTimeout(() => setHighlightedId(""), 5000);
+    return () => { window.clearTimeout(timer); window.clearTimeout(clear); };
+  }, [highlightId, loading, filteredTransactions, currentPage]);
 
   const exportCSV = () => {
     const headers = [
@@ -565,8 +583,9 @@ export default function AdminTransactionsPage() {
               ) : (
                 paginatedTransactions.map((transaction) => (
                   <tr
+                    id={`txn-${transaction.id}`}
                     key={transaction.id}
-                    className="transition duration-200 hover:bg-emerald-50/30"
+                    className={`transition duration-200 hover:bg-emerald-50/30 ${highlightedId === transaction.id ? "border border-orange-300 bg-orange-50" : ""}`}
                   >
                     <td className="px-6 py-5">
                       <div className="flex items-center gap-3">

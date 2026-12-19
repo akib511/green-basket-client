@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Store, CheckCircle2, Clock3, Ban, Search, RefreshCw, Check, X, Building2, MapPin } from "lucide-react";
 
 type StoreRow = {
@@ -19,6 +20,9 @@ type StoreRow = {
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 export default function StoresPage() {
+  const searchParams = useSearchParams();
+  const highlightId = (searchParams.get("highlight") || "").trim();
+  const [highlightedId, setHighlightedId] = useState("");
   const [stores, setStores] = useState<StoreRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -42,6 +46,18 @@ export default function StoresPage() {
   };
 
   useEffect(() => { loadStores(); }, []);
+
+  useEffect(() => {
+    if (!highlightId || loading || stores.length === 0) return;
+    const found = stores.find((s) => s._id === highlightId);
+    if (!found) return;
+    setHighlightedId(highlightId);
+    const timer = window.setTimeout(() => {
+      document.getElementById(`store-${highlightId}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 150);
+    const clear = window.setTimeout(() => setHighlightedId(''), 5000);
+    return () => { window.clearTimeout(timer); window.clearTimeout(clear); };
+  }, [highlightId, loading, stores]);
 
   const updateStatus = async (id: string, status: "active" | "pending" | "rejected" | "suspended") => {
     try {
@@ -160,7 +176,7 @@ export default function StoresPage() {
               ) : filtered.map((store) => {
                 const st = normalized(store);
                 return (
-                  <tr key={store._id} className="hover:bg-gray-50/70">
+                  <tr id={`store-${store._id}`} key={store._id} className={`hover:bg-gray-50/70 ${highlightedId===store._id ? "bg-orange-50 ring-1 ring-orange-300" : ""}`}>
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-3">
                         <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-green-50 text-green-700"><Building2 size={21} /></div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   Search,
   Filter,
@@ -129,6 +130,9 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 export default function OrdersPage() {
+  const searchParams = useSearchParams();
+  const highlightId = (searchParams.get("highlight") || "").trim();
+  const [highlightedId, setHighlightedId] = useState("");
   const [orders, setOrders] = useState<Order[]>([]);
   const [summary, setSummary] = useState<OrderSummary>(initialSummary);
 
@@ -179,12 +183,39 @@ export default function OrdersPage() {
         throw new Error(result.message || "Failed to load orders");
       }
 
-      setOrders(result.data.orders || []);
+      const list = (result.data.orders || []) as Order[];
+      setOrders(list);
       setSummary(result.data.summary || initialSummary);
       setPagination((previous) => ({
         ...previous,
         ...result.data.pagination,
       }));
+
+      // Pagination-safe highlight lookup (preserve current filters; probe other pages).
+      if (highlightId && !list.some((o) => o._id === highlightId)) {
+        const totalPages = Number(result.data.pagination?.totalPages || 1);
+        for (let p = 1; p <= totalPages; p++) {
+          if (p === pagination.currentPage) continue;
+          const probe = new URLSearchParams({
+            page: String(p),
+            limit: String(pagination.limit),
+            search,
+            status: statusFilter,
+            paymentStatus: paymentFilter,
+          });
+          const pRes = await fetch(`${API_URL}/api/admin/orders?${probe.toString()}`, {
+            method: "GET",
+            credentials: "include",
+            cache: "no-store",
+          });
+          const pJson = await pRes.json().catch(() => null);
+          const pList = ((pJson?.data?.orders || []) as Order[]);
+          if (pRes.ok && pJson?.success && pList.some((o) => o._id === highlightId)) {
+            setPagination((prev) => ({ ...prev, currentPage: p }));
+            return;
+          }
+        }
+      }
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Something went wrong"
@@ -198,6 +229,7 @@ export default function OrdersPage() {
     search,
     statusFilter,
     paymentFilter,
+    highlightId,
   ]);
 
   useEffect(() => {
@@ -207,6 +239,19 @@ export default function OrdersPage() {
 
     return () => clearTimeout(timer);
   }, [fetchOrders]);
+
+  useEffect(() => {
+    if (!highlightId || loading || orders.length === 0) return;
+    const found = orders.find((o) => o._id === highlightId);
+    if (!found) return;
+    setHighlightedId(highlightId);
+    const timer = window.setTimeout(() => {
+      const el = document.getElementById(`order-${highlightId}`);
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 150);
+    const clear = window.setTimeout(() => setHighlightedId(""), 5000);
+    return () => { window.clearTimeout(timer); window.clearTimeout(clear); };
+  }, [highlightId, loading, orders]);
 
   const handleFilterChange = (type: "status" | "payment", value: string) => {
     setPagination((previous) => ({
@@ -559,10 +604,13 @@ export default function OrdersPage() {
                 </thead>
 
                 <tbody>
-                  {orders.map((order) => (
+                  {orders.map((order) => {
+                    const isHighlighted = highlightedId === order._id;
+                    return (
                     <tr
+                      id={`order-${order._id}`}
                       key={order._id}
-                      className="border-t border-gray-50 transition hover:bg-green-50/30"
+                      className={`border-t border-gray-50 transition hover:bg-green-50/30 ${isHighlighted ? "bg-orange-50 ring-1 ring-orange-300" : ""}`}
                     >
                       <td className="px-6 py-5 text-xs font-bold text-[#269B61]">
                         #{order.orderNumber}
@@ -610,7 +658,8 @@ export default function OrdersPage() {
                         </button>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
 
                   {orders.length === 0 && (
                     <tr>

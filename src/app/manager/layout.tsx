@@ -29,6 +29,7 @@ import {
   CheckCircle2,
   CircleAlert,
   Info,
+  Star,
 } from "lucide-react";
 
 type ToastType = "success" | "error" | "info";
@@ -53,6 +54,7 @@ const navigation = [
   { label: "Products", href: "/manager/products", icon: Package },
   { label: "Add Product", href: "/manager/products/add", icon: Plus },
   { label: "Manage Orders", href: "/manager/orders", icon: ShoppingBag },
+  { label: "Reviews", href: "/manager/reviews", icon: Star },
 ];
 
 const accountNavigation = [

@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   Package,
   ShoppingBag,
@@ -446,6 +447,8 @@ function OrderDetailsDialog({
 }
 
 export default function CustomerOrdersPage() {
+  const searchParams = useSearchParams();
+  const highlightId = searchParams.get("highlight") || "";
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [cancellingId, setCancellingId] = useState("");
@@ -457,6 +460,8 @@ export default function CustomerOrdersPage() {
     message: "",
     type: "success",
   });
+  const [activeHighlightId, setActiveHighlightId] = useState("");
+  const orderRefs = useRef<Record<string, HTMLElement | null>>({});
 
   const loadOrders = useCallback(async () => {
     try {
@@ -490,6 +495,26 @@ export default function CustomerOrdersPage() {
   useEffect(() => {
     loadOrders();
   }, [loadOrders]);
+
+  useEffect(() => {
+    if (!highlightId || loading) return;
+    const exists = orders.some((o) => o._id === highlightId);
+    if (!exists) return;
+    setSearch("");
+    setActiveFilter("all");
+    setActiveHighlightId(highlightId);
+    const timer = window.setTimeout(() => {
+      const target = orderRefs.current[highlightId];
+      target?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 100);
+    const clearTimer = window.setTimeout(() => {
+      setActiveHighlightId((current) => (current === highlightId ? "" : current));
+    }, 5000);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(clearTimer);
+    };
+  }, [highlightId, loading, orders]);
 
   useEffect(() => {
     if (!selectedOrder) return;
@@ -865,7 +890,14 @@ export default function CustomerOrdersPage() {
               return (
                 <article
                   key={order._id}
-                  className="p-5 transition hover:bg-[#FAFCFA] sm:p-7"
+                  ref={(el) => {
+                    orderRefs.current[order._id] = el;
+                  }}
+                  className={`p-5 transition hover:bg-[#FAFCFA] sm:p-7 ${
+                    activeHighlightId === order._id
+                      ? "bg-orange-50 ring-2 ring-orange-300 ring-inset"
+                      : ""
+                  }`}
                 >
                   {/* Order Header */}
                   <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">

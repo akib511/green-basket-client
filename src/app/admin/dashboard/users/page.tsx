@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   Search,
   Download,
@@ -95,6 +96,9 @@ function formatDate(date: string | null) {
 }
 
 export default function CustomersPage() {
+  const searchParams = useSearchParams();
+  const highlightId = (searchParams.get("highlight") || "").trim();
+  const [highlightedId, setHighlightedId] = useState("");
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [summary, setSummary] = useState<Summary>(emptySummary);
 
@@ -146,10 +150,34 @@ export default function CustomersPage() {
       }
 
       const payload = result.data || result;
-      setCustomers(payload.customers || []);
+      const list = (payload.customers || []) as Customer[];
+      setCustomers(list);
       setSummary(payload.summary || emptySummary);
       if (payload.pagination) {
         setPagination(payload.pagination);
+      }
+
+      // Pagination-safe highlight: locate the target customer even if it's on another page.
+      if (highlightId && !list.some((c) => c.id === highlightId)) {
+        const totalPages = Number(payload.pagination?.totalPages || 1);
+        for (let p = 1; p <= totalPages; p++) {
+          if (p === currentPage) continue;
+          const probeParams = new URLSearchParams({ page: String(p), limit: "10", search: "" });
+          const pRes = await fetch(`${API_URL}/api/admin/customers?${probeParams.toString()}`, {
+            method: "GET",
+            credentials: "include",
+            cache: "no-store",
+          });
+          const pJson = await pRes.json().catch(() => null);
+          const pList = ((pJson?.data?.customers || []) as Customer[]);
+          if (pRes.ok && pJson?.success && pList.some((c) => c.id === highlightId)) {
+            if (search) setSearch("");
+            if (currentPage !== p) {
+              setCurrentPage(p);
+              return;
+            }
+          }
+        }
       }
     } catch (err) {
       setError(
@@ -160,7 +188,7 @@ export default function CustomersPage() {
     } finally {
       if (showLoading) setLoading(false);
     }
-  }, [currentPage, search]);
+  }, [currentPage, search, highlightId]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -169,6 +197,22 @@ export default function CustomersPage() {
 
     return () => clearTimeout(timer);
   }, [fetchCustomers]);
+
+  useEffect(() => {
+    if (!highlightId || loading || customers.length === 0) return;
+    const found = customers.find((c) => c.id === highlightId);
+    if (!found) return;
+    setHighlightedId(highlightId);
+    const timer = window.setTimeout(() => {
+      const el = document.getElementById(`customer-${highlightId}`);
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 150);
+    const clear = window.setTimeout(() => setHighlightedId(""), 5000);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(clear);
+    };
+  }, [highlightId, loading, customers]);
 
   const handleRoleChange = async () => {
     if (!roleTarget) return;
@@ -459,10 +503,13 @@ export default function CustomersPage() {
                 </thead>
 
                 <tbody>
-                  {customers.map((customer, index) => (
+                  {customers.map((customer, index) => {
+                    const isHighlighted = highlightedId === customer.id;
+                    return (
                     <tr
+                      id={`customer-${customer.id}`}
                       key={customer.id}
-                      className="border-t border-gray-50 transition hover:bg-green-50/30"
+                      className={`border-t border-gray-50 transition hover:bg-green-50/30 ${isHighlighted ? "bg-orange-50 ring-1 ring-orange-300" : ""}`}
                     >
                       {/* Customer */}
                       <td className="px-6 py-5">
@@ -583,7 +630,8 @@ export default function CustomersPage() {
                         </div>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

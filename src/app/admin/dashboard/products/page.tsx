@@ -6,6 +6,7 @@ import {
   useState,
   type FormEvent,
 } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   Package,
   CheckCircle2,
@@ -126,6 +127,9 @@ const formatCurrency = (amount: number) =>
   `৳${new Intl.NumberFormat("en-BD").format(amount || 0)}`;
 
 export default function ProductsPage() {
+  const searchParams = useSearchParams();
+  const highlightId = (searchParams.get("highlight") || "").trim();
+  const [highlightedId, setHighlightedId] = useState("");
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [stores, setStores] = useState<StoreOption[]>([]);
@@ -221,6 +225,29 @@ export default function ProductsPage() {
 
     return () => clearTimeout(timer);
   }, [fetchProducts]);
+
+  useEffect(() => {
+    if (!highlightId || loading || products.length === 0) return;
+    const found = products.find((p) => p.id === highlightId);
+    if (!found) {
+      (async () => {
+        const totalPages = Number(pagination.totalPages || 1);
+        for (let p=1; p<=totalPages; p++) {
+          if (p === pagination.currentPage) continue;
+          const params = new URLSearchParams({ page:String(p), limit:String(pagination.limit), search, category:categoryFilter, status:statusFilter });
+          const res = await fetch(`${API_URL}/api/admin/products?${params.toString()}`, { credentials:"include", cache:"no-store" });
+          const json = await res.json().catch(()=>null);
+          const list = (json?.data?.products || []) as Product[];
+          if (res.ok && json?.success && list.some((x)=>x.id===highlightId)) { setPagination(prev=>({...prev,currentPage:p})); return; }
+        }
+      })();
+      return;
+    }
+    setHighlightedId(highlightId);
+    const timer = window.setTimeout(() => document.getElementById(`product-${highlightId}`)?.scrollIntoView({behavior:"smooth", block:"center"}), 150);
+    const clear = window.setTimeout(() => setHighlightedId(""), 5000);
+    return () => { window.clearTimeout(timer); window.clearTimeout(clear); };
+  }, [highlightId, loading, products, pagination.totalPages, pagination.currentPage, pagination.limit, search, categoryFilter, statusFilter]);
 
   // ============================================
   // Fetch Approved Stores
@@ -838,8 +865,9 @@ export default function ProductsPage() {
                 <tbody className="divide-y divide-gray-100">
                   {products.map((product) => (
                     <tr
+                      id={`product-${product.id}`}
                       key={product.id}
-                      className="transition hover:bg-gray-50/70"
+                      className={`transition hover:bg-gray-50/70 ${highlightedId === product.id ? "border border-orange-300 bg-orange-50" : ""}`}
                     >
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-3">

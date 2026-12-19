@@ -1,8 +1,8 @@
-﻿"use client";
+"use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowDownUp,
   ArrowRight,
@@ -48,6 +48,8 @@ type StockFilter = "all" | "available" | "out_of_stock";
 
 export default function ManagerProductsPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const highlightId = searchParams.get("highlight") || "";
   const { data: session, isPending: sessionPending } =
     authClient.useSession();
   const { showToast } = useManagerToast();
@@ -64,6 +66,9 @@ export default function ManagerProductsPage() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState("");
+  const [activeHighlightId, setActiveHighlightId] = useState("");
+  const rowRefs = useRef<Record<string, HTMLTableRowElement | null>>({});
+  const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   const fetchProducts = useCallback(async () => {
     try {
@@ -121,6 +126,30 @@ export default function ManagerProductsPage() {
 
     return () => window.clearTimeout(timer);
   }, [session, sessionPending, router, fetchProducts]);
+
+  useEffect(() => {
+    if (!highlightId || loading) return;
+    const exists = products.some((p) => p._id === highlightId);
+    if (!exists) return;
+
+    setSearchQuery("");
+    setCategoryFilter("all");
+    setStockFilter("all");
+    setActiveHighlightId(highlightId);
+
+    const timer = window.setTimeout(() => {
+      const target = rowRefs.current[highlightId] || cardRefs.current[highlightId];
+      target?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 100);
+    const clearTimer = window.setTimeout(() => {
+      setActiveHighlightId((current) => (current === highlightId ? "" : current));
+    }, 5000);
+
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(clearTimer);
+    };
+  }, [highlightId, loading, products]);
 
   const handleDeleteProduct = async () => {
     if (!selectedProduct) return;
@@ -483,7 +512,14 @@ export default function ManagerProductsPage() {
                   {filteredProducts.map((product) => (
                     <tr
                       key={product._id}
-                      className="transition hover:bg-green-50/30"
+                      ref={(el) => {
+                        rowRefs.current[product._id] = el;
+                      }}
+                      className={`transition hover:bg-green-50/30 ${
+                        activeHighlightId === product._id
+                          ? "bg-orange-50 ring-2 ring-orange-300 ring-inset"
+                          : ""
+                      }`}
                     >
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
@@ -571,7 +607,14 @@ export default function ManagerProductsPage() {
               {filteredProducts.map((product) => (
                 <div
                   key={product._id}
-                  className="overflow-hidden rounded-2xl border border-gray-100 bg-white transition hover:border-green-200 hover:shadow-md"
+                  ref={(el) => {
+                    cardRefs.current[product._id] = el;
+                  }}
+                  className={`overflow-hidden rounded-2xl border bg-white transition hover:border-green-200 hover:shadow-md ${
+                    activeHighlightId === product._id
+                      ? "border-orange-300 ring-2 ring-orange-300"
+                      : "border-gray-100"
+                  }`}
                 >
                   <div className="relative h-48 bg-gray-50">
                     <img
