@@ -1,199 +1,170 @@
+"use client";
 
-import Image from "next/image";
-import Link from "next/link";
-import {
-  ArrowRight,
-  ShoppingBasket,
-  ClipboardCheck,
-  Truck,
-  CheckCircle2,
-} from "lucide-react";
+import { useState } from "react";
+import { MapPin, PhoneCall, Mail } from "lucide-react";
 
-const steps = [
-  {
-    number: "01",
-    title: "Choose Groceries",
-    description:
-      "Explore fresh fruits, vegetables and everyday essentials.",
-    icon: ShoppingBasket,
-  },
-  {
-    number: "02",
-    title: "Place Your Order",
-    description:
-      "Add your favorite products and complete your order easily.",
-    icon: ClipboardCheck,
-  },
-  {
-    number: "03",
-    title: "Get Fresh Delivery",
-    description:
-      "Enjoy fresh groceries delivered right to your doorstep.",
-    icon: Truck,
-  },
-];
+export default function FooterInfoSection() {
+  const [email, setEmail] = useState("");
 
-export default function HowItWorks() {
+  const handleSubscribe = (e: React.FormEvent) => {
+    e.preventDefault();
+    // এখানে আপনার সাবস্ক্রিপশন লজিক বসবে
+    setEmail("");
+  };
+
   return (
-    <section className="w-full overflow-hidden bg-[#174D2A]">
+    <section className="relative w-full overflow-hidden bg-white pb-8 pt-8 sm:pb-12 sm:pt-10 lg:pb-16 lg:pt-12">
+      {/* Top Light Grey Bar */}
+      <div className="absolute inset-x-0 top-0 h-12 bg-[#F7F8F7] sm:h-14" />
 
-      {/* Main Content */}
-      <div className="mx-auto max-w-[1600px] px-5 py-8 sm:px-8 sm:py-10 lg:px-12 lg:py-12">
+      {/* Top Left Green Leaf Decoration */}
+      <div className="pointer-events-none absolute left-[8%] top-0 z-10 hidden sm:block">
+        <svg
+          width="48"
+          height="48"
+          viewBox="0 0 48 48"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M8 6C8 6 18 4 26 12C34 20 36 34 36 34C36 34 22 32 14 24C6 16 8 6 8 6Z"
+            fill="#37B24D"
+          />
+          <path
+            d="M8 6C16 14 26 24 36 34"
+            stroke="#2B8A3E"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+        </svg>
+      </div>
 
-        <div className="grid items-center gap-8 lg:grid-cols-[1fr_0.8fr] lg:gap-12">
+      {/* Top Right Decoration */}
+      <div className="pointer-events-none absolute right-[4%] top-2 z-10 hidden opacity-30 lg:block">
+        <svg
+          width="90"
+          height="90"
+          viewBox="0 0 100 100"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M20 50C20 30 40 20 60 25C75 30 85 45 80 65C75 80 55 85 40 75C25 65 20 50 20 50Z"
+            stroke="#9CA3AF"
+            strokeWidth="1.5"
+          />
+          <path
+            d="M45 25C50 45 55 65 65 85"
+            stroke="#9CA3AF"
+            strokeWidth="1.5"
+          />
+        </svg>
+      </div>
 
-          {/* Left Content */}
-          <div>
+      <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        {/* Brand Logos Row */}
+        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-5 py-5 sm:justify-between sm:gap-x-3 sm:py-8">
+          <span className="cursor-pointer font-serif text-lg font-bold italic tracking-tight text-[#00B207] sm:text-xl">
+            steps
+          </span>
 
-            <span className="inline-flex items-center rounded-full border border-[#C7F28B]/30 bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#C7F28B]">
-              Simple & Convenient
-            </span>
+          <span className="hidden h-5 w-px bg-gray-200 sm:block" />
 
-            <h2 className="mt-4 text-2xl font-extrabold leading-tight text-white sm:text-3xl lg:text-4xl">
-              Fresh Groceries
-              <span className="block text-[#C7F28B]">
-                in 3 Easy Steps
-              </span>
-            </h2>
+          <span className="cursor-pointer font-mono text-xs font-bold tracking-widest text-gray-300 sm:text-sm">
+            MANGO
+          </span>
 
-            <p className="mt-3 max-w-lg text-sm leading-6 text-white/75">
-              Getting your daily groceries has never been easier.
-              Choose your products, place your order and enjoy
-              fresh delivery right at your doorstep.
-            </p>
+          <span className="hidden h-5 w-px bg-gray-200 sm:block" />
 
-            {/* Benefits */}
-            <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2">
-              {[
-                "Fresh Products",
-                "Secure Ordering",
-                "Fast Delivery",
-              ].map((item) => (
-                <div
-                  key={item}
-                  className="flex items-center gap-2 text-xs font-medium text-white/90 sm:text-sm"
-                >
-                  <CheckCircle2
-                    size={15}
-                    className="shrink-0 text-[#C7F28B]"
-                  />
-                  {item}
-                </div>
-              ))}
+          <span className="cursor-pointer font-serif text-sm font-semibold italic text-gray-300 sm:text-base">
+            food
+          </span>
+
+          <span className="hidden h-5 w-px bg-gray-200 sm:block" />
+
+          <span className="cursor-pointer text-xs font-extrabold tracking-wider text-gray-300 sm:text-sm">
+            FOOD
+          </span>
+
+          <span className="hidden h-5 w-px bg-gray-200 sm:block" />
+
+          <span className="cursor-pointer text-[10px] font-bold uppercase tracking-widest text-gray-300 sm:text-xs">
+            BOOK-OFF
+          </span>
+
+          <span className="hidden h-5 w-px bg-gray-200 sm:block" />
+
+          <span className="cursor-pointer text-xs font-semibold text-gray-300 sm:text-sm">
+            G Series
+          </span>
+        </div>
+
+        {/* Info Cards */}
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:mt-4 lg:grid-cols-3 lg:gap-5">
+          {/* Card 1: Our Location */}
+          <div className="rounded-lg border border-[#E3F0E3] bg-white p-4 transition-shadow hover:shadow-md sm:p-5 lg:p-6">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#E8F7E8] text-[#00B207] sm:h-10 sm:w-10">
+              <MapPin size={18} />
             </div>
 
-            {/* CTA */}
-            <Link
-              href="/shop"
-              className="mt-6 inline-flex items-center gap-2 rounded-lg bg-[#C7F28B] px-5 py-2.5 text-sm font-bold text-[#174D2A] transition-all duration-300 hover:bg-white hover:shadow-lg"
-            >
-              Start Shopping
-              <ArrowRight size={16} />
-            </Link>
+            <h3 className="mt-3 text-[11px] font-bold uppercase tracking-wider text-[#333333] sm:mt-4">
+              OUR LOCATION
+            </h3>
 
+            <p className="mt-2 text-xs leading-5 text-gray-500 sm:text-sm">
+              1901 Thornridge Cir. Shiloh, Washington
+              <br />
+              DC 20020, United States
+            </p>
           </div>
 
-          {/* Right Image */}
-          <div className="relative mx-auto w-full max-w-[340px] lg:max-w-[380px]">
+          {/* Card 2: Call Us 24/7 */}
+          <div className="rounded-lg border border-[#E3F0E3] bg-white p-4 transition-shadow hover:shadow-md sm:p-5 lg:p-6">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#E8F7E8] text-[#00B207] sm:h-10 sm:w-10">
+              <PhoneCall size={18} />
+            </div>
 
-            <div className="relative h-[190px] overflow-hidden rounded-2xl sm:h-[230px] lg:h-[250px]">
+            <h3 className="mt-3 text-[11px] font-bold uppercase tracking-wider text-[#333333] sm:mt-4">
+              CALL US 24/7
+            </h3>
 
-              <Image
-                src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1200&q=90"
-                alt="Fresh grocery shopping"
-                fill
-                sizes="(max-width: 640px) 100vw, 380px"
-                className="object-cover object-center"
+            <p className="mt-2 text-base font-bold tracking-tight text-[#00B207] sm:text-lg">
+              (303) 555-0105
+            </p>
+          </div>
+
+          {/* Card 3: Subscribe Newsletter */}
+          <div className="rounded-lg border border-[#E3F0E3] bg-white p-4 transition-shadow hover:shadow-md sm:col-span-2 sm:p-5 lg:col-span-1 lg:p-6">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#E8F7E8] text-[#00B207] sm:h-10 sm:w-10">
+              <Mail size={18} />
+            </div>
+
+            <h3 className="mt-3 text-[11px] font-bold uppercase tracking-wider text-[#333333] sm:mt-4">
+              SUBSCRIBE NEWSLETTER
+            </h3>
+
+            <form
+              onSubmit={handleSubscribe}
+              className="mt-3 flex min-w-0 items-center rounded-full border border-gray-200 bg-white py-1 pl-3 pr-1 sm:pl-4"
+            >
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Your email address"
+                required
+                className="min-w-0 flex-1 bg-transparent py-1 text-xs text-gray-700 placeholder:text-gray-400 focus:outline-none sm:text-sm"
               />
 
-              <div className="absolute inset-0 bg-gradient-to-t from-black/25 to-transparent" />
-
-            </div>
-
-            {/* Delivery Badge */}
-            <div className="absolute -bottom-3 -left-3 flex items-center gap-2 rounded-xl bg-white p-2.5 shadow-lg sm:-left-5">
-
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#E8F5E5] text-[#347A35]">
-                <Truck size={19} />
-              </div>
-
-              <div>
-                <p className="text-xs font-bold text-[#183D20]">
-                  Fast Delivery
-                </p>
-                <p className="text-[10px] text-gray-500">
-                  At your doorstep
-                </p>
-              </div>
-
-            </div>
-
-            {/* Quality Badge */}
-            <div className="absolute -right-2 -top-3 flex items-center gap-2 rounded-xl bg-white px-3 py-2 shadow-lg sm:-right-4">
-
-              <CheckCircle2 size={18} className="text-[#347A35]" />
-
-              <div>
-                <p className="text-xs font-bold text-[#183D20]">
-                  100% Fresh
-                </p>
-                <p className="text-[10px] text-gray-500">
-                  Quality Guaranteed
-                </p>
-              </div>
-
-            </div>
-
+              <button
+                type="submit"
+                className="shrink-0 rounded-full bg-[#00B207] px-3 py-2 text-[10px] font-semibold text-white transition hover:bg-[#009906] sm:px-5 sm:text-xs"
+              >
+                Subscribe
+              </button>
+            </form>
           </div>
         </div>
-
-        {/* Three Steps */}
-        <div className="mt-9 grid gap-3 border-t border-white/15 pt-7 md:grid-cols-3">
-
-          {steps.map((step, index) => {
-            const Icon = step.icon;
-
-            return (
-              <div
-                key={step.number}
-                className="group flex items-start gap-4 rounded-xl border border-white/10 bg-white/[0.06] p-4 transition-all duration-300 hover:border-[#C7F28B]/40 hover:bg-white/[0.11]"
-              >
-
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#C7F28B]/15 text-[#C7F28B] transition-all duration-300 group-hover:bg-[#C7F28B] group-hover:text-[#174D2A]">
-                  <Icon size={21} />
-                </div>
-
-                <div className="min-w-0 flex-1">
-
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-bold text-[#C7F28B]/70">
-                      STEP {step.number}
-                    </span>
-                  </div>
-
-                  <h3 className="mt-1 text-sm font-bold text-white sm:text-base">
-                    {step.title}
-                  </h3>
-
-                  <p className="mt-1 text-xs leading-5 text-white/60 sm:text-sm">
-                    {step.description}
-                  </p>
-
-                </div>
-
-                {index !== 2 && (
-                  <ArrowRight
-                    size={16}
-                    className="mt-3 hidden shrink-0 text-[#C7F28B]/50 md:block"
-                  />
-                )}
-
-              </div>
-            );
-          })}
-
-        </div>
-
       </div>
     </section>
   );

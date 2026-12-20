@@ -1,132 +1,124 @@
-import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, BadgeCheck, Truck, Sparkles } from "lucide-react";
 
-const groceryImages = [
+const features = [
   {
-    src: "https://images.unsplash.com/photo-1542838132-92c53300491e?w=500&q=90",
-    alt: "Fresh vegetables",
-    className: "left-0 top-4 h-28 w-20 sm:h-36 sm:w-28",
+    title: "Healthy & natural food for lovers of healthy food.",
+    description:
+      "We believe healthy living starts with healthy eating. Enjoy fresh, natural and carefully selected products for your everyday needs.",
   },
   {
-    src: "https://images.unsplash.com/photo-1610832958506-aa56368176cf?w=500&q=90",
-    alt: "Fresh fruits",
-    className: "left-1/2 top-1/2 h-32 w-24 -translate-x-1/2 -translate-y-1/2 sm:h-40 sm:w-32",
-  },
-  {
-    src: "https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?w=500&q=90",
-    alt: "Fresh grocery products",
-    className: "right-0 top-4 h-28 w-20 sm:h-36 sm:w-28",
+    title: "Every day fresh and quality products for you.",
+    description:
+      "From fresh fruits and vegetables to daily essentials, we bring quality products straight to your shopping basket.",
   },
 ];
 
-export default function PromotionalBanner() {
+const CheckIcon = () => (
+  <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-green-600 text-white">
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      className="h-3 w-3"
+      stroke="currentColor"
+      strokeWidth="3"
+    >
+      <path
+        d="m5 12 4 4L19 6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  </span>
+);
+
+const PromotionalBanner = () => {
   return (
-    <section className="bg-white py-6 sm:py-8 lg:py-5">
-      {/* Full-bleed banner — no max-width container, no side padding */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-[#174D2A] via-[#1B5A32] to-[#0F3A1F] px-4 py-8 sm:px-8 sm:py-10 lg:px-14 lg:py-12">
+    <section className="relative overflow-hidden bg-white py-6 sm:py-6 lg:py-8">
+      {/* Background Decorations */}
+      <div className="pointer-events-none absolute -left-8 top-12 h-20 w-20 rounded-full bg-green-100/40 blur-3xl" />
 
-        {/* Soft decorative glows */}
-        <div className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-[#C7F28B]/10 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-28 left-1/4 h-64 w-64 rounded-full bg-[#C7F28B]/10 blur-3xl" />
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(199,242,139,0.08),_transparent_45%)]" />
+      <div className="pointer-events-none absolute -right-8 bottom-8 h-28 w-28 rounded-full bg-green-100/50 blur-3xl" />
 
-        <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-8 lg:grid-cols-2 lg:gap-10">
-
-          {/* Left Content */}
-          <div className="max-w-xl text-center lg:text-left">
-            <span className="inline-flex items-center gap-2 rounded-full bg-[#C7F28B]/15 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#C7F28B] ring-1 ring-[#C7F28B]/25 sm:px-3.5 sm:py-1.5 sm:text-xs">
-              <Sparkles size={13} />
-              Freshness Guaranteed
-            </span>
-
-            <h2 className="mt-4 text-2xl font-extrabold leading-[1.15] tracking-tight text-white sm:text-3xl lg:text-[2.5rem]">
-              Grocery Shopping
-              <span className="mt-1 block bg-gradient-to-r from-[#C7F28B] to-[#E4F9C4] bg-clip-text text-transparent">
-                Made Easy!
-              </span>
-            </h2>
-
-            <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-white/75 sm:text-[15px] lg:mx-0">
-              Freshness, quality and convenience delivered straight
-              to your doorstep. Everything you need, all in one place.
-            </p>
-
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
-              <Link
-                href="/shop"
-                className="group inline-flex items-center gap-2 rounded-xl bg-[#C7F28B] px-5 py-3 text-sm font-bold text-[#183B22] shadow-[0_8px_24px_-6px_rgba(199,242,139,0.5)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-white"
-              >
-                Explore Products
-                <ArrowRight
-                  size={16}
-                  className="transition-transform duration-300 group-hover:translate-x-1"
-                />
-              </Link>
-
-              <Link
-                href="/about"
-                className="inline-flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-white/85 ring-1 ring-white/20 transition-all duration-300 hover:bg-white/10 hover:text-white"
-              >
-                Learn More
-              </Link>
-            </div>
-
-            {/* Trust Badges */}
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t border-white/10 pt-4 lg:justify-start">
-              <div className="flex items-center gap-2 text-xs text-white/85 sm:text-sm">
-                <BadgeCheck size={16} className="text-[#C7F28B]" />
-                100% Fresh Products
-              </div>
-              <div className="flex items-center gap-2 text-xs text-white/85 sm:text-sm">
-                <Truck size={16} className="text-[#C7F28B]" />
-                Fast Home Delivery
-              </div>
-            </div>
+      <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 sm:px-6 lg:grid-cols-2 lg:gap-12 lg:px-8">
+        {/* Farmer Images */}
+        <div className="grid grid-cols-[0.8fr_1.2fr] items-center gap-3 sm:gap-4">
+          <div className="relative mt-8 h-52 overflow-hidden rounded-xl sm:h-72 lg:h-80">
+            <img
+              src="https://images.pexels.com/photos/7782941/pexels-photo-7782941.jpeg?auto=compress&cs=tinysrgb&w=700"
+              alt="Farmer holding freshly harvested vegetables"
+              loading="lazy"
+              className="h-full w-full object-cover object-center"
+            />
           </div>
 
-          {/* Right Grocery Images */}
-          <div className="relative mx-auto h-[200px] w-full max-w-[340px] sm:h-[240px] sm:max-w-[400px] lg:h-[240px]">
+          <div className="relative h-64 overflow-hidden rounded-xl sm:h-80 lg:h-[350px]">
+  <img
+    src="https://ksktagromart.com/images/farmer.png"
+    alt="Farmer holding a basket of fresh vegetables"
+    className="h-full w-full object-cover object-center"
+  />
+</div>
+        </div>
 
-            {/* Soft halo behind images */}
-            <div className="absolute left-1/2 top-1/2 h-44 w-44 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#C7F28B]/10 blur-2xl sm:h-56 sm:w-56" />
-            <div className="absolute left-1/2 top-1/2 h-52 w-52 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/10 sm:h-64 sm:w-64" />
+        {/* Content */}
+        <div className="max-w-xl">
+          <span className="mb-3 inline-block rounded-full bg-green-50 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-green-700">
+            Welcome to GreenBasket
+          </span>
 
-            {groceryImages.map((image, index) => (
-              <div
-                key={image.alt}
-                className={`absolute overflow-hidden rounded-xl border-2 border-white/90 shadow-xl shadow-black/30 sm:rounded-2xl sm:border-[3px] ${
-                  image.className
-                } ${index === 1 ? "z-10" : "z-0"}`}
-              >
-                <Image
-                  src={image.src}
-                  alt={image.alt}
-                  fill
-                  sizes="(max-width: 640px) 30vw, 160px"
-                  className="object-cover"
-                />
+          <h2 className="text-3xl font-bold leading-tight text-gray-900 sm:text-4xl lg:text-[42px]">
+            100% Trusted
+            <br />
+            <span className="text-green-600">
+              Organic Food Store
+            </span>
+          </h2>
+
+          <div className="mt-7 space-y-6">
+            {features.map((feature) => (
+              <div key={feature.title} className="flex gap-3">
+                <div className="pt-0.5">
+                  <CheckIcon />
+                </div>
+
+                <div>
+                  <h3 className="text-sm font-semibold leading-relaxed text-gray-900 sm:text-base">
+                    {feature.title}
+                  </h3>
+
+                  <p className="mt-2 text-xs leading-6 text-gray-500 sm:text-sm">
+                    {feature.description}
+                  </p>
+                </div>
               </div>
             ))}
-
-            {/* Delivery Badge */}
-            <div className="absolute -bottom-1 right-0 z-20 flex items-center gap-2 rounded-xl bg-white/95 px-2.5 py-2 shadow-lg backdrop-blur-sm sm:bottom-0 sm:right-1 sm:gap-2.5 sm:rounded-2xl sm:px-3.5 sm:py-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E7F3DF] text-[#347A35] sm:h-9 sm:w-9">
-                <Truck size={16} />
-              </div>
-              <div>
-                <p className="text-[11px] font-bold text-[#183B22] sm:text-xs">
-                  Fast Delivery
-                </p>
-                <p className="text-[9px] text-[#718071] sm:text-[10px]">
-                  At Your Doorstep
-                </p>
-              </div>
-            </div>
           </div>
 
+          <Link
+            href="/shop"
+            className="mt-7 inline-flex items-center gap-3 rounded-full bg-green-600 px-7 py-3 text-sm font-semibold text-white shadow-md shadow-green-600/20 transition duration-300 hover:-translate-y-0.5 hover:bg-green-700 hover:shadow-lg"
+          >
+            Shop Now
+
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              className="h-4 w-4"
+            >
+              <path
+                d="M5 12h14m-7-7 7 7-7 7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </Link>
         </div>
       </div>
     </section>
   );
-}
+};
+
+export default PromotionalBanner;

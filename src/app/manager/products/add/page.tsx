@@ -20,6 +20,7 @@ import {
   X,
   Link2,
   CheckCircle2,
+  Star,
 } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
@@ -62,6 +63,8 @@ export default function AddProductPage() {
   const [discountPrice, setDiscountPrice] = useState("");
   const [unit, setUnit] = useState("kg");
   const [stock, setStock] = useState("");
+
+  const [isFeatured, setIsFeatured] = useState(false);
 
   const [imageUrl, setImageUrl] = useState("");
   const [preview, setPreview] = useState("");
@@ -229,6 +232,7 @@ export default function AddProductPage() {
       unit,
       stock: Number(stock),
       imageUrl: imageUrl.trim(),
+      isFeatured,
     };
 
     try {
@@ -532,6 +536,60 @@ export default function AddProductPage() {
                     </div>
                   )}
               </section>
+
+              {/* Featured Product */}
+              <section className="rounded-2xl border border-[#E8EDE5] bg-white p-5 shadow-[0_4px_20px_rgba(31,65,39,0.03)] sm:p-6">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFF5DD] text-[#C28A20]">
+                      <Star size={19} />
+                    </div>
+
+                    <div>
+                      <h3 className="text-base font-extrabold text-[#183B27]">
+                        Featured Product
+                      </h3>
+
+                      <p className="mt-1 text-[11px] leading-5 text-[#91A092]">
+                        Highlight this product in the homepage Featured Products section.
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={isFeatured}
+                    aria-label="Mark as featured product"
+                    onClick={() => setIsFeatured((current) => !current)}
+                    className={`relative mt-1 inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${
+                      isFeatured ? "bg-[#27743C]" : "bg-[#D6DED4]"
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${
+                        isFeatured ? "translate-x-6" : "translate-x-1"
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                <div
+                  className={`mt-4 flex items-center gap-2 rounded-xl p-3 transition ${
+                    isFeatured
+                      ? "bg-[#F0F7EA] text-[#36733F]"
+                      : "bg-[#F6F8F4] text-[#839184]"
+                  }`}
+                >
+                  <Sparkles size={16} className="shrink-0" />
+
+                  <p className="text-[11px] font-semibold">
+                    {isFeatured
+                      ? "This product will be eligible to appear in Featured Products."
+                      : "This product will be added normally without featured status."}
+                  </p>
+                </div>
+              </section>
             </div>
 
             {/* Right Column */}
@@ -690,9 +748,18 @@ export default function AddProductPage() {
                     )}
                   </div>
 
-                  <p className="truncate text-[13px] font-bold text-[#24452D]">
-                    {name || "Your product name"}
-                  </p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="truncate text-[13px] font-bold text-[#24452D]">
+                      {name || "Your product name"}
+                    </p>
+
+                    {isFeatured && (
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#FFF5DD] px-2 py-1 text-[9px] font-bold text-[#A87518]">
+                        <Star size={10} fill="currentColor" />
+                        Featured
+                      </span>
+                    )}
+                  </div>
 
                   <p className="mt-0.5 text-[11px] text-[#91A092]">
                     {categories.find(

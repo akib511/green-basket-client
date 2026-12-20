@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -42,30 +43,14 @@ export default function Footer() {
   };
 
   const socialLinks = [
-    {
-      icon: Globe,
-      href: "https://facebook.com",
-      label: "Facebook",
-    },
-    {
-      icon: Camera,
-      href: "https://instagram.com",
-      label: "Instagram",
-    },
-    {
-      icon: PlayCircle,
-      href: "https://youtube.com",
-      label: "YouTube",
-    },
-    {
-      icon: MessageCircle,
-      href: "https://twitter.com",
-      label: "Twitter",
-    },
+    { icon: Globe, href: "https://facebook.com", label: "Facebook" },
+    { icon: Camera, href: "https://instagram.com", label: "Instagram" },
+    { icon: PlayCircle, href: "https://youtube.com", label: "YouTube" },
+    { icon: MessageCircle, href: "https://twitter.com", label: "Twitter" },
   ];
 
   return (
-    <footer className="bg-[#123B20] text-white">
+    <footer className="bg-[#000000] text-white">
       {/* Newsletter Section */}
       <div className="border-b border-white/10">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 px-4 py-10 sm:px-6 md:flex-row lg:px-8 lg:py-12">
@@ -230,10 +215,7 @@ export default function Footer() {
 
             <div className="mt-5 flex flex-col gap-5">
               <div className="flex items-start gap-3">
-                <MapPin
-                  size={19}
-                  className="mt-0.5 shrink-0 text-[#C7F28B]"
-                />
+                <MapPin size={19} className="mt-0.5 shrink-0 text-[#C7F28B]" />
                 <div>
                   <p className="text-sm font-semibold text-white">
                     Our Location
@@ -245,10 +227,7 @@ export default function Footer() {
               </div>
 
               <div className="flex items-start gap-3">
-                <Phone
-                  size={19}
-                  className="mt-0.5 shrink-0 text-[#C7F28B]"
-                />
+                <Phone size={19} className="mt-0.5 shrink-0 text-[#C7F28B]" />
                 <div>
                   <p className="text-sm font-semibold text-white">
                     Phone Number
@@ -260,10 +239,7 @@ export default function Footer() {
               </div>
 
               <div className="flex items-start gap-3">
-                <Mail
-                  size={19}
-                  className="mt-0.5 shrink-0 text-[#C7F28B]"
-                />
+                <Mail size={19} className="mt-0.5 shrink-0 text-[#C7F28B]" />
                 <div>
                   <p className="text-sm font-semibold text-white">
                     Email Address
@@ -275,10 +251,7 @@ export default function Footer() {
               </div>
 
               <div className="flex items-start gap-3">
-                <Clock
-                  size={19}
-                  className="mt-0.5 shrink-0 text-[#C7F28B]"
-                />
+                <Clock size={19} className="mt-0.5 shrink-0 text-[#C7F28B]" />
                 <div>
                   <p className="text-sm font-semibold text-white">
                     Working Hours
@@ -307,9 +280,7 @@ export default function Footer() {
           <div className="flex items-center justify-center gap-3 rounded-lg bg-white/[0.05] p-4">
             <ShieldCheck className="text-[#C7F28B]" size={23} />
             <div>
-              <p className="text-sm font-semibold">
-                Quality Guaranteed
-              </p>
+              <p className="text-sm font-semibold">Quality Guaranteed</p>
               <p className="text-xs text-white/50">
                 Carefully selected products
               </p>
@@ -319,9 +290,7 @@ export default function Footer() {
           <div className="flex items-center justify-center gap-3 rounded-lg bg-white/[0.05] p-4">
             <CreditCard className="text-[#C7F28B]" size={23} />
             <div>
-              <p className="text-sm font-semibold">
-                Secure Payments
-              </p>
+              <p className="text-sm font-semibold">Secure Payments</p>
               <p className="text-xs text-white/50">
                 Safe and reliable checkout
               </p>

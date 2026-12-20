@@ -1,351 +1,246 @@
-﻿"use client";
+"use client";
 
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { ShoppingBag, Check, Sparkles } from "lucide-react";
+
 import {
-  ArrowLeft,
-  ArrowRight,
-  ArrowUpRight,
-  Heart,
-  ShoppingBasket,
-  ShoppingCart,
-  Star,
-} from "lucide-react";
+  API_BASE_URL,
+  addToCart,
+  fetchFeaturedProducts,
+  type FeaturedProduct,
+} from "@/lib/api";
 
-type FeaturedProduct = {
-  id: number;
-  category: string;
-  name: string;
-  description: string;
-  image: string;
-  price: number;
-  originalPrice: number;
-  unit: string;
-  rating: number;
-  reviews: number;
-  discount: number;
-  featured?: boolean;
-};
-
-const featuredProducts: FeaturedProduct[] = [
-  {
-    id: 1,
-    category: "Fresh Fruits",
-    name: "Organic Strawberries",
-    description: "Sweet, hand-picked berries",
-    image:
-      "https://images.unsplash.com/photo-1518635017498-87f514b751ba?q=80&w=900&auto=format&fit=crop",
-    price: 4.99,
-    originalPrice: 6.5,
-    unit: "1 lb",
-    rating: 4.8,
-    reviews: 234,
-    discount: 23,
-    featured: true,
-  },
-  {
-    id: 2,
-    category: "Fresh Vegetables",
-    name: "Organic Broccoli",
-    description: "Farm-fresh green broccoli",
-    image:
-      "https://images.unsplash.com/photo-1459411552884-841db9b3cc2a?q=80&w=900&auto=format&fit=crop",
-    price: 3.49,
-    originalPrice: 4.25,
-    unit: "500g",
-    rating: 4.8,
-    reviews: 156,
-    discount: 18,
-  },
-  {
-    id: 3,
-    category: "Dairy & Eggs",
-    name: "Organic Milk",
-    description: "Pure and fresh whole milk",
-    image:
-      "https://images.unsplash.com/photo-1563636619-e9143da7973b?q=80&w=900&auto=format&fit=crop",
-    price: 3.99,
-    originalPrice: 4.8,
-    unit: "1 Liter",
-    rating: 4.9,
-    reviews: 312,
-    discount: 17,
-  },
-  {
-    id: 4,
-    category: "Bakery",
-    name: "Sourdough Bread",
-    description: "Freshly baked artisan bread",
-    image:
-      "https://images.unsplash.com/photo-1549931319-a545dcf3bc73?q=80&w=900&auto=format&fit=crop",
-    price: 5.49,
-    originalPrice: 6.5,
-    unit: "1 loaf",
-    rating: 4.7,
-    reviews: 89,
-    discount: 16,
-  },
-  {
-    id: 5,
-    category: "Beverages",
-    name: "Fresh Orange Juice",
-    description: "100% natural squeezed juice",
-    image:
-      "https://images.unsplash.com/photo-1613478223719-2ab802602423?q=80&w=900&auto=format&fit=crop",
-    price: 4.29,
-    originalPrice: 5.25,
-    unit: "1 Liter",
-    rating: 4.8,
-    reviews: 178,
-    discount: 18,
-  },
-  {
-    id: 6,
-    category: "Meat & Fish",
-    name: "Fresh Salmon Fillet",
-    description: "Premium Atlantic salmon",
-    image:
-      "https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?q=80&w=900&auto=format&fit=crop",
-    price: 12.99,
-    originalPrice: 15.99,
-    unit: "500g",
-    rating: 4.9,
-    reviews: 267,
-    discount: 19,
-  },
-];
-
-const formatPrice = (value: number) => `$${value.toFixed(2)}`;
-
-const getVisibleCount = () => {
-  if (typeof window === "undefined") return 4;
-  if (window.innerWidth < 640) return 1;
-  if (window.innerWidth < 1024) return 2;
-  if (window.innerWidth < 1280) return 3;
-  return 4;
-};
-
-export default function FeaturedProducts() {
-  const [visibleCount, setVisibleCount] = useState(getVisibleCount);
-  const [currentSlide, setCurrentSlide] = useState(0);
+const Featuredproducts = () => {
+  const [products, setProducts] = useState<FeaturedProduct[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [addingProduct, setAddingProduct] = useState<string | null>(null);
+  const [addedProduct, setAddedProduct] = useState<string | null>(null);
+  const [message, setMessage] = useState("");
 
   useEffect(() => {
-    const handleResize = () => {
-      const nextVisibleCount = getVisibleCount();
-      setVisibleCount(nextVisibleCount);
-      setCurrentSlide((current) =>
-        Math.min(current, Math.max(featuredProducts.length - nextVisibleCount, 0))
-      );
+    const loadProducts = async () => {
+      setLoading(true);
+
+      const result = await fetchFeaturedProducts();
+
+      if (result.success && result.data) {
+        setProducts(result.data.products.slice(0, 5));
+      }
+
+      setLoading(false);
     };
 
-    handleResize();
-    window.addEventListener("resize", handleResize);
-
-    return () => window.removeEventListener("resize", handleResize);
+    loadProducts();
   }, []);
 
-  const maxSlide = Math.max(featuredProducts.length - visibleCount, 0);
-  const safeCurrentSlide = Math.min(currentSlide, maxSlide);
+  const handleAddToCart = async (productId: string) => {
+    setAddingProduct(productId);
+    setMessage("");
 
-  useEffect(() => {
-    if (maxSlide === 0) return;
+    const result = await addToCart(productId);
 
-    const interval = window.setInterval(() => {
-      setCurrentSlide((current) => (current >= maxSlide ? 0 : current + 1));
-    }, 3500);
+    if (result.success) {
+      setAddedProduct(productId);
+      setTimeout(() => setAddedProduct(null), 1500);
+    }
 
-    return () => window.clearInterval(interval);
-  }, [maxSlide]);
+    setMessage(result.message);
+    setAddingProduct(null);
 
-  const handlePrevious = () => {
-    setCurrentSlide((current) => (current <= 0 ? maxSlide : current - 1));
+    setTimeout(() => setMessage(""), 2500);
   };
 
-  const handleNext = () => {
-    setCurrentSlide((current) => (current >= maxSlide ? 0 : current + 1));
+  const getProductImage = (product: FeaturedProduct) => {
+    const image = product.imageUrl || product.image || product.images?.[0];
+
+    if (!image) return "/placeholder.png";
+
+    if (image.startsWith("http")) return image;
+
+    return `${API_BASE_URL}${image}`;
+  };
+
+  const getProductPrice = (product: FeaturedProduct) => {
+    if (
+      product.discountPrice &&
+      product.discountPrice > 0 &&
+      product.discountPrice < product.price
+    ) {
+      return product.discountPrice;
+    }
+
+    return product.price;
+  };
+
+  const hasDiscount = (product: FeaturedProduct) =>
+    Boolean(
+      product.discountPrice &&
+        product.discountPrice > 0 &&
+        product.discountPrice < product.price,
+    );
+
+  const getDiscountPercentage = (product: FeaturedProduct) => {
+    if (!hasDiscount(product)) return 0;
+
+    return Math.round(
+      ((product.price - product.discountPrice!) / product.price) * 100,
+    );
+  };
+
+  const formatPrice = (price: number) => {
+    return `৳${price.toLocaleString("en-BD")}`;
   };
 
   return (
-    <section className="bg-[#f7f8f6] py-16 sm:py-20">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-3xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-green-200 bg-green-50 px-4 py-2">
-              <span className="h-2 w-2 rounded-full bg-green-600" />
-              <span className="text-xs font-bold uppercase tracking-[0.24em] text-green-700 sm:text-sm">
-                Featured Products
-              </span>
-            </div>
-
-            <h2 className="mt-5 text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl">
-              Best Quality Products
-              <span className="mt-2 block text-green-700">For Your Daily Needs</span>
-            </h2>
-
-            <p className="mt-5 max-w-2xl text-base leading-7 text-slate-600 sm:text-lg">
-              Discover our handpicked selection of fresh, organic, and premium
-              quality products delivered straight from local stores to your door.
-            </p>
+    <section className="mx-auto w-full max-w-7xl bg-white px-4 py-2 sm:px-6 lg:px-8">
+      {/* Section Header */}
+      <div className="mb-5 flex items-center justify-between gap-3">
+        <div>
+          <div className="mb-1 flex items-center gap-1.5">
+            <Sparkles size={15} className="text-green-600" />
+            <span className="text-xs font-semibold uppercase tracking-wide text-green-600">
+              Manager's Choice
+            </span>
           </div>
 
-          <Link
-            href="/shop"
-            className="inline-flex items-center gap-2 self-start text-sm font-semibold text-green-700 transition hover:text-green-800 sm:text-base"
-          >
-            View All Products
-            <ArrowUpRight className="h-4 w-4" />
-          </Link>
+          <h2 className="text-xl font-bold text-gray-900 sm:text-2xl">
+            Featured Products
+          </h2>
         </div>
 
-        <div className="mt-12 overflow-hidden">
-          <div
-            className="flex transition-transform duration-500 ease-out"
-            style={{
-              transform: `translateX(-${safeCurrentSlide * (100 / visibleCount)}%)`,
-            }}
-          >
-            {featuredProducts.map((product) => (
-              <div
-                key={product.id}
-                className="shrink-0 px-2 sm:px-3"
-                style={{ width: `${100 / visibleCount}%` }}
-              >
-                <article className="group h-full overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl">
-                  <div className="relative overflow-hidden bg-[#f3f3f1]">
-                    <div className="relative aspect-[4/4.2] w-full">
-                      <Image
-                        src={product.image}
-                        alt={product.name}
-                        fill
-                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
-                        className="object-cover transition duration-500 group-hover:scale-105"
-                      />
-                    </div>
+        <Link
+          href="/shop"
+          className="flex shrink-0 items-center gap-1 text-sm font-medium text-green-600 transition hover:text-green-700"
+        >
+          View All
+          <span aria-hidden="true">→</span>
+        </Link>
+      </div>
 
-                    <div className="absolute left-4 top-4 flex flex-col gap-2">
-                      {product.featured && (
-                        <span className="inline-flex w-fit rounded-full bg-amber-500 px-3 py-1 text-xs font-semibold text-white shadow-sm">
-                          Featured
+      {/* Feedback Message */}
+      {message && (
+        <div className="mb-4 rounded-lg bg-green-50 px-4 py-2 text-sm text-green-700">
+          {message}
+        </div>
+      )}
+
+      {/* Loading */}
+      {loading ? (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {Array.from({ length: 5 }).map((_, index) => (
+            <div
+              key={index}
+              className="animate-pulse overflow-hidden rounded-xl border border-gray-100 bg-white p-2.5"
+            >
+              <div className="aspect-[4/3] rounded-lg bg-gray-100" />
+              <div className="mt-2.5 h-3 w-3/4 rounded bg-gray-100" />
+              <div className="mt-2 h-3.5 w-1/2 rounded bg-gray-100" />
+            </div>
+          ))}
+        </div>
+      ) : products.length === 0 ? (
+        <div className="rounded-lg border border-gray-100 py-12 text-center">
+          <Sparkles size={28} className="mx-auto mb-3 text-green-500" />
+
+          <p className="text-sm font-medium text-gray-700">
+            No featured products available right now.
+          </p>
+
+          <p className="mt-1 text-xs text-gray-400">
+            Our managers will feature special products soon.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {products.map((product) => {
+            const discountPct = getDiscountPercentage(product);
+            const isAdded = addedProduct === product._id;
+            const isAdding = addingProduct === product._id;
+
+            return (
+              <div
+                key={product._id}
+                className="group relative flex min-w-0 flex-col justify-between rounded-2xl bg-white p-2.5 transition-shadow duration-200 hover:shadow-sm sm:p-3"
+              >
+                {/* Product Image */}
+                <Link
+                  href={`/shop/${product._id}`}
+                  className="relative block aspect-[4/3] w-full overflow-hidden rounded-xl bg-[#F7F9F6]"
+                >
+                  {/* Featured Tag */}
+                  <span className="absolute left-2.5 top-2.5 z-10 flex items-center gap-1 rounded-[6px] bg-[#00B207] px-2 py-1 text-[11px] font-semibold text-white shadow-sm">
+                    <Sparkles size={11} />
+                    Featured
+                  </span>
+
+                  {/* Sale Tag */}
+                  {hasDiscount(product) && (
+                    <span className="absolute right-2.5 top-2.5 z-10 rounded-[6px] bg-[#EA4B48] px-2 py-0.5 text-[11px] font-medium text-white shadow-xs">
+                      Sale {discountPct}%
+                    </span>
+                  )}
+
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={getProductImage(product)}
+                    alt={product.name}
+                    loading="lazy"
+                    className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                  />
+                </Link>
+
+                {/* Product Info & Cart Button */}
+                <div className="mt-2.5 flex items-end justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <Link
+                      href={`/shop/${product._id}`}
+                      className="block truncate text-[13px] font-normal text-[#4D4D4D] transition-colors group-hover:text-[#00B207]"
+                    >
+                      {product.name}
+                    </Link>
+
+                    <div className="mt-0.5 flex flex-wrap items-baseline gap-1.5">
+                      <span className="text-[15px] font-semibold text-[#1A1A1A]">
+                        {formatPrice(getProductPrice(product))}
+                      </span>
+
+                      {hasDiscount(product) && (
+                        <span className="text-[13px] text-[#999999] line-through">
+                          {formatPrice(product.price)}
                         </span>
                       )}
-
-                      <span className="inline-flex w-fit rounded-full bg-green-700 px-3 py-1 text-xs font-semibold text-white shadow-sm">
-                        -{product.discount}%
-                      </span>
-                    </div>
-
-                    <button
-                      type="button"
-                      aria-label={`Add ${product.name} to wishlist`}
-                      className="absolute right-4 top-4 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-slate-500 shadow-sm transition hover:bg-green-50 hover:text-green-700"
-                    >
-                      <Heart className="h-5 w-5" />
-                    </button>
-
-                    <button
-                      type="button"
-                      className="absolute inset-x-4 bottom-4 inline-flex translate-y-3 items-center justify-center gap-2 rounded-2xl bg-green-700 px-4 py-3 text-sm font-semibold text-white opacity-0 shadow-lg transition duration-300 group-hover:translate-y-0 group-hover:opacity-100"
-                    >
-                      <ShoppingCart className="h-4 w-4" />
-                      Add to Cart
-                    </button>
-                  </div>
-
-                  <div className="p-5">
-                    <div className="flex items-center justify-between gap-3">
-                      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-green-700">
-                        {product.category}
-                      </p>
-
-                      <div className="inline-flex items-center gap-1 text-sm text-slate-600">
-                        <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
-                        <span className="font-medium text-slate-800">
-                          {product.rating}
-                        </span>
-                        <span className="text-slate-400">
-                          ({product.reviews})
-                        </span>
-                      </div>
-                    </div>
-
-                    <h3 className="mt-3 text-2xl font-bold tracking-tight text-slate-900">
-                      {product.name}
-                    </h3>
-
-                    <p className="mt-2 text-sm leading-6 text-slate-500 sm:text-[15px]">
-                      {product.description}
-                    </p>
-
-                    <div className="mt-5 flex items-end justify-between gap-4">
-                      <div>
-                        <div className="flex items-end gap-2">
-                          <span className="text-3xl font-bold tracking-tight text-green-700">
-                            {formatPrice(product.price)}
-                          </span>
-                          <span className="pb-1 text-sm text-slate-400 line-through">
-                            {formatPrice(product.originalPrice)}
-                          </span>
-                        </div>
-
-                        <p className="mt-1 text-sm text-slate-500">
-                          Per {product.unit}
-                        </p>
-                      </div>
-
-                      <button
-                        type="button"
-                        aria-label={`Quick add ${product.name}`}
-                        className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-green-50 text-green-700 transition hover:bg-green-700 hover:text-white"
-                      >
-                        <ShoppingBasket className="h-5 w-5" />
-                      </button>
                     </div>
                   </div>
-                </article>
+
+                  {/* Add to Cart */}
+                  <button
+                    type="button"
+                    onClick={() => handleAddToCart(product._id)}
+                    disabled={isAdding || product.stock <= 0}
+                    aria-label={`Add ${product.name} to cart`}
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors ${
+                      isAdded
+                        ? "bg-[#00B207] text-white"
+                        : "bg-[#F2F2F2] text-[#1A1A1A] hover:bg-[#00B207] hover:text-white"
+                    } disabled:cursor-not-allowed disabled:opacity-50`}
+                  >
+                    {isAdding ? (
+                      <span className="text-xs">...</span>
+                    ) : isAdded ? (
+                      <Check size={16} />
+                    ) : (
+                      <ShoppingBag size={16} />
+                    )}
+                  </button>
+                </div>
               </div>
-            ))}
-          </div>
+            );
+          })}
         </div>
-
-        <div className="mt-8 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            {Array.from({ length: maxSlide + 1 }).map((_, index) => (
-              <button
-                key={index}
-                type="button"
-                aria-label={`Go to slide ${index + 1}`}
-                onClick={() => setCurrentSlide(index)}
-                className={`h-2.5 rounded-full transition-all duration-300 ${
-                  safeCurrentSlide === index
-                    ? "w-8 bg-green-700"
-                    : "w-2.5 bg-green-200 hover:bg-green-300"
-                }`}
-              />
-            ))}
-          </div>
-
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={handlePrevious}
-              aria-label="Previous products"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-green-200 bg-white text-green-700 transition hover:border-green-700 hover:bg-green-700 hover:text-white"
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </button>
-
-            <button
-              type="button"
-              onClick={handleNext}
-              aria-label="Next products"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-green-200 bg-white text-green-700 transition hover:border-green-700 hover:bg-green-700 hover:text-white"
-            >
-              <ArrowRight className="h-5 w-5" />
-            </button>
-          </div>
-        </div>
-      </div>
+      )}
     </section>
   );
-}
+};
+
+export default Featuredproducts;

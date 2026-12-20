@@ -68,6 +68,14 @@ export default function ShopPage() {
   const [page, setPage] = useState(1);
   const [showFilters, setShowFilters] = useState(false);
 
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("categoryId");
+    if (id) {
+      setCategoryId(id);
+      setPage(1);
+    }
+  }, []);
+
   const say = (text: string, ok = true) => setNotice({ text, ok });
 
   const fetchProducts = useCallback(async () => {

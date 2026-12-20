@@ -316,3 +316,211 @@ export async function clearCart(): Promise<ApiResponse<CartData>> {
     };
   }
 }
+
+// Special Offers Product
+export interface SpecialOfferProduct {
+  _id: string;
+  name: string;
+  description?: string;
+  imageUrl?: string;
+  image?: string;
+  price: number;
+  discountPrice: number;
+  discountPercentage: number;
+  categoryName?: string;
+  categoryId?: string;
+  stock: number;
+  status: string;
+}
+
+// Fetch Special Offers
+export async function fetchSpecialOffers(): Promise<
+  ApiResponse<{ products: SpecialOfferProduct[] }>
+> {
+  try {
+    const response = await fetch(
+      `${API_BASE_URL}/api/shop/special-offers`,
+      {
+        credentials: "include",
+        cache: "no-store",
+      },
+    );
+
+    return getResponse<{ products: SpecialOfferProduct[] }>(
+      response,
+      "Failed to fetch special offers",
+    );
+  } catch (error) {
+    return {
+      success: false,
+      message: "Network error while fetching special offers",
+      error: error instanceof Error ? error.message : "Unknown error",
+    };
+  }
+}
+
+// Popular Product
+export interface PopularProduct {
+  _id: string;
+  name: string;
+  description?: string;
+  imageUrl?: string;
+  image?: string;
+  images?: string[];
+  price: number;
+  discountPrice?: number;
+  categoryName?: string;
+  categoryId?: string;
+  stock: number;
+  unit: string;
+  status: string;
+  totalSold: number;
+}
+
+// Fetch Popular Products
+export async function fetchPopularProducts(): Promise<
+  ApiResponse<{
+    products: PopularProduct[];
+    totalProducts: number;
+  }>
+> {
+  try {
+    const response = await fetch(
+      `${API_BASE_URL}/api/shop/popular-products`,
+      {
+        credentials: "include",
+        cache: "no-store",
+      },
+    );
+
+    return getResponse<{
+      products: PopularProduct[];
+      totalProducts: number;
+    }>(response, "Failed to fetch popular products");
+  } catch (error) {
+    return {
+      success: false,
+      message: "Network error while fetching popular products",
+      error: error instanceof Error ? error.message : "Unknown error",
+    };
+  }
+}
+
+// Featured Product
+export interface FeaturedProduct {
+  _id: string;
+  name: string;
+  description?: string;
+  imageUrl?: string;
+  image?: string;
+  images?: string[];
+  price: number;
+  discountPrice?: number;
+  categoryName?: string;
+  categoryId?: string;
+  stock: number;
+  unit: string;
+  status: string;
+  isFeatured: boolean;
+}
+
+// Fetch Featured Products
+export async function fetchFeaturedProducts(): Promise<
+  ApiResponse<{
+    products: FeaturedProduct[];
+    totalProducts: number;
+  }>
+> {
+  try {
+    const response = await fetch(
+      `${API_BASE_URL}/api/shop/featured-products`,
+      {
+        credentials: "include",
+        cache: "no-store",
+      },
+    );
+
+    return getResponse<{
+      products: FeaturedProduct[];
+      totalProducts: number;
+    }>(response, "Failed to fetch featured products");
+  } catch (error) {
+    return {
+      success: false,
+      message: "Network error while fetching featured products",
+      error: error instanceof Error ? error.message : "Unknown error",
+    };
+  }
+}
+
+// Top Customer
+export interface TopCustomer {
+  _id: string;
+  name: string;
+  photoURL?: string;
+  totalProductsPurchased: number;
+}
+
+// Fetch Top 4 Customers
+export async function fetchTopCustomers(): Promise<
+  ApiResponse<{
+    customers: TopCustomer[];
+    totalCustomers: number;
+  }>
+> {
+  try {
+    const response = await fetch(
+      `${API_BASE_URL}/api/shop/top-customers`,
+      {
+        credentials: "include",
+        cache: "no-store",
+      },
+    );
+
+    return getResponse<{
+      customers: TopCustomer[];
+      totalCustomers: number;
+    }>(response, "Failed to fetch top customers");
+  } catch (error) {
+    return {
+      success: false,
+      message: "Network error while fetching top customers",
+      error: error instanceof Error ? error.message : "Unknown error",
+    };
+  }
+}
+
+// Homepage Customer Reviews
+export interface HomeReview {
+  _id: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+  customerName: string;
+  customerPhoto?: string;
+}
+
+// Fetch Latest Customer Reviews
+export async function fetchHomeReviews(): Promise<
+  ApiResponse<HomeReview[]>
+> {
+  try {
+    const response = await fetch(
+      `${API_BASE_URL}/api/reviews/home`,
+      {
+        cache: "no-store",
+      },
+    );
+
+    return getResponse<HomeReview[]>(
+      response,
+      "Failed to fetch customer reviews",
+    );
+  } catch (error) {
+    return {
+      success: false,
+      message: "Network error while fetching customer reviews",
+      error: error instanceof Error ? error.message : "Unknown error",
+    };
+  }
+}
