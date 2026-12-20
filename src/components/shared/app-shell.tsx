@@ -2,8 +2,10 @@
 
 import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
+
 import NavbarClient from "@/components/shared/navbar-client";
 import Footer from "@/components/shared/footer";
+import AIAssistant from "@/components/ai/ai-assistant";
 
 export default function AppShell({
   children,
@@ -20,8 +22,12 @@ export default function AppShell({
   return (
     <div className="flex min-h-screen flex-col">
       <NavbarClient />
+
       <main className="flex-1">{children}</main>
+
       {!isDashboard && <Footer />}
+
+      <AIAssistant />
     </div>
   );
 }
