@@ -109,20 +109,11 @@ export default function StoresPage() {
 
   return (
     <div className="space-y-7">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <div className="mb-2 flex items-center gap-2 text-sm text-gray-400"><span>Dashboard</span><span>/</span><span className="text-green-700">Stores</span></div>
-          <h1 className="text-2xl font-bold tracking-tight text-gray-900">Store Management</h1>
-          <p className="mt-1 text-sm text-gray-500">Review manager store applications and approve them.</p>
-        </div>
-        <button onClick={loadStores} className="flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-5 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50">
-          <RefreshCw size={16} className={loading ? "animate-spin" : ""} /> Refresh
-        </button>
-      </div>
+     
 
       {error && <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">{error}</div>}
 
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-4">
         {[
           { title: "Total Stores", value: counts.total, icon: Store, color: "bg-blue-50 text-blue-600" },
           { title: "Active Stores", value: counts.active, icon: CheckCircle2, color: "bg-green-50 text-green-600" },

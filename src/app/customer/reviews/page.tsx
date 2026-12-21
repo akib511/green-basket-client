@@ -364,13 +364,13 @@ export default function CustomerReviewsPage() {
   if (loading) {
     return (
       <div className="space-y-7 pb-10">
-        <div className="h-52 animate-pulse rounded-[28px] bg-gray-100" />
+        <div className="h-40 animate-pulse rounded-3xl bg-gray-100" />
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-3 gap-3 sm:gap-4">
           {[1, 2, 3].map((item) => (
             <div
               key={item}
-              className="h-32 animate-pulse rounded-2xl bg-gray-100"
+              className="h-24 animate-pulse rounded-xl bg-gray-100 sm:h-28"
             />
           ))}
         </div>
@@ -390,7 +390,7 @@ export default function CustomerReviewsPage() {
   }
 
   return (
-    <div className="space-y-7 pb-10">
+    <div className="space-y-6 pb-10">
       {/* Toast */}
       {toast && (
         <div
@@ -418,159 +418,121 @@ export default function CustomerReviewsPage() {
         </div>
       )}
 
-      {/* Premium Header */}
-      <section className="relative isolate overflow-hidden rounded-[28px] bg-gradient-to-br from-[#123B20] via-[#1B512B] to-[#28633A] px-6 py-8 text-white shadow-lg shadow-green-950/10 sm:px-9 sm:py-10">
-        <div className="pointer-events-none absolute -right-12 -top-20 h-64 w-64 rounded-full border-[35px] border-white/[0.05]" />
-        <div className="pointer-events-none absolute -bottom-28 right-36 h-64 w-64 rounded-full bg-green-300/[0.07] blur-3xl" />
+      {/* Compact Header Banner */}
+      <section className="relative isolate overflow-hidden rounded-2xl bg-gradient-to-br from-[#123B20] via-[#1B512B] to-[#28633A] px-5 py-5 text-white shadow-md sm:px-7 sm:py-6">
+        <div className="pointer-events-none absolute -right-10 -top-16 h-48 w-48 rounded-full border-[28px] border-white/[0.05]" />
+        <div className="pointer-events-none absolute -bottom-20 right-28 h-48 w-48 rounded-full bg-green-300/[0.07] blur-3xl" />
 
-        <div className="relative z-10 flex flex-col justify-between gap-7 lg:flex-row lg:items-center">
-          <div className="max-w-xl">
-            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-semibold text-green-50 backdrop-blur-sm">
-              <Sparkles size={14} />
+        <div className="relative z-10 flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+          <div className="min-w-0">
+            <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[10px] font-semibold text-green-50 backdrop-blur-sm">
+              <Sparkles size={12} />
               Your Voice Matters
             </div>
 
-            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-              Reviews & Ratings
+            <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
+              Reviews &amp; Ratings
             </h1>
 
-            <p className="mt-3 max-w-lg text-sm leading-7 text-green-100/85 sm:text-base">
+            <p className="mt-1 max-w-lg text-xs leading-5 text-green-100/85 sm:text-sm">
               Your experience helps our community make better choices.
-              Share your thoughts and let other shoppers know what you loved.
             </p>
-
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <button
-                onClick={() => {
-                  setActiveTab("write");
-                  resetForm();
-                }}
-                className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-green-900 shadow-md transition hover:-translate-y-0.5 hover:bg-green-50"
-              >
-                <MessageSquare size={17} />
-                Write a Review
-                <ArrowRight size={16} />
-              </button>
-
-              <button
-                onClick={() => setActiveTab("my-reviews")}
-                className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/20"
-              >
-                My Reviews
-                <ChevronRight size={16} />
-              </button>
-            </div>
           </div>
 
-          <div className="relative flex items-center gap-4 rounded-2xl border border-white/15 bg-white/[0.09] p-5 backdrop-blur-md lg:min-w-[230px] lg:flex-col lg:items-start">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-400/15 text-amber-300">
-              <Star size={25} className="fill-amber-300" />
-            </div>
-
-            <div>
-              <p className="text-sm text-green-100">Your Average Rating</p>
-
-              <div className="mt-1 flex items-end gap-2">
-                <span className="text-4xl font-bold">{averageRating}</span>
-                <span className="mb-1 text-sm text-green-100/70">/ 5.0</span>
-              </div>
-
-              <div className="mt-2">
-                {renderStars(Math.round(Number(averageRating)), false, undefined, 15)}
-              </div>
-            </div>
-          </div>
         </div>
 
-        <div className="relative z-10 mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-white/10 pt-5 text-xs font-medium text-green-100/80">
-          <span className="flex items-center gap-2">
-            <ShieldCheck size={15} />
+        {/* 3 feature pills inline */}
+        <div className="relative z-10 mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-white/10 pt-3 text-[10px] font-medium text-green-100/80 sm:gap-x-6 sm:text-xs">
+          <span className="flex items-center gap-1.5">
+            <ShieldCheck size={13} />
             Verified Purchases
           </span>
 
-          <span className="flex items-center gap-2">
-            <Leaf size={15} />
+          <span className="flex items-center gap-1.5">
+            <Leaf size={13} />
             Fresh Experiences
           </span>
 
-          <span className="flex items-center gap-2">
-            <MessageCircle size={15} />
+          <span className="flex items-center gap-1.5">
+            <MessageCircle size={13} />
             Community Feedback
           </span>
         </div>
       </section>
 
-      {/* Statistics */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="group rounded-2xl border border-gray-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
+      {/* Statistics: 3 in a row on all screens, compact */}
+      <section className="grid grid-cols-3 gap-2.5 sm:gap-4">
+        <div className="group rounded-xl border border-gray-100 bg-white p-3 shadow-sm transition hover:-translate-y-1 hover:shadow-md sm:rounded-2xl sm:p-5">
           <div className="flex items-center justify-between">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-green-50 text-green-700">
-              <MessageSquare size={21} />
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-green-50 text-green-700 sm:h-11 sm:w-11 sm:rounded-xl">
+              <MessageSquare className="h-4 w-4 sm:h-[21px] sm:w-[21px]" />
             </div>
 
-            <span className="rounded-full bg-green-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-green-700">
+            <span className="hidden rounded-full bg-green-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-green-700 sm:inline">
               Published
             </span>
           </div>
 
-          <p className="mt-4 text-sm font-medium text-gray-500">
+          <p className="mt-2.5 text-[11px] font-medium text-gray-500 sm:mt-4 sm:text-sm">
             Total Reviews
           </p>
 
-          <h2 className="mt-1 text-3xl font-bold tracking-tight text-gray-900">
+          <h2 className="mt-0.5 text-xl font-bold tracking-tight text-gray-900 sm:mt-1 sm:text-3xl">
             {reviews.length.toString().padStart(2, "0")}
           </h2>
 
-          <p className="mt-1 text-xs text-gray-400">
+          <p className="mt-0.5 hidden text-xs text-gray-400 sm:mt-1 sm:block">
             Reviews shared by you
           </p>
         </div>
 
-        <div className="group rounded-2xl border border-gray-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
+        <div className="group rounded-xl border border-gray-100 bg-white p-3 shadow-sm transition hover:-translate-y-1 hover:shadow-md sm:rounded-2xl sm:p-5">
           <div className="flex items-center justify-between">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-              <Star size={21} />
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600 sm:h-11 sm:w-11 sm:rounded-xl">
+              <Star className="h-4 w-4 sm:h-[21px] sm:w-[21px]" />
             </div>
 
-            <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-700">
+            <span className="hidden rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-700 sm:inline">
               Average
             </span>
           </div>
 
-          <p className="mt-4 text-sm font-medium text-gray-500">
+          <p className="mt-2.5 text-[11px] font-medium text-gray-500 sm:mt-4 sm:text-sm">
             Average Rating
           </p>
 
-          <h2 className="mt-1 text-3xl font-bold tracking-tight text-gray-900">
+          <h2 className="mt-0.5 text-xl font-bold tracking-tight text-gray-900 sm:mt-1 sm:text-3xl">
             {averageRating}
-            <span className="ml-1 text-sm font-medium text-gray-400">/ 5</span>
+            <span className="ml-0.5 text-[10px] font-medium text-gray-400 sm:ml-1 sm:text-sm">
+              / 5
+            </span>
           </h2>
 
-          <p className="mt-1 text-xs text-gray-400">
+          <p className="mt-0.5 hidden text-xs text-gray-400 sm:mt-1 sm:block">
             Based on your ratings
           </p>
         </div>
 
-        <div className="group rounded-2xl border border-gray-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
+        <div className="group rounded-xl border border-gray-100 bg-white p-3 shadow-sm transition hover:-translate-y-1 hover:shadow-md sm:rounded-2xl sm:p-5">
           <div className="flex items-center justify-between">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-              <ShoppingBag size={21} />
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600 sm:h-11 sm:w-11 sm:rounded-xl">
+              <ShoppingBag className="h-4 w-4 sm:h-[21px] sm:w-[21px]" />
             </div>
 
-            <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-blue-700">
+            <span className="hidden rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-blue-700 sm:inline">
               Delivered
             </span>
           </div>
 
-          <p className="mt-4 text-sm font-medium text-gray-500">
+          <p className="mt-2.5 text-[11px] font-medium text-gray-500 sm:mt-4 sm:text-sm">
             Awaiting Review
           </p>
 
-          <h2 className="mt-1 text-3xl font-bold tracking-tight text-gray-900">
+          <h2 className="mt-0.5 text-xl font-bold tracking-tight text-gray-900 sm:mt-1 sm:text-3xl">
             {pendingProducts.length.toString().padStart(2, "0")}
           </h2>
 
-          <p className="mt-1 text-xs text-gray-400">
+          <p className="mt-0.5 hidden text-xs text-gray-400 sm:mt-1 sm:block">
             Products ready for feedback
           </p>
         </div>

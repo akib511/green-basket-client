@@ -1,8 +1,8 @@
 "use client";
 
-import { ReactNode, useState } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   ShoppingCart,
@@ -23,6 +23,9 @@ import {
   LogOut,
   ShieldCheck,
 } from "lucide-react";
+import { authClient } from "@/lib/auth-client";
+import { getDashboardPathForRole, normalizeRole } from "@/lib/auth-utils";
+import DashboardUserActions from "@/components/shared/dashboard-user-actions";
 
 const menuGroups = [
   {
@@ -43,9 +46,9 @@ const menuGroups = [
     ],
   },
   {
-    title: "SUPPORT",
+    
     items: [
-      { name: "Help & Support", href: "/admin/dashboard/support", icon: Headphones },
+      
       { name: "Notifications", href: "/admin/dashboard/notifications", icon: Bell },
     ],
   },
@@ -57,12 +60,46 @@ export default function AdminDashboardLayout({
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const { data: session, isPending } = authClient.useSession();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const role = normalizeRole((session?.user as { role?: string } | undefined)?.role);
+  const user = session?.user as
+    | { name?: string | null; email?: string | null; image?: string | null; photoURL?: string | null }
+    | undefined;
+
+  useEffect(() => {
+    if (isPending) return;
+    if (!session?.user) {
+      router.replace("/login");
+      return;
+    }
+    if (role !== "admin") {
+      router.replace(getDashboardPathForRole(role));
+    }
+  }, [isPending, session, role, router]);
+
+  const pageTitle =
+    menuGroups.flatMap((group) => group.items).find((item) => item.href === pathname)?.name ||
+    "Admin Dashboard";
+
+  const handleLogout = async () => {
+    await authClient.signOut();
+    router.push("/login");
+    router.refresh();
+  };
+
+  if (isPending || !session?.user || role !== "admin") {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#F3F7F3]">
+        <div className="h-9 w-9 animate-spin rounded-full border-4 border-green-100 border-t-green-700" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#F3F7F3] lg:flex">
-
-      {/* Mobile Overlay */}
       {mobileOpen && (
         <button
           aria-label="Close sidebar"
@@ -71,37 +108,39 @@ export default function AdminDashboardLayout({
         />
       )}
 
-      {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-[255px] flex-col border-r border-gray-100 bg-white transition-transform duration-300 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-[210px] flex-col border-r border-gray-100 bg-white transition-transform duration-300 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        {/* Logo */}
         <div className="flex h-[76px] items-center justify-between border-b border-gray-100 px-6">
           <Link href="/admin/dashboard" className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#E8F6EC] text-[#269B61]">
-              <Leaf size={25} />
+              <Leaf size={24} />
             </div>
-
-            <span className="text-xl font-bold tracking-tight text-[#70C66A]">
-              GreenBasket
-            </span>
+            <div>
+              <span className="block text-xl font-bold tracking-tight text-[#1F8F57]">
+                GreenBasket
+              </span>
+              <span className="text-[10px] font-semibold uppercase tracking-[1.6px] text-gray-400">
+                Admin Panel
+              </span>
+            </div>
           </Link>
 
           <button
             onClick={() => setMobileOpen(false)}
             className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 lg:hidden"
+            aria-label="Close sidebar"
           >
             <X size={20} />
           </button>
         </div>
 
-        {/* Navigation */}
-        <nav className="flex-1 space-y-7 overflow-y-auto px-5 py-6">
+        <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-5">
           {menuGroups.map((group) => (
             <div key={group.title}>
-              <p className="mb-3 px-1 text-[11px] font-semibold text-gray-500">
+              <p className="mb-3 px-2 text-[11px] font-semibold tracking-[0.5px] text-gray-400">
                 {group.title}
               </p>
 
@@ -115,14 +154,14 @@ export default function AdminDashboardLayout({
                       key={item.name}
                       href={item.href}
                       onClick={() => setMobileOpen(false)}
-                      className={`flex items-center gap-3 rounded-xl px-3 py-3 text-[13px] font-medium transition-all ${
+                      className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-[13px] font-medium transition-all ${
                         active
                           ? "bg-gradient-to-r from-[#2AA88A] to-[#76D75F] text-white shadow-md shadow-green-100"
                           : "text-gray-600 hover:bg-[#F0F8F1] hover:text-[#23945C]"
                       }`}
                     >
                       <Icon size={18} />
-                      {item.name}
+                      <span className="truncate">{item.name}</span>
                     </Link>
                   );
                 })}
@@ -131,45 +170,62 @@ export default function AdminDashboardLayout({
           ))}
         </nav>
 
-        {/* Bottom Profile */}
-        <div className="border-t border-gray-100 p-5">
-          <div className="flex items-center gap-3">
+        <div className="border-t border-gray-100 p-4">
+          <div className="flex items-center gap-3 rounded-xl bg-[#F6FAF6] px-3 py-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#E7F4EA] text-[#29985D]">
-              <ShieldCheck size={21} />
+              <ShieldCheck size={20} />
             </div>
 
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-gray-800">
                 Administrator
               </p>
-              <p className="text-[11px] text-gray-400">
-                Super Admin
-              </p>
+              <p className="text-[11px] text-gray-400">Super Admin</p>
             </div>
 
-            <Link href="/" aria-label="Back to website">
-              <LogOut size={17} className="text-gray-400 hover:text-red-500" />
+            <Link
+              href="/"
+              aria-label="Back to website"
+              className="rounded-lg p-2 text-gray-400 transition hover:bg-white hover:text-red-500"
+              title="Back to website"
+            >
+              <LogOut size={17} />
             </Link>
           </div>
         </div>
       </aside>
 
-      {/* Main Area */}
       <div className="min-w-0 flex-1">
+        <header className="sticky top-0 z-30 border-b border-gray-100 bg-white/90 backdrop-blur-md">
+          <div className="flex h-[64px] items-center justify-between gap-3 px-4 sm:px-5 lg:px-6">
+            <div className="flex min-w-0 items-center gap-3">
+              <button
+                aria-label="Open sidebar"
+                onClick={() => setMobileOpen(true)}
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 shadow-sm hover:bg-gray-50 lg:hidden"
+              >
+                <Menu size={20} />
+              </button>
 
-        {/* Mobile sidebar trigger (the global navbar stays on all pages) */}
-        {!mobileOpen && (
-          <button
-            aria-label="Open sidebar"
-            onClick={() => setMobileOpen(true)}
-            className="fixed left-4 top-20 z-30 rounded-lg border border-gray-200 bg-white p-2 text-gray-600 shadow-sm lg:hidden"
-          >
-            <Menu size={20} />
-          </button>
-        )}
+              <div className="min-w-0">
+                <p className="text-[11px] font-medium text-gray-400">GreenBasket / Admin</p>
+                <h1 className="truncate text-base font-bold text-gray-900 sm:text-lg">{pageTitle}</h1>
+              </div>
+            </div>
 
-        {/* Dashboard Content */}
-        <main className="mx-auto w-full max-w-[1700px] p-4 sm:p-7 lg:p-9">
+            <DashboardUserActions
+              user={{
+                name: user?.name?.trim() || "Administrator",
+                email: user?.email || "",
+                role: "admin",
+                photoURL: user?.image || user?.photoURL || "",
+              }}
+              onLogout={handleLogout}
+            />
+          </div>
+        </header>
+
+        <main className="min-h-[calc(100vh-64px)] w-full px-3 py-4 sm:px-4 sm:py-5 lg:px-5 lg:py-6">
           {children}
         </main>
       </div>

@@ -150,7 +150,8 @@ export default function AIAssistant() {
       );
 
       if (mode === "shopping" && "products" in result.data) {
-        setProducts(result.data.products || []);
+        const shoppingData = result.data as { products?: AIProduct[] };
+        setProducts(shoppingData.products || []);
       }
     } catch (requestError) {
       setMessages((current) =>

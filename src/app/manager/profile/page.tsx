@@ -214,32 +214,9 @@ export default function ManagerProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F4F7F1] px-4 py-6 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-5xl">
-        {/* Header */}
-        <div className="mb-7">
-          <button
-            onClick={() => router.push("/manager/dashboard")}
-            className="mb-5 inline-flex items-center gap-2 text-sm font-medium text-gray-500 transition hover:text-green-700"
-          >
-            <ArrowLeft size={17} />
-            Back to Dashboard
-          </button>
-
-          <div>
-            <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-green-700">
-              Account Settings
-            </p>
-
-            <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">
-              My Profile
-            </h1>
-
-            <p className="mt-2 text-sm text-gray-500">
-              Manage your personal information and account details.
-            </p>
-          </div>
-        </div>
+  <div className="min-h-screen w-full bg-[#F4F7F1] px-1 py-4 sm:px-2 lg:px-2">
+  <div className="w-full">
+    
 
         {/* Profile Card */}
         <div className="overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-sm">

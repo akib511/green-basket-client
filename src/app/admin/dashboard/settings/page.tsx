@@ -692,7 +692,7 @@ export default function AdminSettingsPage() {
   // ============================================
 
   return (
-    <div className="min-h-screen bg-[#F5F8F5] p-4 sm:p-6 lg:p-8">
+    <div className="min-h-screen w-full bg-[#F4F7F1] px-1 py-4 sm:px-2 lg:px-2">
       <div className="mx-auto max-w-7xl">
 
         {/* Header */}

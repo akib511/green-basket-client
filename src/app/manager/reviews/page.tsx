@@ -108,8 +108,8 @@ export default function ManagerReviewsPage() {
   }, [reviews, search]);
 
   return (
-    <main className="min-h-screen bg-[#F7F9F8] px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-5xl space-y-6">
+    <main className="min-h-screen w-full bg-[#F7F9F8] px-1 py-4 sm:px-2 lg:px-2">
+  <div className="w-full space-y-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <h1 className="text-2xl font-bold text-[#19372B]">Product Reviews</h1>

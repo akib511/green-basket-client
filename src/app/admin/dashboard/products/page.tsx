@@ -634,50 +634,10 @@ export default function ProductsPage() {
 
   return (
     <div className="space-y-7 pb-8">
-      {/* Header */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <div className="mb-2 flex items-center gap-2 text-sm text-gray-400">
-            <span>Dashboard</span>
-            <span>/</span>
-            <span className="text-green-700">Products</span>
-          </div>
-
-          <h1 className="text-2xl font-bold tracking-tight text-gray-900">
-            Product Management
-          </h1>
-
-          <p className="mt-1 text-sm text-gray-500">
-            Manage grocery products, monitor inventory and control product
-            availability.
-          </p>
-        </div>
-
-        <div className="flex gap-2">
-          <button
-            onClick={fetchProducts}
-            disabled={loading}
-            className="flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-50 disabled:opacity-50"
-          >
-            <RefreshCw
-              size={16}
-              className={loading ? "animate-spin" : ""}
-            />
-            Refresh
-          </button>
-
-          <button
-            onClick={openAddModal}
-            className="flex items-center justify-center gap-2 rounded-xl bg-green-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-green-800"
-          >
-            <Plus size={18} />
-            Add New Product
-          </button>
-        </div>
-      </div>
+  
 
       {/* Summary Cards */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-4">
         {summaryCards.map((card) => {
           const Icon = card.icon;
 

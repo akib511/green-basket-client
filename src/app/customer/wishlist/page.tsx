@@ -186,15 +186,15 @@ export default function CustomerWishlistPage() {
 
       {/* Loading */}
       {loading && (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, i) => (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
+          {Array.from({ length: 8 }).map((_, i) => (
             <div key={i} className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
-              <div className="h-48 animate-pulse bg-gray-100" />
-              <div className="space-y-3 p-5">
-                <div className="h-3 w-1/3 animate-pulse rounded bg-gray-100" />
-                <div className="h-5 w-3/4 animate-pulse rounded bg-gray-100" />
-                <div className="h-4 w-1/2 animate-pulse rounded bg-gray-100" />
-                <div className="h-10 animate-pulse rounded-xl bg-gray-100" />
+              <div className="h-32 animate-pulse bg-gray-100 sm:h-36" />
+              <div className="space-y-2 p-3 sm:p-4">
+                <div className="h-2.5 w-1/3 animate-pulse rounded bg-gray-100" />
+                <div className="h-4 w-3/4 animate-pulse rounded bg-gray-100" />
+                <div className="h-3 w-1/2 animate-pulse rounded bg-gray-100" />
+                <div className="h-9 animate-pulse rounded-lg bg-gray-100" />
               </div>
             </div>
           ))}
@@ -221,7 +221,7 @@ export default function CustomerWishlistPage() {
         </div>
       )}
 
-      {/* Wishlist Grid */}
+      {/* Wishlist Grid: 2 mobile, 3 tablet, 4 laptop */}
       {!loading && !error && items.length > 0 && (
         <section>
           <div className="mb-4 flex items-center justify-between">
@@ -239,7 +239,7 @@ export default function CustomerWishlistPage() {
             </button>
           </div>
 
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
             {items.map((product) => {
               const imageUrl = product.image || product.images?.[0] || "";
               const hasDiscount =
@@ -255,9 +255,9 @@ export default function CustomerWishlistPage() {
               return (
                 <article
                   key={product._id}
-                  className="group flex flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                  className="group flex flex-col overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:rounded-2xl"
                 >
-                  <div className="relative h-52 overflow-hidden bg-[#F3F7F1]">
+                  <div className="relative h-28 overflow-hidden bg-[#F3F7F1] sm:h-36 xl:h-40">
                     {imageUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
@@ -271,16 +271,20 @@ export default function CustomerWishlistPage() {
                       </div>
                     )}
 
-                    <div className="absolute left-3 top-3 flex flex-wrap gap-2">
+                    <div className="absolute left-2 top-2 flex flex-wrap gap-1">
                       {hasDiscount && (
-                        <span className="rounded-full bg-[#E85D3F] px-2.5 py-1 text-[10px] font-bold text-white shadow-sm">
+                        <span className="rounded-full bg-[#E85D3F] px-1.5 py-0.5 text-[9px] font-bold text-white shadow-sm sm:px-2 sm:py-1 sm:text-[10px]">
                           Save ৳{(product.price - (product.discountPrice as number)).toLocaleString("en-BD")}
                         </span>
                       )}
                       {outOfStock ? (
-                        <span className="rounded-full bg-gray-800/85 px-2.5 py-1 text-[10px] font-semibold text-white">Out of stock</span>
+                        <span className="rounded-full bg-gray-800/85 px-1.5 py-0.5 text-[9px] font-semibold text-white sm:px-2 sm:py-1 sm:text-[10px]">
+                          Out of stock
+                        </span>
                       ) : lowStock ? (
-                        <span className="rounded-full bg-amber-500 px-2.5 py-1 text-[10px] font-semibold text-white">Only {product.stock} left</span>
+                        <span className="rounded-full bg-amber-500 px-1.5 py-0.5 text-[9px] font-semibold text-white sm:px-2 sm:py-1 sm:text-[10px]">
+                          Only {product.stock} left
+                        </span>
                       ) : null}
                     </div>
 
@@ -290,63 +294,80 @@ export default function CustomerWishlistPage() {
                       disabled={isRemoving}
                       aria-label="Remove from wishlist"
                       title="Remove from wishlist"
-                      className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-red-500 shadow-md transition hover:scale-105 hover:bg-red-50 disabled:opacity-60"
+                      className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-white/95 text-red-500 shadow-md transition hover:scale-105 hover:bg-red-50 disabled:opacity-60 sm:h-8 sm:w-8"
                     >
-                      {isRemoving ? <Loader2 size={17} className="animate-spin" /> : <Trash2 size={17} />}
+                      {isRemoving ? (
+                        <Loader2 size={14} className="animate-spin" />
+                      ) : (
+                        <Trash2 size={14} />
+                      )}
                     </button>
                   </div>
 
-                  <div className="flex flex-1 flex-col p-5">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="text-[11px] font-semibold uppercase tracking-wide text-[#5A8C63]">
-                          {product.categoryName || "Grocery"}
-                        </p>
-                        <h3 className="mt-1 truncate text-lg font-bold text-[#173B20]" title={product.name}>
-                          {product.name}
-                        </h3>
-                      </div>
-                    </div>
+                  <div className="flex flex-1 flex-col p-2.5 sm:p-3.5">
+                    <p className="truncate text-[9px] font-semibold uppercase tracking-wide text-[#5A8C63] sm:text-[10px]">
+                      {product.categoryName || "Grocery"}
+                    </p>
+                    <h3
+                      className="mt-0.5 truncate text-xs font-bold text-[#173B20] sm:mt-1 sm:text-sm"
+                      title={product.name}
+                    >
+                      {product.name}
+                    </h3>
 
-                    <p className="mt-2 flex items-center gap-1.5 text-xs text-gray-500">
-                      <Store size={14} className="shrink-0 text-[#39834A]" />
+                    <p className="mt-1 flex items-center gap-1 text-[10px] text-gray-500 sm:mt-1.5 sm:text-[11px]">
+                      <Store size={12} className="shrink-0 text-[#39834A]" />
                       <span className="truncate">{product.storeName || "GreenBasket Store"}</span>
                     </p>
 
-                    <div className="mt-4 flex items-end justify-between gap-3">
-                      <div>
-                        <div className="flex items-baseline gap-2">
-                          <span className="text-2xl font-extrabold text-[#1F6E37]">{formatPrice(displayPrice)}</span>
+                    <div className="mt-2 flex items-end justify-between gap-2 sm:mt-3">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-baseline gap-1.5">
+                          <span className="text-base font-extrabold text-[#1F6E37] sm:text-lg">
+                            {formatPrice(displayPrice)}
+                          </span>
                           {hasDiscount && (
-                            <span className="text-sm text-gray-400 line-through">{formatPrice(product.price)}</span>
+                            <span className="text-[10px] text-gray-400 line-through sm:text-xs">
+                              {formatPrice(product.price)}
+                            </span>
                           )}
                         </div>
-                        <p className="mt-0.5 text-xs text-gray-400">per {product.unit || "item"}</p>
+                        <p className="text-[10px] text-gray-400">per {product.unit || "item"}</p>
                       </div>
 
-                      <span className={`rounded-full px-3 py-1 text-[10px] font-bold ${outOfStock ? "bg-gray-100 text-gray-500" : "bg-[#ECF6EE] text-[#247A35]"}`}>
+                      <span
+                        className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-bold sm:px-2 sm:py-1 sm:text-[10px] ${
+                          outOfStock
+                            ? "bg-gray-100 text-gray-500"
+                            : "bg-[#ECF6EE] text-[#247A35]"
+                        }`}
+                      >
                         {outOfStock ? "Unavailable" : "In stock"}
                       </span>
                     </div>
 
-                    <div className="mt-5 flex items-center gap-3">
+                    <div className="mt-2.5 flex items-center gap-1.5 sm:mt-4 sm:gap-2">
                       <button
                         type="button"
                         onClick={() => handleAddToCart(product)}
                         disabled={isAddingCart || outOfStock}
-                        className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#247A35] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#195D29] disabled:cursor-not-allowed disabled:opacity-50"
+                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#247A35] px-2.5 py-2 text-[11px] font-semibold text-white transition hover:bg-[#195D29] disabled:cursor-not-allowed disabled:opacity-50 sm:gap-2 sm:rounded-xl sm:px-3 sm:py-2.5 sm:text-xs"
                       >
-                        {isAddingCart ? <Loader2 size={17} className="animate-spin" /> : <ShoppingCart size={17} />}
+                        {isAddingCart ? (
+                          <Loader2 size={13} className="animate-spin" />
+                        ) : (
+                          <ShoppingCart size={13} />
+                        )}
                         {isAddingCart ? "Adding..." : "Add to Cart"}
                       </button>
                       <button
                         type="button"
                         onClick={() => handleRemove(product._id)}
                         disabled={isRemoving}
-                        className="inline-flex items-center justify-center rounded-xl border border-red-200 bg-white px-4 py-3 text-sm font-semibold text-red-500 transition hover:bg-red-50 disabled:opacity-50"
+                        className="inline-flex shrink-0 items-center justify-center rounded-lg border border-red-200 bg-white px-2.5 py-2 text-red-500 transition hover:bg-red-50 disabled:opacity-50 sm:rounded-xl sm:px-3 sm:py-2.5"
                         title="Remove"
                       >
-                        <Heart size={17} className="fill-red-500 text-red-500" />
+                        <Heart size={13} className="fill-red-500 text-red-500" />
                       </button>
                     </div>
                   </div>
@@ -362,7 +383,7 @@ export default function CustomerWishlistPage() {
 
 function ShoppingBasketIcon() {
   return (
-    <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
       <path d="m15 11-1 9" />
       <path d="m19 11-4-7" />
       <path d="M2 11h20" />

@@ -682,44 +682,35 @@ export default function CustomerOrdersPage() {
         </div>
       </section>
 
-      {/* Statistics */}
-      <section className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        {stats.map((stat) => {
-          const Icon = stat.icon;
+      {/* Statistics: 2 on mobile, 4 in one line on tablet/laptop */}
+{/* Statistics: compact rectangular cards with slightly taller height */}
+<section className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+  {stats.map((stat) => {
+    const Icon = stat.icon;
 
-          return (
-            <div
-              key={stat.title}
-              className="group rounded-2xl border border-gray-100 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg sm:p-6"
-            >
-              <div className="flex items-center justify-between">
-                <div
-                  className={`flex h-12 w-12 items-center justify-center rounded-2xl ${stat.color}`}
-                >
-                  <Icon size={22} />
-                </div>
+    return (
+      <div
+        key={stat.title}
+        className="group flex items-center gap-3 rounded-md border border-gray-200 bg-white px-3 py-4 shadow-sm transition duration-200 hover:border-[#247A35]/30 hover:shadow-md sm:px-4 sm:py-5"
+      >
+        <div
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-md ${stat.color} sm:h-11 sm:w-11`}
+        >
+          <Icon className="h-5 w-5 sm:h-[22px] sm:w-[22px]" />
+        </div>
 
-                <ArrowRight
-                  size={17}
-                  className="text-gray-300 transition group-hover:translate-x-1 group-hover:text-[#247A35]"
-                />
-              </div>
-
-              <h2 className="mt-5 text-3xl font-extrabold text-gray-900">
-                {stat.value}
-              </h2>
-
-              <p className="mt-1 text-sm font-bold text-gray-700">
-                {stat.title}
-              </p>
-
-              <p className="mt-1 text-xs text-gray-400">
-                {stat.description}
-              </p>
-            </div>
-          );
-        })}
-      </section>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[11px] font-semibold text-gray-500 sm:text-xs">
+            {stat.title}
+          </p>
+          <h2 className="mt-0.5 text-xl font-extrabold leading-tight text-gray-900 sm:text-2xl">
+            {stat.value}
+          </h2>
+        </div>
+      </div>
+    );
+  })}
+</section>
 
       {/* Notice */}
       {notice.message && (
@@ -893,52 +884,54 @@ export default function CustomerOrdersPage() {
                   ref={(el) => {
                     orderRefs.current[order._id] = el;
                   }}
-                  className={`p-5 transition hover:bg-[#FAFCFA] sm:p-7 ${
+                  className={`p-4 transition hover:bg-[#FAFCFA] sm:p-6 ${
                     activeHighlightId === order._id
                       ? "bg-orange-50 ring-2 ring-orange-300 ring-inset"
                       : ""
                   }`}
                 >
                   {/* Order Header */}
-                  <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-3">
-                        <h3 className="text-base font-extrabold text-gray-900">
+                  <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-sm font-extrabold text-gray-900 sm:text-base">
                           Order #{order.orderNumber}
                         </h3>
 
                         <span
-                          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold capitalize ${getStatusStyle(order.orderStatus)}`}
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold capitalize sm:px-3 sm:py-1.5 sm:text-[11px] ${getStatusStyle(order.orderStatus)}`}
                         >
                           <span className="h-1.5 w-1.5 rounded-full bg-current" />
                           {order.orderStatus}
                         </span>
                       </div>
 
-                      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-gray-400">
+                      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-400 sm:mt-3 sm:gap-x-4 sm:text-xs">
                         <span className="flex items-center gap-1.5">
-                          <CalendarDays size={14} />
+                          <CalendarDays size={13} />
                           {formatDate(order.createdAt)}
                         </span>
 
                         <span className="flex items-center gap-1.5">
-                          <Store size={14} />
+                          <Store size={13} />
                           {order.storeName || "GreenBasket Store"}
                         </span>
                       </div>
                     </div>
 
-                    <div className="sm:text-right">
-                      <p className="text-xs font-medium text-gray-400">
-                        Total Amount
-                      </p>
+                    <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end sm:gap-0 sm:text-right">
+                      <div>
+                        <p className="text-[10px] font-medium text-gray-400 sm:text-xs">
+                          Total Amount
+                        </p>
 
-                      <p className="mt-1 text-2xl font-extrabold tracking-tight text-[#174D27]">
-                        {formatPrice(order.totalAmount)}
-                      </p>
+                        <p className="text-lg font-extrabold tracking-tight text-[#174D27] sm:mt-1 sm:text-2xl">
+                          {formatPrice(order.totalAmount)}
+                        </p>
+                      </div>
 
                       <span
-                        className={`mt-2 inline-flex rounded-lg px-2.5 py-1 text-[10px] font-bold capitalize ${
+                        className={`inline-flex rounded-lg px-2.5 py-1 text-[10px] font-bold capitalize sm:mt-2 ${
                           order.paymentStatus === "paid"
                             ? "bg-green-50 text-green-700"
                             : "bg-amber-50 text-amber-700"
@@ -950,30 +943,30 @@ export default function CustomerOrdersPage() {
                   </div>
 
                   {/* Products */}
-                  <div className="mt-6 rounded-2xl border border-gray-100 bg-white p-4 sm:p-5">
-                    <div className="mb-4 flex items-center justify-between">
-                      <div className="flex items-center gap-2">
+                  <div className="mt-4 rounded-xl border border-gray-100 bg-white p-3 sm:mt-5 sm:rounded-2xl sm:p-4">
+                    <div className="mb-3 flex items-center justify-between">
+                      <div className="flex items-center gap-1.5">
                         <ShoppingBag
-                          size={17}
+                          size={15}
                           className="text-[#247A35]"
                         />
-                        <h4 className="text-sm font-extrabold text-gray-800">
+                        <h4 className="text-xs font-extrabold text-gray-800 sm:text-sm">
                           Order Items
                         </h4>
                       </div>
 
-                      <span className="text-xs font-semibold text-gray-400">
+                      <span className="text-[10px] font-semibold text-gray-400 sm:text-xs">
                         {totalItems(order)} Items
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3">
                       {items.slice(0, 4).map((item, index) => (
                         <div
                           key={`${item.productId}-${index}`}
-                          className="flex min-w-0 items-center gap-3"
+                          className="flex min-w-0 items-center gap-2.5 rounded-lg border border-gray-50 bg-gray-50/50 p-2 sm:gap-3 sm:rounded-xl sm:p-2.5"
                         >
-                          <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-gray-50">
+                          <div className="h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-white sm:h-14 sm:w-14 sm:rounded-xl">
                             {item.imageUrl ? (
                               // eslint-disable-next-line @next/next/no-img-element
                               <img
@@ -983,23 +976,23 @@ export default function CustomerOrdersPage() {
                               />
                             ) : (
                               <div className="flex h-full items-center justify-center text-[#247A35]">
-                                <Package size={22} />
+                                <Package size={18} />
                               </div>
                             )}
                           </div>
 
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-bold text-gray-800">
+                            <p className="truncate text-xs font-bold text-gray-800 sm:text-sm">
                               {item.productName || "Grocery Product"}
                             </p>
 
-                            <p className="mt-1 text-xs text-gray-400">
+                            <p className="mt-0.5 text-[10px] text-gray-400 sm:mt-1 sm:text-xs">
                               {formatPrice(item.price)} × {item.quantity}
                               {item.unit ? ` ${item.unit}` : ""}
                             </p>
                           </div>
 
-                          <p className="shrink-0 text-xs font-extrabold text-[#174D27]">
+                          <p className="shrink-0 text-[11px] font-extrabold text-[#174D27] sm:text-xs">
                             {formatPrice(item.price * item.quantity)}
                           </p>
                         </div>
@@ -1007,8 +1000,8 @@ export default function CustomerOrdersPage() {
                     </div>
 
                     {items.length > 4 && (
-                      <div className="mt-4 border-t border-dashed border-gray-100 pt-3">
-                        <p className="text-xs font-bold text-[#247A35]">
+                      <div className="mt-3 border-t border-dashed border-gray-100 pt-2.5">
+                        <p className="text-[10px] font-bold text-[#247A35] sm:text-xs">
                           +{items.length - 4} more products in this order
                         </p>
                       </div>
@@ -1016,9 +1009,9 @@ export default function CustomerOrdersPage() {
                   </div>
 
                   {/* Footer Actions */}
-                  <div className="mt-5 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                    <div className="flex items-center gap-2 text-xs text-gray-400">
-                      <Package size={15} />
+                  <div className="mt-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                    <div className="flex items-center gap-1.5 text-[10px] text-gray-400 sm:text-xs">
+                      <Package size={13} />
                       {items.length} Different Products
                     </div>
 
@@ -1031,15 +1024,15 @@ export default function CustomerOrdersPage() {
                               handleCancelOrder(order._id)
                             }
                             disabled={cancellingId === order._id}
-                            className="flex items-center justify-center gap-2 rounded-xl border border-red-100 px-4 py-3 text-xs font-bold text-red-500 transition hover:bg-red-50 disabled:opacity-50"
+                            className="flex items-center justify-center gap-1.5 rounded-lg border border-red-100 px-3 py-2 text-[11px] font-bold text-red-500 transition hover:bg-red-50 disabled:opacity-50 sm:gap-2 sm:rounded-xl sm:px-4 sm:py-3 sm:text-xs"
                           >
                             {cancellingId === order._id ? (
                               <Loader2
-                                size={15}
+                                size={13}
                                 className="animate-spin"
                               />
                             ) : (
-                              <XCircle size={15} />
+                              <XCircle size={13} />
                             )}
 
                             {cancellingId === order._id
@@ -1051,10 +1044,10 @@ export default function CustomerOrdersPage() {
                       <button
                         type="button"
                         onClick={() => setSelectedOrder(order)}
-                        className="flex items-center justify-center gap-2 rounded-xl bg-[#247A35] px-5 py-3 text-xs font-bold text-white shadow-md shadow-green-900/10 transition hover:bg-[#195D29]"
+                        className="flex items-center justify-center gap-1.5 rounded-lg bg-[#247A35] px-3.5 py-2 text-[11px] font-bold text-white shadow-md shadow-green-900/10 transition hover:bg-[#195D29] sm:gap-2 sm:rounded-xl sm:px-5 sm:py-3 sm:text-xs"
                       >
                         View Details
-                        <ChevronRight size={16} />
+                        <ChevronRight size={14} />
                       </button>
                     </div>
                   </div>

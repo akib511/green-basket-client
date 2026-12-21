@@ -333,43 +333,10 @@ export default function CustomersPage() {
   return (
     <div className="space-y-7">
       {/* Heading */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[#19372B]">
-            Customer Management
-          </h1>
-
-          <p className="mt-1 text-sm text-gray-400">
-            Manage customers, monitor activity and review purchase history.
-          </p>
-        </div>
-
-        <div className="flex gap-2">
-          <button
-            onClick={() => fetchCustomers()}
-            disabled={loading}
-            className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3 text-xs font-semibold text-gray-600 transition hover:bg-gray-50 disabled:opacity-50"
-          >
-            <RefreshCw
-              size={16}
-              className={loading ? "animate-spin" : ""}
-            />
-            Refresh
-          </button>
-
-          <button
-            onClick={handleExport}
-            disabled={customers.length === 0}
-            className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#2AA88A] to-[#70D65F] px-5 py-3 text-xs font-semibold text-white shadow-sm transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Download size={16} />
-            Export Customers
-          </button>
-        </div>
-      </div>
+     
 
       {/* Summary Cards */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid grid-cols-2 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {summaryCards.map((item) => {
           const Icon = item.icon;
 

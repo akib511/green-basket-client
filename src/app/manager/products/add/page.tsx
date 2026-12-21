@@ -290,33 +290,12 @@ export default function AddProductPage() {
   }
 
   return (
-    <div className="min-h-[calc(100vh-76px)] bg-[#F4F7F1] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-      <div className="mx-auto max-w-[1200px]">
+<div className="min-h-[calc(100vh-76px)] w-full bg-[#F4F7F1] px-1 py-2 sm:px-2 lg:px-2">        <div className="w-full">
 
         {/* Page Heading */}
         <div className="mb-5 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-          <div>
-            <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[2px] text-[#43804D]">
-              <Package size={13} />
-              Inventory / Products
-            </div>
 
-            <h2 className="text-xl font-black tracking-tight text-[#183B27] sm:text-2xl">
-              Create a product
-            </h2>
-
-            <p className="mt-1 text-[13px] text-[#819083]">
-              Fill in the details below to publish your product.
-            </p>
-          </div>
-
-          <Link
-            href="/manager/dashboard"
-            className="inline-flex items-center gap-2 self-start rounded-lg border border-[#E7ECE5] bg-white px-3.5 py-2 text-[13px] font-semibold text-[#526354] transition hover:border-[#2C7540] hover:text-[#23713A]"
-          >
-            <ArrowLeft size={15} />
-            Back to Dashboard
-          </Link>
+       
         </div>
 
         <form onSubmit={handleSubmit}>

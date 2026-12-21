@@ -21,7 +21,7 @@ export default function AppShell({
 
   return (
     <div className="flex min-h-screen flex-col">
-      <NavbarClient />
+      {!isDashboard && <NavbarClient />}
 
       <main className="flex-1">{children}</main>
 

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -309,37 +309,14 @@ export default function ManagerProductsPage() {
   }
 
   return (
-    <div className="space-y-7 p-4 sm:p-6 lg:p-8">
-      <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
-        <div>
-          <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-green-700">
-            <span className="h-2 w-2 rounded-full bg-green-600" />
-            Store Inventory
-          </div>
+    <div className="w-full space-y-5">
 
-          <h1 className="text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">
-            My Products
-          </h1>
-
-          <p className="mt-2 text-sm text-gray-500">
-            Manage your grocery products and monitor your inventory.
-          </p>
-        </div>
-
-        <Link
-          href="/manager/products/add"
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-green-700 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-green-700/15 transition hover:-translate-y-0.5 hover:bg-green-800"
-        >
-          <Plus className="h-4 w-4" />
-          Add New Product
-        </Link>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {/* 2 on mobile, 4 in one line on tablet/laptop — compact, no wasted space */}
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
         <StatCard
           title="Total Products"
           value={products.length}
-          icon={<Package className="h-5 w-5" />}
+          icon={<Package className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />}
           iconBg="bg-green-50"
           iconColor="text-green-700"
         />
@@ -347,7 +324,7 @@ export default function ManagerProductsPage() {
         <StatCard
           title="Available Products"
           value={availableProducts}
-          icon={<CheckCircle2 className="h-5 w-5" />}
+          icon={<CheckCircle2 className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />}
           iconBg="bg-emerald-50"
           iconColor="text-emerald-600"
         />
@@ -355,7 +332,7 @@ export default function ManagerProductsPage() {
         <StatCard
           title="Out of Stock"
           value={outOfStockProducts}
-          icon={<CircleAlert className="h-5 w-5" />}
+          icon={<CircleAlert className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />}
           iconBg="bg-red-50"
           iconColor="text-red-500"
         />
@@ -363,7 +340,7 @@ export default function ManagerProductsPage() {
         <StatCard
           title="Total Stock Units"
           value={totalStock.toLocaleString("en-BD")}
-          icon={<ShoppingBasket className="h-5 w-5" />}
+          icon={<ShoppingBasket className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />}
           iconBg="bg-orange-50"
           iconColor="text-orange-600"
         />
@@ -405,7 +382,7 @@ export default function ManagerProductsPage() {
             </div>
           </div>
 
-          <div className="mt-6 grid grid-cols-1 gap-3 md:grid-cols-3">
+          <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-3">
             <div className="relative">
               <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
 
@@ -836,18 +813,20 @@ function StatCard({
   iconColor: string;
 }) {
   return (
-    <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
+    <div className="rounded-xl border border-gray-100 bg-white p-3 shadow-sm transition hover:-translate-y-0.5 hover:border-green-200 hover:shadow-md sm:p-4">
       <div className="flex items-center justify-between">
-        <p className="text-sm font-medium text-gray-500">{title}</p>
+        <p className="truncate text-[11px] font-medium text-gray-500 sm:text-xs">
+          {title}
+        </p>
 
         <div
-          className={`flex h-11 w-11 items-center justify-center rounded-xl ${iconBg} ${iconColor}`}
+          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg sm:h-9 sm:w-9 ${iconBg} ${iconColor}`}
         >
           {icon}
         </div>
       </div>
 
-      <p className="mt-4 text-3xl font-bold tracking-tight text-gray-900">
+      <p className="mt-2 text-xl font-bold leading-none tracking-tight text-gray-900 sm:mt-3 sm:text-2xl">
         {value}
       </p>
     </div>

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -108,13 +107,13 @@ export default function AdminProfilePage() {
       setMessage("Your profile has been updated successfully!");
 
       window.dispatchEvent(
-  new CustomEvent("profile-updated", {
-    detail: {
-      name: name.trim(),
-      photoURL: image,
-    },
-  })
-);
+        new CustomEvent("profile-updated", {
+          detail: {
+            name: name.trim(),
+            photoURL: image,
+          },
+        })
+      );
     } catch {
       setError("Something went wrong. Please try again.");
     } finally {
@@ -132,7 +131,7 @@ export default function AdminProfilePage() {
 
   if (!user) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center text-gray-500">
+      <div className="flex min-h-[60vh] items-center justify-center px-4 text-center text-sm text-gray-500 sm:text-base">
         Please sign in to view your profile.
       </div>
     );
@@ -147,37 +146,21 @@ export default function AdminProfilePage() {
     : "Not available";
 
   return (
-    <main className="relative min-h-[calc(100vh-73px)] overflow-hidden bg-[#F4F8F4] px-4 py-8 sm:px-6 lg:px-8">
+   <main className="relative isolate min-h-screen w-full min-w-0 max-w-none overflow-hidden bg-[#F4F7F1] px-2 py-4 sm:px-3 sm:py-5 lg:px-4">
       <div className="pointer-events-none absolute -left-32 -top-20 h-80 w-80 rounded-full bg-emerald-400/10 blur-[120px]" />
       <div className="pointer-events-none absolute -bottom-20 -right-32 h-80 w-80 rounded-full bg-green-500/10 blur-[120px]" />
 
-      <div className="relative mx-auto max-w-5xl">
-        {/* Heading */}
-        <div className="mb-8">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-bold tracking-wider text-emerald-700">
-            <Sparkles size={14} />
-            ADMIN ACCOUNT
-          </div>
-
-          <h1 className="text-3xl font-extrabold tracking-tight text-gray-900 sm:text-4xl">
-            My Profile<span className="text-emerald-500">.</span>
-          </h1>
-
-          <p className="mt-2 text-sm text-gray-500">
-            Manage your personal information and administrator account.
-          </p>
-        </div>
-
+      {/* Full width container — no right side empty gap */}
+      <div className="relative w-full min-w-0 max-w-none">
         {/* Main Card */}
-        <div className="overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-xl shadow-gray-200/50">
-          {/* Profile Header */}
-          <div className="relative overflow-hidden border-b border-emerald-100 bg-gradient-to-r from-[#E4F5E9] via-[#EDF8EF] to-[#F4FBF5] px-6 py-9 sm:px-10">
+<div className="w-full min-w-0 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-xl shadow-gray-200/50 sm:rounded-3xl">          {/* Profile Header */}
+          <div className="relative overflow-hidden border-b border-emerald-100 bg-gradient-to-r from-[#E4F5E9] via-[#EDF8EF] to-[#F4FBF5] px-4 py-5 sm:px-6 sm:py-7 lg:px-10 lg:py-9">
             <div className="absolute -right-10 -top-20 h-64 w-64 rounded-full bg-emerald-400/10 blur-3xl" />
 
-            <div className="relative flex flex-col items-center gap-6 sm:flex-row">
+            <div className="relative flex flex-col items-center gap-4 sm:flex-row sm:gap-6">
               {/* Avatar */}
               <div className="relative shrink-0">
-                <div className="h-28 w-28 overflow-hidden rounded-full border-4 border-white bg-emerald-100 shadow-xl ring-2 ring-emerald-400/40">
+                <div className="h-20 w-20 overflow-hidden rounded-full border-4 border-white bg-emerald-100 shadow-xl ring-2 ring-emerald-400/40 sm:h-24 sm:w-24 lg:h-28 lg:w-28">
                   {image ? (
                     <img
                       src={image}
@@ -186,7 +169,7 @@ export default function AdminProfilePage() {
                     />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center text-emerald-600">
-                      <User size={48} />
+                      <User className="h-9 w-9 sm:h-11 sm:w-11 lg:h-12 lg:w-12" />
                     </div>
                   )}
                 </div>
@@ -200,30 +183,34 @@ export default function AdminProfilePage() {
                   }}
                   disabled={loading}
                   title="Change profile picture"
-                  className="absolute bottom-1 right-1 flex h-10 w-10 items-center justify-center rounded-full border-[3px] border-white bg-emerald-600 text-white shadow-lg transition hover:scale-110 hover:bg-emerald-700 disabled:opacity-50"
+                  className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full border-[3px] border-white bg-emerald-600 text-white shadow-lg transition hover:scale-110 hover:bg-emerald-700 disabled:opacity-50 sm:bottom-1 sm:right-1 sm:h-9 sm:w-9 lg:h-10 lg:w-10"
                 >
-                  {showImageInput ? <X size={17} /> : <Camera size={17} />}
+                  {showImageInput ? (
+                    <X size={14} className="sm:h-4 sm:w-4 lg:h-[17px] lg:w-[17px]" />
+                  ) : (
+                    <Camera size={14} className="sm:h-4 sm:w-4 lg:h-[17px] lg:w-[17px]" />
+                  )}
                 </button>
               </div>
 
               {/* User Info */}
-              <div className="text-center sm:text-left">
-                <h2 className="text-2xl font-bold text-gray-900">
+              <div className="min-w-0 text-center sm:text-left">
+                <h2 className="truncate text-xl font-bold text-gray-900 sm:text-2xl">
                   {name || "Administrator"}
                 </h2>
 
-                <p className="mt-2 flex items-center justify-center gap-2 text-sm text-gray-500 sm:justify-start">
-                  <Mail size={15} />
-                  {user.email}
+                <p className="mt-1.5 flex items-center justify-center gap-1.5 text-xs text-gray-500 sm:mt-2 sm:justify-start sm:gap-2 sm:text-sm">
+                  <Mail size={14} className="shrink-0 sm:h-[15px] sm:w-[15px]" />
+                  <span className="truncate">{user.email}</span>
                 </p>
 
-                <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-100 px-3 py-1.5 text-xs font-bold text-emerald-700">
-                  <ShieldCheck size={14} />
+                <div className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-100 px-2.5 py-1 text-[11px] font-bold text-emerald-700 sm:mt-4 sm:gap-2 sm:px-3 sm:py-1.5 sm:text-xs">
+                  <ShieldCheck size={13} className="sm:h-[14px] sm:w-[14px]" />
                   Administrator
-                  <BadgeCheck size={14} />
+                  <BadgeCheck size={13} className="sm:h-[14px] sm:w-[14px]" />
                 </div>
 
-                <p className="mt-3 text-xs text-gray-500">
+                <p className="mt-2 text-[11px] text-gray-500 sm:mt-3 sm:text-xs">
                   Click the camera icon to change your profile photo.
                 </p>
               </div>
@@ -231,19 +218,19 @@ export default function AdminProfilePage() {
 
             {/* Image URL Input */}
             {showImageInput && (
-              <div className="relative mt-7 rounded-2xl border border-emerald-200 bg-white p-5 shadow-sm">
-                <div className="mb-3 flex items-center gap-2">
-                  <ImageIcon size={18} className="text-emerald-600" />
-                  <h3 className="text-sm font-bold text-gray-800">
+              <div className="relative mt-4 rounded-xl border border-emerald-200 bg-white p-3.5 shadow-sm sm:mt-6 sm:rounded-2xl sm:p-4 lg:p-5">
+                <div className="mb-2.5 flex items-center gap-2 sm:mb-3">
+                  <ImageIcon size={16} className="text-emerald-600 sm:h-[18px] sm:w-[18px]" />
+                  <h3 className="text-xs font-bold text-gray-800 sm:text-sm">
                     Change Profile Picture
                   </h3>
                 </div>
 
-                <div className="flex flex-col gap-3 sm:flex-row">
+                <div className="flex flex-col gap-2.5 sm:flex-row sm:gap-3">
                   <div className="relative flex-1">
                     <LinkIcon
-                      size={17}
-                      className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                      size={16}
+                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 sm:left-4 sm:h-[17px] sm:w-[17px]"
                     />
 
                     <input
@@ -257,20 +244,20 @@ export default function AdminProfilePage() {
                         }
                       }}
                       placeholder="https://example.com/profile.jpg"
-                      className="w-full rounded-xl border border-gray-200 bg-gray-50 py-3 pl-11 pr-4 text-sm text-gray-800 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+                      className="w-full rounded-xl border border-gray-200 bg-gray-50 py-2.5 pl-10 pr-3 text-xs text-gray-800 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/10 sm:py-3 sm:pl-11 sm:pr-4 sm:text-sm"
                     />
                   </div>
 
                   <button
                     type="button"
                     onClick={handleImageUrl}
-                    className="rounded-xl bg-emerald-600 px-6 py-3 text-sm font-bold text-white transition hover:bg-emerald-700"
+                    className="rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-700 sm:px-6 sm:py-3 sm:text-sm"
                   >
                     Apply URL
                   </button>
                 </div>
 
-                <p className="mt-3 text-xs text-gray-400">
+                <p className="mt-2 text-[11px] text-gray-400 sm:mt-3 sm:text-xs">
                   Paste a direct image URL (JPG, PNG, WEBP, etc.).
                 </p>
               </div>
@@ -278,28 +265,28 @@ export default function AdminProfilePage() {
           </div>
 
           {/* Profile Form */}
-          <form onSubmit={handleUpdateProfile} className="p-6 sm:p-10">
-            <div className="mb-8">
-              <div className="mb-6">
-                <h3 className="text-lg font-bold text-gray-900">
+          <form onSubmit={handleUpdateProfile} className="p-4 sm:p-6 lg:p-10">
+            <div className="mb-6 sm:mb-8">
+              <div className="mb-4 sm:mb-6">
+                <h3 className="text-base font-bold text-gray-900 sm:text-lg">
                   Personal Information
                 </h3>
-                <p className="mt-1 text-sm text-gray-500">
+                <p className="mt-1 text-xs text-gray-500 sm:text-sm">
                   Update your administrator account details.
                 </p>
               </div>
 
-              <div className="grid gap-6 sm:grid-cols-2">
+              <div className="grid gap-4 sm:grid-cols-2 sm:gap-6">
                 {/* Full Name */}
                 <div>
-                  <label className="mb-2 block text-sm font-semibold text-gray-700">
+                  <label className="mb-1.5 block text-xs font-semibold text-gray-700 sm:mb-2 sm:text-sm">
                     Full Name
                   </label>
 
                   <div className="relative">
                     <User
-                      size={18}
-                      className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                      size={16}
+                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 sm:left-4 sm:h-[18px] sm:w-[18px]"
                     />
 
                     <input
@@ -307,32 +294,32 @@ export default function AdminProfilePage() {
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Enter your full name"
-                      className="w-full rounded-xl border border-gray-200 bg-gray-50 py-3.5 pl-12 pr-4 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+                      className="w-full rounded-xl border border-gray-200 bg-gray-50 py-2.5 pl-10 pr-3 text-xs text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/10 sm:py-3.5 sm:pl-12 sm:pr-4 sm:text-sm"
                     />
                   </div>
                 </div>
 
                 {/* Email */}
                 <div>
-                  <label className="mb-2 block text-sm font-semibold text-gray-700">
+                  <label className="mb-1.5 block text-xs font-semibold text-gray-700 sm:mb-2 sm:text-sm">
                     Email Address
                   </label>
 
                   <div className="relative">
                     <Mail
-                      size={18}
-                      className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                      size={16}
+                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 sm:left-4 sm:h-[18px] sm:w-[18px]"
                     />
 
                     <input
                       type="email"
                       value={user.email || ""}
                       readOnly
-                      className="w-full cursor-not-allowed rounded-xl border border-gray-200 bg-gray-100 py-3.5 pl-12 pr-4 text-sm text-gray-500 outline-none"
+                      className="w-full cursor-not-allowed rounded-xl border border-gray-200 bg-gray-100 py-2.5 pl-10 pr-3 text-xs text-gray-500 outline-none sm:py-3.5 sm:pl-12 sm:pr-4 sm:text-sm"
                     />
                   </div>
 
-                  <p className="mt-2 text-xs text-gray-400">
+                  <p className="mt-1.5 text-[11px] text-gray-400 sm:mt-2 sm:text-xs">
                     Your email address cannot be changed here.
                   </p>
                 </div>
@@ -340,33 +327,37 @@ export default function AdminProfilePage() {
             </div>
 
             {/* Account Information */}
-            <div className="mb-8 rounded-2xl border border-gray-100 bg-gray-50/80 p-5">
-              <h3 className="mb-5 text-base font-bold text-gray-800">
+            <div className="mb-6 rounded-xl border border-gray-100 bg-gray-50/80 p-3.5 sm:mb-8 sm:rounded-2xl sm:p-5">
+              <h3 className="mb-3.5 text-sm font-bold text-gray-800 sm:mb-5 sm:text-base">
                 Account Information
               </h3>
 
-              <div className="grid gap-5 sm:grid-cols-2">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
-                    <ShieldCheck size={19} />
+              <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-5">
+                <div className="flex items-center gap-2.5 sm:gap-3">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 sm:h-10 sm:w-10 sm:rounded-xl">
+                    <ShieldCheck size={16} className="sm:h-[19px] sm:w-[19px]" />
                   </div>
 
-                  <div>
-                    <p className="text-xs text-gray-400">Account Role</p>
-                    <p className="mt-1 text-sm font-semibold text-gray-800">
+                  <div className="min-w-0">
+                    <p className="text-[10px] text-gray-400 sm:text-xs">
+                      Account Role
+                    </p>
+                    <p className="mt-0.5 truncate text-xs font-semibold text-gray-800 sm:mt-1 sm:text-sm">
                       Administrator
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-100 text-blue-600">
-                    <CalendarDays size={19} />
+                <div className="flex items-center gap-2.5 sm:gap-3">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-100 text-blue-600 sm:h-10 sm:w-10 sm:rounded-xl">
+                    <CalendarDays size={16} className="sm:h-[19px] sm:w-[19px]" />
                   </div>
 
-                  <div>
-                    <p className="text-xs text-gray-400">Member Since</p>
-                    <p className="mt-1 text-sm font-semibold text-gray-800">
+                  <div className="min-w-0">
+                    <p className="text-[10px] text-gray-400 sm:text-xs">
+                      Member Since
+                    </p>
+                    <p className="mt-0.5 truncate text-xs font-semibold text-gray-800 sm:mt-1 sm:text-sm">
                       {joinedDate}
                     </p>
                   </div>
@@ -375,41 +366,41 @@ export default function AdminProfilePage() {
             </div>
 
             {/* Messages */}
-            <div className="space-y-3">
+            <div className="space-y-2.5 sm:space-y-3">
               {message && (
-                <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700">
-                  <CheckCircle2 size={19} className="mt-0.5 shrink-0" />
+                <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-700 sm:gap-3 sm:p-4 sm:text-sm">
+                  <CheckCircle2 size={17} className="mt-0.5 shrink-0 sm:h-[19px] sm:w-[19px]" />
                   <p>{message}</p>
                 </div>
               )}
 
               {error && (
-                <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-600">
-                  <AlertCircle size={19} className="mt-0.5 shrink-0" />
+                <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-600 sm:gap-3 sm:p-4 sm:text-sm">
+                  <AlertCircle size={17} className="mt-0.5 shrink-0 sm:h-[19px] sm:w-[19px]" />
                   <p>{error}</p>
                 </div>
               )}
             </div>
 
             {/* Save Button */}
-            <div className="mt-8 flex flex-col-reverse justify-between gap-4 border-t border-gray-100 pt-6 sm:flex-row sm:items-center">
-              <p className="text-xs text-gray-400">
+            <div className="mt-6 flex flex-col-reverse justify-between gap-3 border-t border-gray-100 pt-5 sm:mt-8 sm:flex-row sm:items-center sm:gap-4 sm:pt-6">
+              <p className="text-[11px] text-gray-400 sm:text-xs">
                 Your profile information is securely managed.
               </p>
 
               <button
                 type="submit"
                 disabled={loading}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-green-600 px-7 py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:-translate-y-0.5 hover:shadow-emerald-600/30 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 sm:w-auto"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-green-600 px-5 py-3 text-xs font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:-translate-y-0.5 hover:shadow-emerald-600/30 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 sm:w-auto sm:px-7 sm:py-3.5 sm:text-sm"
               >
                 {loading ? (
                   <>
-                    <Loader2 size={18} className="animate-spin" />
+                    <Loader2 size={16} className="animate-spin sm:h-[18px] sm:w-[18px]" />
                     Saving Changes...
                   </>
                 ) : (
                   <>
-                    <Save size={18} />
+                    <Save size={16} className="sm:h-[18px] sm:w-[18px]" />
                     Save Changes
                   </>
                 )}
@@ -419,8 +410,8 @@ export default function AdminProfilePage() {
         </div>
 
         {/* Footer */}
-        <div className="mt-6 flex items-center justify-center gap-2 text-xs text-gray-400">
-          <ShieldCheck size={14} />
+        <div className="mt-4 flex items-center justify-center gap-2 text-[11px] text-gray-400 sm:mt-6 sm:text-xs">
+          <ShieldCheck size={13} className="sm:h-[14px] sm:w-[14px]" />
           Your administrator account is securely managed.
         </div>
       </div>

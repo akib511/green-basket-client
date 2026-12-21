@@ -910,32 +910,8 @@ export default function ManagerDashboardPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-[1600px] px-4 py-7 sm:px-7 lg:px-9">
-      <section className="mb-8 flex flex-col justify-between gap-5 rounded-2xl bg-gradient-to-r from-green-800 via-green-700 to-green-600 p-6 text-white shadow-lg shadow-green-900/10 sm:flex-row sm:items-center sm:p-8">
-        <div>
-          <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-[11px] font-semibold text-green-50">
-            <span className="h-1.5 w-1.5 rounded-full bg-green-300" />
-            Store Management Portal
-          </div>
-
-          <h1 className="text-2xl font-extrabold sm:text-3xl">
-            Welcome back, {user.name?.split(" ")[0] || "Manager"}!
-          </h1>
-
-          <p className="mt-2 max-w-xl text-sm leading-6 text-green-100">
-            Here is what is happening with your store today. Keep track of
-            products, orders and store performance.
-          </p>
-        </div>
-
-        <Link
-          href="/manager/products/add"
-          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-green-800 shadow-sm transition hover:bg-green-50"
-        >
-          <Plus size={18} />
-          Add New Product
-        </Link>
-      </section>
+    <div className="w-full">
+      
 
       <section className="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-green-100 bg-white px-5 py-4 shadow-sm">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
@@ -1004,7 +980,8 @@ export default function ManagerDashboardPage() {
           </div>
         )}
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {/* Clean rectangular cards: 2 on mobile, 4 in one line on tablet/laptop */}
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
           {metrics.map((metric) => {
             const Icon = metric.icon;
             const value = dashboardStats?.products[metric.key];
@@ -1012,30 +989,32 @@ export default function ManagerDashboardPage() {
             return (
               <div
                 key={metric.title}
-                className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+                className="rounded-xl border border-gray-100 bg-white p-3 shadow-sm transition duration-200 hover:border-green-200 hover:shadow-md sm:p-4"
               >
                 <div className="flex items-center justify-between">
-                  <div className={`rounded-xl p-3 ${metric.color}`}>
-                    <Icon size={21} />
+                  <div className={`rounded-lg p-2 ${metric.color}`}>
+                    <Icon className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
                   </div>
-                  <ArrowUpRight size={17} className="text-gray-300" />
+                  <ArrowUpRight
+                    size={15}
+                    className="text-gray-300"
+                  />
                 </div>
 
-                <div className="mt-5 h-8">
+                <div className="mt-2.5 h-7 sm:h-8">
                   {isLoadingStats ? (
-                    <div className="h-8 w-14 animate-pulse rounded-lg bg-gray-100" />
+                    <div className="h-6 w-12 animate-pulse rounded bg-gray-100 sm:h-7" />
                   ) : (
-                    <p className="text-2xl font-extrabold text-gray-900">
+                    <p className="text-xl font-extrabold leading-none text-gray-900 sm:text-2xl">
                       {value ?? 0}
                     </p>
                   )}
                 </div>
 
-                <p className="mt-1 text-sm font-semibold text-gray-700">
+                <p className="mt-1 truncate text-[11px] font-semibold text-gray-700 sm:text-xs">
                   {metric.title}
                 </p>
-
-                <p className="mt-1 text-xs text-gray-400">
+                <p className="mt-0.5 hidden truncate text-[10px] text-gray-400 sm:block">
                   {metric.description}
                 </p>
               </div>
@@ -1081,36 +1060,42 @@ export default function ManagerDashboardPage() {
           </div>
         )}
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {/* Clean rectangular cards: 2 on mobile, 4 in one line on tablet/laptop */}
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
           {orderCards.map((card) => {
             const Icon = card.icon;
 
             return (
               <div
                 key={card.title}
-                className="flex items-center gap-4 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+                className="rounded-xl border border-gray-100 bg-white p-3 shadow-sm transition duration-200 hover:border-green-200 hover:shadow-md sm:p-4"
               >
-                <div className={`rounded-xl p-3 ${card.color}`}>
-                  <Icon size={23} />
+                <div className="flex items-center justify-between">
+                  <div className={`rounded-lg p-2 ${card.color}`}>
+                    <Icon className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
+                  </div>
+                  <ArrowUpRight
+                    size={15}
+                    className="text-gray-300"
+                  />
                 </div>
 
-                <div>
-                  <div className="h-8">
-                    {isLoadingOrders ? (
-                      <div className="h-8 w-12 animate-pulse rounded-lg bg-gray-100" />
-                    ) : (
-                      <p className="text-2xl font-extrabold text-gray-900">
-                        {card.value}
-                      </p>
-                    )}
-                  </div>
-                  <p className="mt-1 text-sm font-semibold text-gray-700">
-                    {card.title}
-                  </p>
-                  <p className="mt-1 text-[11px] text-gray-400">
-                    {card.note}
-                  </p>
+                <div className="mt-2.5 h-7 sm:h-8">
+                  {isLoadingOrders ? (
+                    <div className="h-6 w-12 animate-pulse rounded bg-gray-100 sm:h-7" />
+                  ) : (
+                    <p className="text-xl font-extrabold leading-none text-gray-900 sm:text-2xl">
+                      {card.value}
+                    </p>
+                  )}
                 </div>
+
+                <p className="mt-1 truncate text-[11px] font-semibold text-gray-700 sm:text-xs">
+                  {card.title}
+                </p>
+                <p className="mt-0.5 hidden truncate text-[10px] text-gray-400 sm:block">
+                  {card.note}
+                </p>
               </div>
             );
           })}

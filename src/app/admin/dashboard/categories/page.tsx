@@ -443,7 +443,7 @@ export default function CategoriesPage() {
       )}
 
       {/* Summary Cards */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-4">
         {summaryCards.map((card) => {
           const Icon = card.icon;
 

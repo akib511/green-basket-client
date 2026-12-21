@@ -173,15 +173,7 @@ export default function CustomerProfilePage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 pb-10">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">
-          My Profile
-        </h1>
-
-        <p className="mt-1 text-sm text-gray-500">
-          Manage your personal information and profile details.
-        </p>
-      </div>
+   
 
       <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white">
         <div className="h-32 bg-gradient-to-r from-green-800 via-green-700 to-emerald-500" />

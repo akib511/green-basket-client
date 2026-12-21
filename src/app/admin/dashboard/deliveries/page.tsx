@@ -365,41 +365,12 @@ export default function AdminDeliveriesPage() {
   ];
 
   return (
-    <div className="min-h-screen space-y-6 bg-[#f8faf7] p-4 sm:p-6 lg:p-8">
-      {/* Header */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <div className="mb-2 flex items-center gap-2 text-sm font-medium text-green-700">
-            <Truck size={16} />
-            Admin Dashboard
-            <span className="text-gray-400">/</span>
-            <span className="text-gray-500">Deliveries</span>
-          </div>
+   <div className="min-h-screen w-full bg-[#F4F7F1] px-1 py-4 sm:px-2 lg:px-2">
+      
 
-          <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">
-            Delivery Management
-          </h1>
-
-          <p className="mt-1 text-sm text-gray-500">
-            Monitor and manage all customer deliveries.
-          </p>
-        </div>
-
-        <button
-          onClick={() => fetchDeliveries()}
-          disabled={loading}
-          className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 disabled:opacity-50"
-        >
-          <RefreshCw
-            size={16}
-            className={loading ? "animate-spin" : ""}
-          />
-          Refresh
-        </button>
-      </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 xl:grid-cols-4">
         {summaryCards.map((card) => {
           const Icon = card.icon;
 

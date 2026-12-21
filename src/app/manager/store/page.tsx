@@ -189,22 +189,9 @@ export default function ManagerStorePage() {
     registrationStatus === "rejected";
 
   return (
-    <div className="mx-auto max-w-[1200px] px-4 py-7 sm:px-7 lg:px-9">
+    <div className="w-full">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-[11px] font-bold uppercase tracking-[1.5px] text-green-700">
-            Store
-          </p>
-
-          <h1 className="mt-2 text-2xl font-extrabold text-gray-900">
-            My Store
-          </h1>
-
-          <p className="mt-1 text-sm text-gray-500">
-            Apply for your store and track approval status. Once admin approves,
-            you can manage products and orders.
-          </p>
-        </div>
+        
 
         {store && (
           <div

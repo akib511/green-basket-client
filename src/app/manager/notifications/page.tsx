@@ -248,8 +248,8 @@ export default function ManagerNotificationsPage() {
   };
 
   return (
-    <main className="min-h-screen bg-green-50/40 px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-5xl">
+   <main className="min-h-screen w-full bg-[#F7F9F8] px-1 py-4 sm:px-2 lg:px-2">
+  <div className="w-full space-y-6">
         <div className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
           <div>
             <div className="mb-2 flex items-center gap-2 text-green-700">

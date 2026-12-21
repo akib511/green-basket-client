@@ -91,10 +91,7 @@ export default function NotFound() {
             Oops! Page Not Found
           </h1>
 
-          <p className="mx-auto mt-4 max-w-md text-sm leading-7 text-gray-500 sm:text-base">
-            Looks like this page has gone missing! The link may be broken,
-            or the page might have been moved to another location.
-          </p>
+    
         </div>
 
         {/* Action Buttons */}
@@ -123,7 +120,7 @@ export default function NotFound() {
         {/* Quick Links */}
         <div className="mx-auto mt-12 max-w-md border-t border-green-100 pt-7">
           <p className="mb-5 text-xs font-semibold uppercase tracking-[0.18em] text-gray-400">
-            Maybe you're looking for
+            Maybe you&apos;re looking for
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3">
@@ -153,22 +150,8 @@ export default function NotFound() {
           </div>
         </div>
 
-        {/* Support */}
-        <p className="mt-10 text-sm text-gray-400">
-          Need a little help?{" "}
-          <a
-            href="mailto:support@greenbasket.com"
-            className="font-semibold text-green-700 underline decoration-green-300 underline-offset-4 transition hover:text-green-800"
-          >
-            Contact Support
-          </a>
-        </p>
-
-        {/* Bottom Branding */}
-        <div className="mt-8 flex items-center justify-center gap-2 text-xs text-gray-400">
-          <Leaf size={13} className="text-green-500" />
-          Freshness starts with GreenBasket
-        </div>
+       
+        
       </div>
     </main>
   );

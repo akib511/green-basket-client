@@ -1,5 +1,3 @@
-
-
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -288,7 +286,7 @@ export default function CustomerDashboardPage() {
             </div>
 
             <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-              Assalamu Alaikum, {firstName}.
+              wellcome to your portal.
             </h1>
 
             <p className="mt-2 text-sm text-green-100/65">
@@ -359,7 +357,8 @@ export default function CustomerDashboardPage() {
 
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {/* 4 cards in one line on desktop/tablet, 2 small cards on mobile */}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
 
           {stats.map((stat) => {
             const Icon = stat.icon;
@@ -367,29 +366,29 @@ export default function CustomerDashboardPage() {
             return (
               <div
                 key={stat.title}
-                className="rounded-xl border border-slate-100 bg-white p-5 transition hover:border-green-100 hover:shadow-md"
+                className="rounded-xl border border-slate-100 bg-white p-3 transition hover:border-green-100 hover:shadow-md sm:p-5"
               >
                 <div className="flex items-center justify-between">
 
-                  <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${stat.color}`}>
-                    <Icon size={21} />
+                  <div className={`flex h-8 w-8 items-center justify-center rounded-lg sm:h-11 sm:w-11 sm:rounded-xl ${stat.color}`}>
+                    <Icon className="h-4 w-4 sm:h-[21px] sm:w-[21px]" />
                   </div>
 
-                  <span className="text-xs font-medium text-slate-300">
+                  <span className="hidden text-xs font-medium text-slate-300 sm:inline">
                     Overview
                   </span>
 
                 </div>
 
-                <p className="mt-5 text-2xl font-bold tracking-tight text-slate-800">
+                <p className="mt-3 text-lg font-bold tracking-tight text-slate-800 sm:mt-5 sm:text-2xl">
                   {stat.value}
                 </p>
 
-                <p className="mt-1 text-sm font-semibold text-slate-600">
+                <p className="mt-0.5 text-xs font-semibold text-slate-600 sm:mt-1 sm:text-sm">
                   {stat.title}
                 </p>
 
-                <p className="mt-1 text-xs text-slate-400">
+                <p className="mt-0.5 hidden text-xs text-slate-400 sm:mt-1 sm:block">
                   {stat.description}
                 </p>
               </div>
