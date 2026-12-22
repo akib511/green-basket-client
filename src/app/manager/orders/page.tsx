@@ -1,4 +1,7 @@
-"use client";
+﻿"use client";
+
+import { apiFetch } from "@/lib/api-fetch";
+import { showToast } from "@/lib/toast";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -15,7 +18,6 @@ import {
   ChevronUp,
   RefreshCw,
   Loader2,
-  AlertCircle,
   ArrowRight,
 } from "lucide-react";
 
@@ -104,6 +106,7 @@ const formatDate = (date: string) =>
 export default function ManagerOrdersPage() {
   const searchParams = useSearchParams();
   const highlightId = searchParams.get("highlight") || "";
+
   const [orders, setOrders] = useState<Order[]>([]);
   const [stats, setStats] = useState<OrderStats>({
     totalOrders: 0,
@@ -122,57 +125,67 @@ export default function ManagerOrdersPage() {
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState("all");
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
   const [activeHighlightId, setActiveHighlightId] = useState("");
+
   const orderRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
-  const fetchOrders = useCallback(async (showRefresh = false) => {
-    try {
-      if (showRefresh) {
-        setRefreshing(true);
-      } else {
-        setLoading(true);
-      }
+  const fetchOrders = useCallback(
+    async (showRefresh = false, notifyRefresh = true) => {
+      try {
+        if (showRefresh) {
+          setRefreshing(true);
+        } else {
+          setLoading(true);
+        }
 
-      setError("");
+        const [ordersResponse, statsResponse] = await Promise.all([
+          apiFetch(`${API_URL}/api/orders/manager`, {
+            credentials: "include",
+            cache: "no-store",
+          }),
+          apiFetch(`${API_URL}/api/orders/manager/stats`, {
+            credentials: "include",
+            cache: "no-store",
+          }),
+        ]);
 
-      const [ordersResponse, statsResponse] = await Promise.all([
-        fetch(`${API_URL}/api/orders/manager`, {
-          credentials: "include",
-          cache: "no-store",
-        }),
-        fetch(`${API_URL}/api/orders/manager/stats`, {
-          credentials: "include",
-          cache: "no-store",
-        }),
-      ]);
+        const ordersResult = await ordersResponse.json();
+        const statsResult = await statsResponse.json();
 
-      const ordersResult = await ordersResponse.json();
-      const statsResult = await statsResponse.json();
+        if (!ordersResponse.ok) {
+          throw new Error(
+            ordersResult.message || "Failed to load orders"
+          );
+        }
 
-      if (!ordersResponse.ok) {
-        throw new Error(
-          ordersResult.message || "Failed to load orders"
+        setOrders(ordersResult.data || []);
+
+        if (statsResponse.ok && statsResult.data) {
+          setStats(statsResult.data);
+        } else {
+          showToast.error(
+            "Failed to load order statistics",
+            statsResult.message || "Please try refreshing again."
+          );
+        }
+
+        if (showRefresh && notifyRefresh) {
+          showToast.success("Orders refreshed");
+        }
+      } catch (err) {
+        showToast.error(
+          "Failed to load orders",
+          err instanceof Error
+            ? err.message
+            : "Something went wrong"
         );
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
       }
-
-      setOrders(ordersResult.data || []);
-
-      if (statsResponse.ok && statsResult.data) {
-        setStats(statsResult.data);
-      }
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Something went wrong"
-      );
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
+    },
+    []
+  );
 
   useEffect(() => {
     fetchOrders();
@@ -180,19 +193,29 @@ export default function ManagerOrdersPage() {
 
   useEffect(() => {
     if (!highlightId || loading) return;
+
     const exists = orders.some((o) => o._id === highlightId);
     if (!exists) return;
+
     setSearch("");
     setActiveFilter("all");
     setExpandedId(highlightId);
     setActiveHighlightId(highlightId);
+
     const timer = window.setTimeout(() => {
       const target = orderRefs.current[highlightId];
-      target?.scrollIntoView({ behavior: "smooth", block: "center" });
+      target?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
     }, 100);
+
     const clearTimer = window.setTimeout(() => {
-      setActiveHighlightId((current) => (current === highlightId ? "" : current));
+      setActiveHighlightId((current) =>
+        current === highlightId ? "" : current
+      );
     }, 5000);
+
     return () => {
       window.clearTimeout(timer);
       window.clearTimeout(clearTimer);
@@ -222,18 +245,10 @@ export default function ManagerOrdersPage() {
     order: Order,
     newStatus: string
   ) => {
-    const confirmed = window.confirm(
-      `Change order ${order.orderNumber} to ${statusLabels[newStatus]}?`
-    );
-
-    if (!confirmed) return;
-
     try {
       setUpdatingId(order._id);
-      setError("");
-      setSuccess("");
 
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_URL}/api/orders/manager/${order._id}/status`,
         {
           method: "PATCH",
@@ -255,13 +270,22 @@ export default function ManagerOrdersPage() {
         );
       }
 
-      setSuccess(
-        `${order.orderNumber} successfully updated to ${statusLabels[newStatus]}.`
-      );
+      if (newStatus === "confirmed") {
+        showToast.success(
+          "Order Accepted",
+          `${order.orderNumber} has been successfully accepted.`
+        );
+      } else {
+        showToast.success(
+          "Order status updated",
+          `${order.orderNumber} is now ${statusLabels[newStatus]}.`
+        );
+      }
 
-      await fetchOrders(true);
+      await fetchOrders(true, false);
     } catch (err) {
-      setError(
+      showToast.error(
+        "Failed to update order status",
         err instanceof Error
           ? err.message
           : "Unable to update order"
@@ -356,25 +380,6 @@ export default function ManagerOrdersPage() {
           Refresh Orders
         </button>
       </div>
-
-      {/* Messages */}
-      {error && (
-        <div className="flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          <AlertCircle size={19} />
-          {error}
-        </div>
-      )}
-
-      {success && (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 size={19} />
-            {success}
-          </div>
-
-          <button onClick={() => setSuccess("")}>×</button>
-        </div>
-      )}
 
       {/* Statistics */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">

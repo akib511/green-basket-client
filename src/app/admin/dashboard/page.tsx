@@ -1,5 +1,7 @@
 ﻿"use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+
 import { useEffect, useState } from "react";
 import {
   ShoppingCart,
@@ -178,7 +180,7 @@ export default function AdminDashboardPage() {
       setLoading(true);
       setError("");
 
-      const response = await fetch(`${API_URL}/api/admin/overview`, {
+      const response = await apiFetch(`${API_URL}/api/admin/overview`, {
         method: "GET",
         credentials: "include",
         cache: "no-store",

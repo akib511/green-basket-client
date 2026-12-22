@@ -1,5 +1,7 @@
 ﻿"use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+
 import {
   useEffect,
   useState,
@@ -24,7 +26,7 @@ import {
 } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
-import { useManagerToast } from "../../layout";
+import { showToast } from "@/lib/toast";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
@@ -50,7 +52,6 @@ const labelClass =
 export default function AddProductPage() {
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
-  const { showToast } = useManagerToast();
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [loadingCategories, setLoadingCategories] = useState(true);
@@ -92,7 +93,7 @@ export default function AddProductPage() {
 
     const fetchCategories = async () => {
       try {
-        const response = await fetch(`${API_BASE_URL}/api/categories`, {
+        const response = await apiFetch(`${API_BASE_URL}/api/categories`, {
           credentials: "include",
         });
 
@@ -111,11 +112,11 @@ export default function AddProductPage() {
         }
       } catch (err) {
         if (active) {
-          showToast(
+          showToast.error(
+            "Failed to load categories",
             err instanceof Error
               ? err.message
-              : "Failed to load categories.",
-            "error"
+              : "Please refresh the page and try again."
           );
         }
       } finally {
@@ -130,7 +131,7 @@ export default function AddProductPage() {
     return () => {
       active = false;
     };
-  }, [showToast]);
+  }, []);
 
   // Validate Image URL
   const handleImageUrlChange = (value: string) => {
@@ -182,32 +183,32 @@ export default function AddProductPage() {
     event.preventDefault();
 
     if (!name.trim()) {
-      showToast("Please enter a product name.", "error");
+      showToast.error("Missing product name", "Please enter a product name.");
       return;
     }
 
     if (!description.trim()) {
-      showToast("Please enter a product description.", "error");
+      showToast.error("Missing description", "Please enter a product description.");
       return;
     }
 
     if (!categoryId) {
-      showToast("Please select a category.", "error");
+      showToast.error("Missing category", "Please select a category.");
       return;
     }
 
     if (!imageUrl.trim() || !validateImageUrl()) {
-      showToast("Please enter a valid product image URL.", "error");
+      showToast.error("Invalid image URL", "Please enter a valid product image URL.");
       return;
     }
 
     if (imageError) {
-      showToast("This image URL is not loading. Please use another URL.", "error");
+      showToast.error("Image could not be loaded", "Please use another image URL.");
       return;
     }
 
     if (Number(price) <= 0 || Number(stock) < 0 || !Number.isInteger(Number(stock))) {
-      showToast("Please enter a valid price and stock quantity.", "error");
+      showToast.error("Invalid price or stock", "Please enter a valid price and stock quantity.");
       return;
     }
 
@@ -216,9 +217,9 @@ export default function AddProductPage() {
       (Number(discountPrice) <= 0 ||
         Number(discountPrice) >= Number(price))
     ) {
-      showToast(
-        "Discount price must be positive and lower than regular price.",
-        "error"
+      showToast.error(
+        "Invalid discount price",
+        "Discount price must be positive and lower than regular price."
       );
       return;
     }
@@ -238,7 +239,7 @@ export default function AddProductPage() {
     try {
       setSubmitting(true);
 
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_BASE_URL}/api/manager/products`,
         {
           method: "POST",
@@ -261,20 +262,17 @@ export default function AddProductPage() {
         );
       }
 
-      showToast(
-        "Your product has been added successfully!",
-        "success"
-      );
+      showToast.success("Product created", `${productData.name} is now in your inventory.`);
 
       window.setTimeout(() => {
         router.push("/manager/products");
       }, 1200);
     } catch (err) {
-      showToast(
+      showToast.error(
+        "Failed to create product",
         err instanceof Error
           ? err.message
-          : "Something went wrong.",
-        "error"
+          : "Something went wrong. Please try again."
       );
     } finally {
       setSubmitting(false);

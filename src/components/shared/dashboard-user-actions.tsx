@@ -1,5 +1,7 @@
 ﻿"use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -28,6 +30,7 @@ import {
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { API_BASE_URL } from "@/lib/api";
+import { showToast } from "@/lib/toast";
 
 type UserRole = "admin" | "store_manager" | "customer";
 
@@ -163,7 +166,7 @@ export default function DashboardUserActions({
 
   const fetchUnreadCount = async () => {
     try {
-      const res = await fetch(`${notificationsApiBase}/unread-count`, {
+      const res = await apiFetch(`${notificationsApiBase}/unread-count`, {
         method: "GET",
         credentials: "include",
         cache: "no-store",
@@ -190,7 +193,7 @@ export default function DashboardUserActions({
     try {
       if (notifications.length === 0) setNotificationLoading(true);
       const limit = 50;
-      const firstResponse = await fetch(
+      const firstResponse = await apiFetch(
         `${notificationsApiBase}?page=1&limit=${limit}`,
         { method: "GET", credentials: "include", cache: "no-store" },
       );
@@ -209,7 +212,7 @@ export default function DashboardUserActions({
         const remainingRequests = Array.from({ length: totalPages - 1 }, (_, i) => i + 2);
         const remainingResults = await Promise.all(
           remainingRequests.map(async (page) => {
-            const response = await fetch(
+            const response = await apiFetch(
               `${notificationsApiBase}?page=${page}&limit=${limit}`,
               { method: "GET", credentials: "include", cache: "no-store" },
             );
@@ -241,7 +244,7 @@ export default function DashboardUserActions({
   const handleNotificationClick = async (notification: Notification) => {
     try {
       if (!notification.isRead) {
-        const response = await fetch(`${notificationsApiBase}/${notification._id}/read`, {
+        const response = await apiFetch(`${notificationsApiBase}/${notification._id}/read`, {
           method: "PATCH",
           credentials: "include",
         });
@@ -261,6 +264,7 @@ export default function DashboardUserActions({
       router.push(targetLink);
     } catch (error) {
       console.error("Mark Notification Read Error:", error);
+      showToast.error("Could not update notification", "Please try again.");
     }
   };
 
@@ -268,7 +272,7 @@ export default function DashboardUserActions({
     if (markingAll || localNotificationCount === 0) return;
     try {
       setMarkingAll(true);
-      const response = await fetch(`${notificationsApiBase}/read-all`, {
+      const response = await apiFetch(`${notificationsApiBase}/read-all`, {
         method: "PATCH",
         credentials: "include",
       });
@@ -276,9 +280,13 @@ export default function DashboardUserActions({
       if (response.ok && result.success) {
         setNotifications((prev) => prev.map((item) => ({ ...item, isRead: true })));
         setLocalNotificationCount(0);
+        showToast.success("Notifications updated", "All notifications marked as read.");
+      } else {
+        showToast.error("Could not update notifications", "Please try again.");
       }
     } catch (error) {
       console.error("Mark All Notifications Error:", error);
+      showToast.error("Could not update notifications", "Please try again.");
     } finally {
       setMarkingAll(false);
     }

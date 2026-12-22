@@ -1,5 +1,7 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -16,7 +18,7 @@ import {
 } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
-import { useManagerToast } from "../../../layout";
+import { showToast } from "@/lib/toast";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
@@ -48,8 +50,6 @@ export default function EditProductPage() {
 
   const { data: session, isPending: sessionPending } =
     authClient.useSession();
-
-  const { showToast } = useManagerToast();
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -92,11 +92,11 @@ export default function EditProductPage() {
 
         const [productsResponse, categoriesResponse] =
           await Promise.all([
-            fetch(`${API_BASE_URL}/api/manager/products`, {
+            apiFetch(`${API_BASE_URL}/api/manager/products`, {
               credentials: "include",
               cache: "no-store",
             }),
-            fetch(`${API_BASE_URL}/api/categories`, {
+            apiFetch(`${API_BASE_URL}/api/categories`, {
               cache: "no-store",
             }),
           ]);
@@ -130,7 +130,7 @@ export default function EditProductPage() {
         }
 
         if (selectedProduct.isOwner === false) {
-          showToast("You can only edit products from your own store.", "error");
+          showToast.error("Access denied", "You can only edit products from your own store.");
           router.replace("/manager/products");
           return;
         }
@@ -150,18 +150,20 @@ export default function EditProductPage() {
         setStock(String(selectedProduct.stock));
         setImageUrl(selectedProduct.image);
       } catch (error) {
-        setPageError(
+        const message =
           error instanceof Error
             ? error.message
-            : "Something went wrong"
-        );
+            : "Something went wrong";
+
+        setPageError(message);
+        showToast.error("Failed to load product", message);
       } finally {
         setLoading(false);
       }
     };
 
     loadProduct();
-  }, [session, sessionPending, router, productId, showToast]);
+  }, [session, sessionPending, router, productId]);
 
   const validateForm = () => {
     if (
@@ -171,7 +173,7 @@ export default function EditProductPage() {
       !unit.trim() ||
       !imageUrl.trim()
     ) {
-      showToast("Please fill in all required fields.", "error");
+      showToast.error("Missing information", "Please fill in all required fields.");
       return false;
     }
 
@@ -185,7 +187,7 @@ export default function EditProductPage() {
         throw new Error("Invalid image URL");
       }
     } catch {
-      showToast("Please enter a valid image URL.", "error");
+      showToast.error("Invalid image URL", "Please enter a valid image URL.");
       return false;
     }
 
@@ -194,7 +196,7 @@ export default function EditProductPage() {
     const numericDiscount = Number(discountPrice);
 
     if (!price.trim() || !Number.isFinite(numericPrice) || numericPrice <= 0) {
-      showToast("Please enter a valid product price.", "error");
+      showToast.error("Invalid price", "Please enter a valid product price.");
       return false;
     }
 
@@ -203,7 +205,7 @@ export default function EditProductPage() {
       !Number.isInteger(numericStock) ||
       numericStock < 0
     ) {
-      showToast("Stock must be a valid non-negative whole number.", "error");
+      showToast.error("Invalid stock", "Stock must be a valid non-negative whole number.");
       return false;
     }
 
@@ -213,9 +215,9 @@ export default function EditProductPage() {
         numericDiscount < 0 ||
         numericDiscount >= numericPrice
       ) {
-        showToast(
-          "Discount price must be less than the regular price.",
-          "error"
+        showToast.error(
+          "Invalid discount price",
+          "Discount price must be less than the regular price."
         );
         return false;
       }
@@ -245,7 +247,7 @@ export default function EditProductPage() {
         imageUrl: imageUrl.trim(),
       };
 
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_BASE_URL}/api/manager/products/${productId}`,
         {
           method: "PUT",
@@ -265,17 +267,17 @@ export default function EditProductPage() {
         );
       }
 
-      showToast("Product updated successfully!", "success");
+      showToast.success("Product updated", `${productData.name} has been saved.`);
 
       setTimeout(() => {
         router.push("/manager/products");
       }, 1000);
     } catch (error) {
-      showToast(
+      showToast.error(
+        "Failed to update product",
         error instanceof Error
           ? error.message
-          : "Something went wrong",
-        "error"
+          : "Something went wrong. Please try again."
       );
     } finally {
       setSaving(false);

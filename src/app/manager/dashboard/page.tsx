@@ -1,5 +1,7 @@
 ﻿"use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+
 import Link from "next/link";
 import {
   useCallback,
@@ -15,6 +17,7 @@ import {
   fetchManagerDashboardStats,
   type ManagerDashboardStats,
 } from "@/lib/api";
+import { showToast } from "@/lib/toast";
 import {
   Store,
   Package,
@@ -241,7 +244,6 @@ export default function ManagerDashboardPage() {
   const [statsError, setStatsError] = useState("");
   const [ordersError, setOrdersError] = useState("");
   const [submitError, setSubmitError] = useState("");
-  const [submitSuccess, setSubmitSuccess] = useState("");
 
   const role = normalizeRole(
     (session?.user as { role?: string } | undefined)?.role
@@ -278,7 +280,7 @@ export default function ManagerDashboardPage() {
       setStoreError("");
 
       try {
-        const response = await fetch(
+        const response = await apiFetch(
           `${API_BASE_URL}/api/manager/store`,
           {
             method: "GET",
@@ -313,11 +315,13 @@ export default function ManagerDashboardPage() {
       } catch (error) {
         if (!isMounted) return;
 
-        setStoreError(
+        const message =
           error instanceof Error
             ? error.message
-            : "Failed to load store information."
-        );
+            : "Failed to load store information.";
+
+        setStoreError(message);
+        showToast.error("Failed to load store info", message);
       } finally {
         if (isMounted) {
           setIsLoadingStore(false);
@@ -348,22 +352,24 @@ export default function ManagerDashboardPage() {
       const [productResult, ordersResponse, statsResponse] =
         await Promise.all([
           fetchManagerDashboardStats(),
-          fetch(`${API_BASE_URL}/api/orders/manager`, {
+          apiFetch(`${API_BASE_URL}/api/orders/manager`, {
             credentials: "include",
             cache: "no-store",
           }),
-          fetch(`${API_BASE_URL}/api/orders/manager/stats`, {
+          apiFetch(`${API_BASE_URL}/api/orders/manager/stats`, {
             credentials: "include",
             cache: "no-store",
           }),
         ]);
 
+      let loadError = "";
+
       if (productResult.success && productResult.data) {
         setDashboardStats(productResult.data);
       } else {
-        setStatsError(
-          productResult.message || "Failed to load product statistics."
-        );
+        loadError =
+          productResult.message || "Failed to load product statistics.";
+        setStatsError(loadError);
       }
 
       const ordersResult = await ordersResponse.json();
@@ -374,6 +380,9 @@ export default function ManagerDashboardPage() {
         setRecentOrders(ordersResult.data);
       } else {
         ordersSectionFailed = true;
+        if (!loadError) {
+          loadError = ordersResult.message || "Failed to load recent orders.";
+        }
         setOrdersError(
           ordersResult.message || "Failed to load recent orders."
         );
@@ -382,13 +391,26 @@ export default function ManagerDashboardPage() {
       if (statsResponse.ok && statsResult.data) {
         setOrderStats(statsResult.data);
       } else if (!ordersSectionFailed) {
-        setOrdersError(
-          statsResult.message || "Failed to load order statistics."
-        );
+        const message =
+          statsResult.message || "Failed to load order statistics.";
+        if (!loadError) loadError = message;
+        setOrdersError(message);
       }
-    } catch {
-      setStatsError("Failed to load dashboard data. Please try again.");
-      setOrdersError("Failed to load dashboard data. Please try again.");
+
+      if (loadError) {
+        showToast.error("Failed to load dashboard data", loadError);
+      } else if (showRefresh) {
+        showToast.success("Dashboard refreshed");
+      }
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Failed to load dashboard data. Please try again.";
+
+      setStatsError(message);
+      setOrdersError(message);
+      showToast.error("Failed to load dashboard data", message);
     } finally {
       setIsLoadingStats(false);
       setIsLoadingOrders(false);
@@ -437,7 +459,6 @@ export default function ManagerDashboardPage() {
     event.preventDefault();
 
     setSubmitError("");
-    setSubmitSuccess("");
 
     if (
       !formData.name.trim() ||
@@ -447,13 +468,14 @@ export default function ManagerDashboardPage() {
       !formData.category
     ) {
       setSubmitError("Please complete all required fields.");
+      showToast.error("Missing required fields", "Please complete all required fields.");
       return;
     }
 
     setIsSubmitting(true);
 
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_BASE_URL}/api/manager/store`,
         {
           method: "POST",
@@ -492,11 +514,13 @@ export default function ManagerDashboardPage() {
         }
       );
 
-      setSubmitSuccess(
-        "Your store registration has been submitted successfully!"
+      showToast.success(
+        "Store registration submitted",
+        "Your store is awaiting admin approval."
       );
     } catch (error) {
-      setSubmitError(
+      showToast.error(
+        "Failed to submit store registration",
         error instanceof Error
           ? error.message
           : "Something went wrong. Please try again."
@@ -806,12 +830,6 @@ export default function ManagerDashboardPage() {
               {submitError && (
                 <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
                   {submitError}
-                </div>
-              )}
-
-              {submitSuccess && (
-                <div className="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-700">
-                  {submitSuccess}
                 </div>
               )}
 

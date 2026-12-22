@@ -1,5 +1,8 @@
 ﻿"use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+import { showToast } from "@/lib/toast";
+
 import { useEffect, useState } from "react";
 import {
   Store,
@@ -45,8 +48,6 @@ export default function ManagerStorePage() {
   const [submitting, setSubmitting] = useState(false);
   const [editing, setEditing] = useState(false);
   const [store, setStore] = useState<StoreInfo | null>(null);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
 
   const [form, setForm] = useState({
     name: "",
@@ -57,12 +58,11 @@ export default function ManagerStorePage() {
     category: "",
   });
 
-  const loadStore = async () => {
+  const loadStore = async (showSuccess = false) => {
     try {
       setLoading(true);
-      setError("");
 
-      const res = await fetch(`${API_BASE_URL}/api/manager/store`, {
+      const res = await apiFetch(`${API_BASE_URL}/api/manager/store`, {
         credentials: "include",
         cache: "no-store",
       });
@@ -88,8 +88,15 @@ export default function ManagerStorePage() {
           category: s.category || "",
         });
       }
+
+      if (showSuccess) {
+        showToast.success("Store status refreshed");
+      }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load store");
+      showToast.error(
+        "Failed to load store",
+        e instanceof Error ? e.message : "Please try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -109,9 +116,6 @@ export default function ManagerStorePage() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    setError("");
-    setSuccess("");
-
     if (
       !form.name.trim() ||
       !form.description.trim() ||
@@ -119,7 +123,7 @@ export default function ManagerStorePage() {
       !form.contactNumber.trim() ||
       !form.category.trim()
     ) {
-      setError("Please fill in all required fields.");
+      showToast.error("Missing required fields", "Please fill in all required fields.");
       return;
     }
 
@@ -131,7 +135,7 @@ export default function ManagerStorePage() {
         store.status === "active" &&
         (store.registrationStatus || "approved") === "approved";
 
-      const res = await fetch(`${API_BASE_URL}/api/manager/store`, {
+      const res = await apiFetch(`${API_BASE_URL}/api/manager/store`, {
         method: isUpdate ? "PUT" : "POST",
         credentials: "include",
         headers: {
@@ -151,16 +155,20 @@ export default function ManagerStorePage() {
         );
       }
 
-      setSuccess(
+      showToast.success(
+        isUpdate ? "Store information saved" : "Store application submitted",
         result.message ||
           (isUpdate
-            ? "Store details updated."
-            : "Store application submitted."),
+            ? "Your store details have been updated."
+            : "Your store is awaiting admin approval."),
       );
 
       await loadStore();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to submit");
+      showToast.error(
+        isUpdate ? "Failed to save store information" : "Failed to submit store application",
+        e instanceof Error ? e.message : "Failed to submit"
+      );
     } finally {
       setSubmitting(false);
     }
@@ -219,18 +227,6 @@ export default function ManagerStorePage() {
           </div>
         )}
       </div>
-
-      {error && (
-        <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
-          {error}
-        </div>
-      )}
-
-      {success && (
-        <div className="mb-5 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
-          {success}
-        </div>
-      )}
 
       {loading ? (
         <div className="flex min-h-[320px] items-center justify-center rounded-2xl border border-gray-100 bg-white shadow-sm">
@@ -323,7 +319,7 @@ export default function ManagerStorePage() {
 
             <button
               type="button"
-              onClick={loadStore}
+              onClick={() => loadStore(true)}
               className="mt-8 w-full rounded-xl border border-green-200 bg-white px-4 py-3 text-sm font-semibold text-green-800 transition hover:bg-green-50"
             >
               Refresh Status
@@ -357,11 +353,7 @@ export default function ManagerStorePage() {
 
               <button
                 type="button"
-                onClick={() => {
-                  setEditing((v) => !v);
-                  setError("");
-                  setSuccess("");
-                }}
+                onClick={() => setEditing((v) => !v)}
                 className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
               >
                 {editing ? "Cancel Edit" : "Edit Store Details"}

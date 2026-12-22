@@ -1,6 +1,8 @@
 
 "use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+
 import {
   useState,
   type FormEvent,
@@ -19,6 +21,7 @@ import Link from "next/link";
 
 import { authClient } from "@/lib/auth-client";
 import { normalizeRole } from "@/lib/auth-utils";
+import { showToast } from "@/lib/toast";
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
@@ -65,7 +68,9 @@ function CheckoutContent() {
     setError("");
 
     if (isBlocked) {
-      setError("Admins and store managers cannot buy products.");
+      const message = "Admins and store managers cannot buy products.";
+      setError(message);
+      showToast.error("Checkout unavailable", message);
       return;
     }
 
@@ -76,14 +81,16 @@ function CheckoutContent() {
       !formData.city.trim() ||
       !formData.area.trim()
     ) {
-      setError("Please complete all required delivery information.");
+      const message = "Please complete all required delivery information.";
+      setError(message);
+      showToast.warning("Missing delivery details", message);
       return;
     }
 
     try {
       setLoading(true);
 
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_URL}/api/payments/create-checkout-session`,
         {
           method: "POST",
@@ -125,13 +132,15 @@ function CheckoutContent() {
         throw new Error("Stripe checkout URL was not returned.");
       }
 
+      showToast.info("Redirecting to payment", "Secure Stripe checkout is opening.");
       window.location.href = checkoutUrl;
     } catch (err) {
-      setError(
+      const message =
         err instanceof Error
           ? err.message
-          : "Something went wrong. Please try again."
-      );
+          : "Something went wrong. Please try again.";
+      setError(message);
+      showToast.error("Checkout failed", message);
 
       setLoading(false);
     }

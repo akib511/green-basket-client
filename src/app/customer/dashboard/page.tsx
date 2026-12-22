@@ -1,5 +1,7 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -103,7 +105,7 @@ export default function CustomerDashboardPage() {
 
       setError("");
 
-      const orderResponse = await fetch(`${API_BASE_URL}/api/orders`, {
+      const orderResponse = await apiFetch(`${API_BASE_URL}/api/orders`, {
         credentials: "include",
         cache: "no-store",
       });
@@ -121,7 +123,7 @@ export default function CustomerDashboardPage() {
       const results = await Promise.allSettled([
         authFetchSession(),
         fetchCart(),
-        fetch(`${API_BASE_URL}/api/wishlist`, {
+        apiFetch(`${API_BASE_URL}/api/wishlist`, {
           credentials: "include",
           cache: "no-store",
         }),
@@ -824,7 +826,7 @@ export default function CustomerDashboardPage() {
 }
 
 function authFetchSession() {
-  return fetch(`${API_BASE_URL}/api/auth/get-session`, {
+  return apiFetch(`${API_BASE_URL}/api/auth/get-session`, {
     credentials: "include",
     cache: "no-store",
   });

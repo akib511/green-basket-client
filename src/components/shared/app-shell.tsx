@@ -7,6 +7,7 @@ import { MotionConfig } from "framer-motion";
 import NavbarClient from "@/components/shared/navbar-client";
 import Footer from "@/components/shared/footer";
 import AIAssistant from "@/components/ai/ai-assistant";
+import { Toaster } from "@/components/ui/toast";
 
 export default function AppShell({
   children,
@@ -29,6 +30,7 @@ export default function AppShell({
       {!isDashboard && <Footer />}
 
       <AIAssistant />
+      <Toaster />
     </div>
   );
 }

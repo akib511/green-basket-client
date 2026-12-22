@@ -1,5 +1,7 @@
 ﻿"use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -22,6 +24,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { showToast } from "@/lib/toast";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
@@ -134,7 +137,7 @@ export default function ManagerNotificationsPage() {
       if (showLoader) setRefreshing(true);
 
       try {
-        const response = await fetch(
+        const response = await apiFetch(
           `${API_BASE_URL}/api/manager/notifications?page=${page}&limit=${limit}${
             filter === "unread" ? "&unread=true" : ""
           }`,
@@ -152,7 +155,13 @@ export default function ManagerNotificationsPage() {
         setTotal(data.pagination?.total || 0);
         setError("");
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Something went wrong");
+        const message =
+          err instanceof Error ? err.message : "Something went wrong";
+
+        setError(message);
+        if (showLoader) {
+          showToast.error("Failed to refresh notifications", message);
+        }
       } finally {
         setLoading(false);
         setRefreshing(false);
@@ -172,7 +181,7 @@ export default function ManagerNotificationsPage() {
 
   const handleMarkAsRead = async (id: string) => {
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_BASE_URL}/api/manager/notifications/${id}/read`,
         { method: "PATCH", credentials: "include" }
       );
@@ -181,8 +190,12 @@ export default function ManagerNotificationsPage() {
         throw new Error(result.message || "Failed to mark as read");
       }
       await fetchNotifications();
+      showToast.success("Notification marked as read");
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Something went wrong");
+      showToast.error(
+        "Failed to mark notification as read",
+        err instanceof Error ? err.message : "Something went wrong"
+      );
     }
   };
 
@@ -194,7 +207,7 @@ export default function ManagerNotificationsPage() {
   const handleMarkAllAsRead = async () => {
     if (unreadCount === 0) return;
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_BASE_URL}/api/manager/notifications/read-all`,
         { method: "PATCH", credentials: "include" }
       );
@@ -203,14 +216,18 @@ export default function ManagerNotificationsPage() {
         throw new Error(result.message || "Failed to mark all as read");
       }
       await fetchNotifications();
+      showToast.success("All notifications marked as read");
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Something went wrong");
+      showToast.error(
+        "Failed to mark all as read",
+        err instanceof Error ? err.message : "Something went wrong"
+      );
     }
   };
 
   const handleDelete = async (id: string) => {
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_BASE_URL}/api/manager/notifications/${id}`,
         { method: "DELETE", credentials: "include" }
       );
@@ -219,8 +236,12 @@ export default function ManagerNotificationsPage() {
         throw new Error(result.message || "Failed to delete notification");
       }
       await fetchNotifications();
+      showToast.success("Notification deleted");
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Something went wrong");
+      showToast.error(
+        "Failed to delete notification",
+        err instanceof Error ? err.message : "Something went wrong"
+      );
     }
   };
 
@@ -232,7 +253,7 @@ export default function ManagerNotificationsPage() {
     if (!confirmed) return;
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/manager/notifications`, {
+      const response = await apiFetch(`${API_BASE_URL}/api/manager/notifications`, {
         method: "DELETE",
         credentials: "include",
       });
@@ -242,8 +263,12 @@ export default function ManagerNotificationsPage() {
       }
       setPage(1);
       await fetchNotifications();
+      showToast.success("All notifications deleted");
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Something went wrong");
+      showToast.error(
+        "Failed to delete notifications",
+        err instanceof Error ? err.message : "Something went wrong"
+      );
     }
   };
 

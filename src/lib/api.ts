@@ -1,3 +1,5 @@
+import { apiFetch } from "@/lib/api-fetch";
+import { authClient } from "@/lib/auth-client";
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
@@ -6,6 +8,7 @@ export interface ApiResponse<T> {
   message: string;
   data?: T;
   error?: string;
+  code?: string;
 }
 
 export interface ManagerContext {
@@ -99,7 +102,7 @@ export async function fetchManagerContext(): Promise<
   ApiResponse<ManagerContext>
 > {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/manager/me`, {
+    const response = await apiFetch(`${API_BASE_URL}/api/manager/me`, {
       credentials: "include",
     });
 
@@ -121,7 +124,7 @@ export async function fetchManagerDashboardStats(): Promise<
   ApiResponse<ManagerDashboardStats>
 > {
   try {
-    const response = await fetch(
+    const response = await apiFetch(
       `${API_BASE_URL}/api/manager/dashboard`,
       {
         credentials: "include",
@@ -145,7 +148,7 @@ export async function fetchManagerDashboardStats(): Promise<
 // Get Cart
 export async function fetchCart(): Promise<ApiResponse<CartData>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/cart`, {
+    const response = await apiFetch(`${API_BASE_URL}/api/cart`, {
       credentials: "include",
       cache: "no-store",
     });
@@ -166,7 +169,7 @@ export async function fetchUnreadNotificationCount(
 ): Promise<ApiResponse<NotificationUnreadCount>> {
   try {
     const base = role === "manager" || role === "admin" ? role : "customer";
-    const response = await fetch(
+    const response = await apiFetch(
       `${API_BASE_URL}/api/${base}/notifications/unread-count`,
       {
         credentials: "include",
@@ -193,7 +196,16 @@ export async function addToCart(
   quantity = 1,
 ): Promise<ApiResponse<CartData>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/cart/items`, {
+    const { data: activeSession } = await authClient.getSession();
+    if (!activeSession?.user) {
+      return {
+        success: false,
+        message: "Please log in to add products to your cart.",
+        code: "LOGIN_REQUIRED",
+      };
+    }
+
+    const response = await apiFetch(`${API_BASE_URL}/api/cart/items`, {
       method: "POST",
       credentials: "include",
       headers: {
@@ -227,7 +239,7 @@ export async function updateCartItem(
   quantity: number,
 ): Promise<ApiResponse<CartData>> {
   try {
-    const response = await fetch(
+    const response = await apiFetch(
       `${API_BASE_URL}/api/cart/items/${encodeURIComponent(productId)}`,
       {
         method: "PATCH",
@@ -263,7 +275,7 @@ export async function removeCartItem(
   productId: string,
 ): Promise<ApiResponse<CartData>> {
   try {
-    const response = await fetch(
+    const response = await apiFetch(
       `${API_BASE_URL}/api/cart/items/${encodeURIComponent(productId)}`,
       {
         method: "DELETE",
@@ -293,7 +305,7 @@ export async function removeCartItem(
 // Clear Cart
 export async function clearCart(): Promise<ApiResponse<CartData>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/cart`, {
+    const response = await apiFetch(`${API_BASE_URL}/api/cart`, {
       method: "DELETE",
       credentials: "include",
     });
@@ -338,7 +350,7 @@ export async function fetchSpecialOffers(): Promise<
   ApiResponse<{ products: SpecialOfferProduct[] }>
 > {
   try {
-    const response = await fetch(
+    const response = await apiFetch(
       `${API_BASE_URL}/api/shop/special-offers`,
       {
         credentials: "include",
@@ -385,7 +397,7 @@ export async function fetchPopularProducts(): Promise<
   }>
 > {
   try {
-    const response = await fetch(
+    const response = await apiFetch(
       `${API_BASE_URL}/api/shop/popular-products`,
       {
         credentials: "include",
@@ -432,7 +444,7 @@ export async function fetchFeaturedProducts(): Promise<
   }>
 > {
   try {
-    const response = await fetch(
+    const response = await apiFetch(
       `${API_BASE_URL}/api/shop/featured-products`,
       {
         credentials: "include",
@@ -469,7 +481,7 @@ export async function fetchTopCustomers(): Promise<
   }>
 > {
   try {
-    const response = await fetch(
+    const response = await apiFetch(
       `${API_BASE_URL}/api/shop/top-customers`,
       {
         credentials: "include",
@@ -505,7 +517,7 @@ export async function fetchHomeReviews(): Promise<
   ApiResponse<HomeReview[]>
 > {
   try {
-    const response = await fetch(
+    const response = await apiFetch(
       `${API_BASE_URL}/api/reviews/home`,
       {
         cache: "no-store",

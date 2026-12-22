@@ -24,6 +24,7 @@ import {
 } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { normalizeRole } from "@/lib/auth-utils";
+import { showToast } from "@/lib/toast";
 
 export default function CartPage() {
   const { data: session } = authClient.useSession();
@@ -43,7 +44,6 @@ export default function CartPage() {
   const [updatingProduct, setUpdatingProduct] = useState<string | null>(null);
   const [removingProduct, setRemovingProduct] = useState<string | null>(null);
   const [clearing, setClearing] = useState(false);
-  const [message, setMessage] = useState("");
 
   const loadCart = useCallback(async () => {
     try {
@@ -51,9 +51,11 @@ export default function CartPage() {
 
       if (result.success && result.data) {
         setCart(result.data);
+      } else {
+        showToast.error("Could not load cart", result.message || "Please try again.");
       }
     } catch {
-      setMessage("Unable to load your cart. Please try again.");
+      showToast.error("Could not load cart", "Unable to load your cart. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -77,7 +79,6 @@ export default function CartPage() {
     if (quantity < 1) return;
 
     setUpdatingProduct(productId);
-    setMessage("");
 
     try {
       const result = await updateCartItem(productId, quantity);
@@ -85,11 +86,12 @@ export default function CartPage() {
       if (result.success) {
         await loadCart();
         window.dispatchEvent(new Event("cart-updated"));
+        showToast.success("Cart updated", "Item quantity has been updated.");
       } else {
-        setMessage(result.message || "Unable to update quantity.");
+        showToast.error("Could not update cart", result.message || "Unable to update quantity.");
       }
     } catch {
-      setMessage("Something went wrong. Please try again.");
+      showToast.error("Could not update cart", "Something went wrong. Please try again.");
     } finally {
       setUpdatingProduct(null);
     }
@@ -97,7 +99,6 @@ export default function CartPage() {
 
   const handleRemove = async (productId: string) => {
     setRemovingProduct(productId);
-    setMessage("");
 
     try {
       const result = await removeCartItem(productId);
@@ -105,11 +106,12 @@ export default function CartPage() {
       if (result.success) {
         await loadCart();
         window.dispatchEvent(new Event("cart-updated"));
+        showToast.success("Item removed", "The item was removed from your cart.");
       } else {
-        setMessage(result.message || "Unable to remove product.");
+        showToast.error("Could not remove item", result.message || "Unable to remove product.");
       }
     } catch {
-      setMessage("Something went wrong. Please try again.");
+      showToast.error("Could not remove item", "Something went wrong. Please try again.");
     } finally {
       setRemovingProduct(null);
     }
@@ -121,7 +123,6 @@ export default function CartPage() {
     }
 
     setClearing(true);
-    setMessage("");
 
     try {
       const result = await clearCart();
@@ -129,11 +130,12 @@ export default function CartPage() {
       if (result.success) {
         await loadCart();
         window.dispatchEvent(new Event("cart-updated"));
+        showToast.success("Cart cleared", "All items were removed from your cart.");
       } else {
-        setMessage(result.message || "Unable to clear cart.");
+        showToast.error("Could not clear cart", result.message || "Unable to clear cart.");
       }
     } catch {
-      setMessage("Something went wrong. Please try again.");
+      showToast.error("Could not clear cart", "Something went wrong. Please try again.");
     } finally {
       setClearing(false);
     }
@@ -201,11 +203,6 @@ export default function CartPage() {
           </div>
         </div>
 
-        {message && (
-          <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
-            {message}
-          </div>
-        )}
 
         {cart.items.length === 0 ? (
           <div className="rounded-3xl border border-green-100 bg-white px-6 py-16 text-center shadow-sm">

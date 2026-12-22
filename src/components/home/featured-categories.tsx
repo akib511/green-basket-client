@@ -1,5 +1,7 @@
 ﻿"use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -110,7 +112,7 @@ export default function FeaturedCategories() {
 
     async function loadCategories() {
       try {
-        const res = await fetch(`${API_BASE_URL}/api/categories`, {
+        const res = await apiFetch(`${API_BASE_URL}/api/categories`, {
           cache: "no-store",
         });
 

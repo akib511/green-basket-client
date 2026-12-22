@@ -13,6 +13,8 @@ import {
   Loader2,
   Store,
   Leaf,
+  AlertTriangle,
+  X,
 } from "lucide-react";
 
 import {
@@ -22,6 +24,12 @@ import {
   clearCart,
   type CartData,
 } from "@/lib/api";
+import { showToast } from "@/lib/toast";
+
+type PendingAction =
+  | { type: "remove"; productId: string; productName: string }
+  | { type: "clear" }
+  | null;
 
 export default function CartPage() {
   const [cart, setCart] = useState<CartData>({
@@ -35,7 +43,9 @@ export default function CartPage() {
   const [updatingProduct, setUpdatingProduct] = useState<string | null>(null);
   const [removingProduct, setRemovingProduct] = useState<string | null>(null);
   const [clearing, setClearing] = useState(false);
-  const [message, setMessage] = useState("");
+  const [pendingAction, setPendingAction] = useState<PendingAction>(null);
+
+  const isDeleting = removingProduct !== null || clearing;
 
   const loadCart = useCallback(async () => {
     try {
@@ -43,9 +53,17 @@ export default function CartPage() {
 
       if (result.success && result.data) {
         setCart(result.data);
+      } else {
+        showToast.error(
+          "Could not load cart",
+          result.message || "Please try again.",
+        );
       }
     } catch {
-      setMessage("Unable to load your cart. Please try again.");
+      showToast.error(
+        "Could not load cart",
+        "Unable to load your cart. Please try again.",
+      );
     } finally {
       setLoading(false);
     }
@@ -68,7 +86,6 @@ export default function CartPage() {
     if (quantity < 1) return;
 
     setUpdatingProduct(productId);
-    setMessage("");
 
     try {
       const result = await updateCartItem(productId, quantity);
@@ -76,11 +93,18 @@ export default function CartPage() {
       if (result.success) {
         await loadCart();
         window.dispatchEvent(new Event("cart-updated"));
+        showToast.success("Cart updated", "Item quantity has been updated.");
       } else {
-        setMessage(result.message || "Unable to update quantity.");
+        showToast.error(
+          "Could not update cart",
+          result.message || "Unable to update quantity.",
+        );
       }
     } catch {
-      setMessage("Something went wrong. Please try again.");
+      showToast.error(
+        "Could not update cart",
+        "Something went wrong. Please try again.",
+      );
     } finally {
       setUpdatingProduct(null);
     }
@@ -88,46 +112,73 @@ export default function CartPage() {
 
   const handleRemove = async (productId: string) => {
     setRemovingProduct(productId);
-    setMessage("");
 
     try {
       const result = await removeCartItem(productId);
 
       if (result.success) {
+        setPendingAction(null);
         await loadCart();
         window.dispatchEvent(new Event("cart-updated"));
+        showToast.success(
+          "Item removed",
+          "The item was removed from your cart.",
+        );
       } else {
-        setMessage(result.message || "Unable to remove product.");
+        showToast.error(
+          "Could not remove item",
+          result.message || "Unable to remove product.",
+        );
       }
     } catch {
-      setMessage("Something went wrong. Please try again.");
+      showToast.error(
+        "Could not remove item",
+        "Something went wrong. Please try again.",
+      );
     } finally {
       setRemovingProduct(null);
     }
   };
 
   const handleClearCart = async () => {
-    if (!window.confirm("Are you sure you want to clear your cart?")) {
-      return;
-    }
-
     setClearing(true);
-    setMessage("");
 
     try {
       const result = await clearCart();
 
       if (result.success) {
+        setPendingAction(null);
         await loadCart();
         window.dispatchEvent(new Event("cart-updated"));
+        showToast.success(
+          "Cart cleared",
+          "All items were removed from your cart.",
+        );
       } else {
-        setMessage(result.message || "Unable to clear cart.");
+        showToast.error(
+          "Could not clear cart",
+          result.message || "Unable to clear cart.",
+        );
       }
     } catch {
-      setMessage("Something went wrong. Please try again.");
+      showToast.error(
+        "Could not clear cart",
+        "Something went wrong. Please try again.",
+      );
     } finally {
       setClearing(false);
     }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!pendingAction || isDeleting) return;
+
+    if (pendingAction.type === "remove") {
+      await handleRemove(pendingAction.productId);
+      return;
+    }
+
+    await handleClearCart();
   };
 
   if (loading) {
@@ -169,12 +220,6 @@ export default function CartPage() {
           </div>
         </div>
 
-        {message && (
-          <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
-            {message}
-          </div>
-        )}
-
         {cart.items.length === 0 ? (
           <div className="rounded-3xl border border-green-100 bg-white px-6 py-16 text-center shadow-sm">
             <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-green-50 text-green-600">
@@ -214,15 +259,11 @@ export default function CartPage() {
                 </div>
 
                 <button
-                  onClick={handleClearCart}
-                  disabled={clearing}
+                  onClick={() => setPendingAction({ type: "clear" })}
+                  disabled={clearing || removingProduct !== null}
                   className="flex items-center gap-1.5 text-xs font-semibold text-red-500 transition hover:text-red-700 disabled:opacity-50"
                 >
-                  {clearing ? (
-                    <Loader2 size={15} className="animate-spin" />
-                  ) : (
-                    <Trash2 size={15} />
-                  )}
+                  <Trash2 size={15} />
                   Clear Cart
                 </button>
               </div>
@@ -283,7 +324,8 @@ export default function CartPage() {
                             }
                             disabled={
                               item.quantity <= 1 ||
-                              updatingProduct === item.productId
+                              updatingProduct === item.productId ||
+                              isDeleting
                             }
                             aria-label="Decrease quantity"
                             className="flex h-9 w-9 items-center justify-center text-gray-600 transition hover:bg-green-50 disabled:opacity-30"
@@ -309,7 +351,9 @@ export default function CartPage() {
                                 item.quantity + 1,
                               )
                             }
-                            disabled={updatingProduct === item.productId}
+                            disabled={
+                              updatingProduct === item.productId || isDeleting
+                            }
                             aria-label="Increase quantity"
                             className="flex h-9 w-9 items-center justify-center text-gray-600 transition hover:bg-green-50 disabled:opacity-30"
                           >
@@ -323,16 +367,21 @@ export default function CartPage() {
                           </span>
 
                           <button
-                            onClick={() => handleRemove(item.productId)}
-                            disabled={removingProduct === item.productId}
+                            onClick={() =>
+                              setPendingAction({
+                                type: "remove",
+                                productId: item.productId,
+                                productName: item.productName,
+                              })
+                            }
+                            disabled={
+                              isDeleting ||
+                              updatingProduct === item.productId
+                            }
                             aria-label={`Remove ${item.productName}`}
                             className="flex h-9 w-9 items-center justify-center rounded-lg text-red-400 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
                           >
-                            {removingProduct === item.productId ? (
-                              <Loader2 size={17} className="animate-spin" />
-                            ) : (
-                              <Trash2 size={17} />
-                            )}
+                            <Trash2 size={17} />
                           </button>
                         </div>
                       </div>
@@ -418,6 +467,103 @@ export default function CartPage() {
           </div>
         )}
       </div>
+
+      {/* Delete Confirmation Dialog */}
+      {pendingAction && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 px-4 py-6 backdrop-blur-sm"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !isDeleting) {
+              setPendingAction(null);
+            }
+          }}
+        >
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="cart-delete-title"
+            aria-describedby="cart-delete-description"
+            className="relative w-full max-w-md animate-in fade-in zoom-in-95 rounded-3xl border border-gray-100 bg-white p-6 shadow-2xl duration-200 sm:p-7"
+          >
+            <button
+              type="button"
+              onClick={() => setPendingAction(null)}
+              disabled={isDeleting}
+              aria-label="Close dialog"
+              className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 disabled:opacity-40"
+            >
+              <X size={19} />
+            </button>
+
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-red-50 text-red-500">
+              <AlertTriangle size={30} />
+            </div>
+
+            <div className="mt-5 text-center">
+              <h2
+                id="cart-delete-title"
+                className="text-xl font-extrabold text-gray-900"
+              >
+                {pendingAction.type === "clear"
+                  ? "Clear Your Cart?"
+                  : "Remove from Cart?"}
+              </h2>
+
+              <p
+                id="cart-delete-description"
+                className="mx-auto mt-3 max-w-sm text-sm leading-6 text-gray-500"
+              >
+                {pendingAction.type === "clear" ? (
+                  <>
+                    Are you sure you want to remove all products from your
+                    shopping cart? This action cannot be undone.
+                  </>
+                ) : (
+                  <>
+                    Are you sure you want to remove{" "}
+                    <span className="font-semibold text-gray-800">
+                      {pendingAction.productName}
+                    </span>{" "}
+                    from your shopping cart? This action cannot be undone.
+                  </>
+                )}
+              </p>
+            </div>
+
+            <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row">
+              <button
+                type="button"
+                onClick={() => setPendingAction(null)}
+                disabled={isDeleting}
+                className="flex h-12 flex-1 items-center justify-center rounded-xl border border-gray-200 bg-white px-4 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                onClick={handleConfirmDelete}
+                disabled={isDeleting}
+                className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-red-500 px-4 text-sm font-bold text-white shadow-md shadow-red-500/20 transition hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isDeleting ? (
+                  <>
+                    <Loader2 size={17} className="animate-spin" />
+                    Deleting...
+                  </>
+                ) : (
+                  <>
+                    <Trash2 size={17} />
+                    {pendingAction.type === "clear"
+                      ? "Clear Cart"
+                      : "Delete"}
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -91,7 +93,7 @@ export default function CustomerTrackingPage() {
       setLoading(true);
       setError("");
 
-      const response = await fetch("http://localhost:5000/api/orders", {
+      const response = await apiFetch("http://localhost:5000/api/orders", {
         credentials: "include",
       });
 

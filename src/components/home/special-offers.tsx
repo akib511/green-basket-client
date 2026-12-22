@@ -1,5 +1,7 @@
 ﻿"use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight, Check, Eye, Heart, ShoppingBag } from "lucide-react";
@@ -10,6 +12,9 @@ import {
   fetchSpecialOffers,
   type SpecialOfferProduct,
 } from "@/lib/api";
+import { useAuthGuard } from "@/lib/auth-guard";
+import { showToast } from "@/lib/toast";
+import ProductLink from "@/components/shared/product-link";
 
 type OfferItem = SpecialOfferProduct & {
   discountPercentage: number;
@@ -75,7 +80,7 @@ function ProductCard({
   return (
     <div className="group relative flex h-full min-w-0 flex-col justify-between bg-white p-2 transition-colors duration-200 hover:bg-[#FCFDFC] sm:p-3 lg:p-4">
       {/* Mobile e height kom, Desktop e স্বাভাবিক aspect ratio */}
-      <Link
+      <ProductLink
         href={`/shop/${product._id}`}
         className="relative block aspect-[4/3] w-full max-h-[110px] overflow-hidden rounded-lg bg-[#F7F9F6] sm:max-h-[140px] lg:max-h-[165px]"
       >
@@ -98,16 +103,16 @@ function ProductCard({
             No image
           </div>
         )}
-      </Link>
+      </ProductLink>
 
       <div className="mt-2 flex items-end justify-between gap-1.5 sm:mt-2.5 sm:gap-2">
         <div className="min-w-0 flex-1">
-          <Link
+          <ProductLink
             href={`/shop/${product._id}`}
             className="block truncate text-[11px] font-normal text-[#4D4D4D] transition-colors group-hover:text-[#00B207] sm:text-[13px]"
           >
             {product.name}
-          </Link>
+          </ProductLink>
 
           <div className="mt-0.5 flex min-h-[18px] flex-wrap items-baseline gap-1 sm:min-h-[22px] sm:gap-1.5">
             <span className="text-[12px] font-semibold text-[#1A1A1A] sm:text-[15px]">
@@ -166,7 +171,7 @@ function FeaturedProduct({
   return (
     <div className="group relative flex h-full flex-col justify-between border-b border-r border-[#E6E6E6] bg-white p-3 sm:p-4 lg:p-5">
       {/* Mobile e min-h[140px], Desktop e flex-1 niye 3 ro er sathe match korbe */}
-      <Link
+      <ProductLink
         href={`/shop/${product._id}`}
         className="relative block min-h-[150px] w-full flex-1 overflow-hidden rounded-xl bg-[#F7F9F6] sm:min-h-[200px] lg:min-h-[260px]"
       >
@@ -193,7 +198,7 @@ function FeaturedProduct({
             No image available
           </div>
         )}
-      </Link>
+      </ProductLink>
 
       {/* Action Buttons Row */}
       <div className="mt-2.5 flex items-center gap-1.5 sm:mt-3.5 sm:gap-2.5">
@@ -236,23 +241,23 @@ function FeaturedProduct({
           )}
         </button>
 
-        <Link
+        <ProductLink
           href={`/shop/${product._id}`}
           aria-label={`View ${product.name}`}
           className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F2F2F2] text-[#1A1A1A] transition hover:bg-[#00B207] hover:text-white sm:h-9 sm:w-9 lg:h-10 lg:w-10"
         >
           <Eye size={15} className="sm:h-[16px] sm:w-[16px] lg:h-[17px] lg:w-[17px]" />
-        </Link>
+        </ProductLink>
       </div>
 
       {/* Product Title & Price */}
       <div className="mt-2.5 pb-0.5 text-center sm:mt-3.5 sm:pb-1">
-        <Link
+        <ProductLink
           href={`/shop/${product._id}`}
           className="block truncate text-[13px] font-medium text-[#1A1A1A] transition hover:text-[#00B207] sm:text-base lg:text-lg"
         >
           {product.name}
-        </Link>
+        </ProductLink>
 
         <div className="mt-0.5 flex items-center justify-center gap-1.5 sm:mt-1 sm:gap-2">
           <span className="text-[13px] font-semibold text-[#1A1A1A] sm:text-base lg:text-xl">
@@ -280,6 +285,8 @@ function ProductSkeleton() {
 }
 
 export default function SpecialOffers() {
+  const { requireLogin, session } = useAuthGuard();
+  const userRole = (session?.user as { role?: string } | undefined)?.role;
   const [products, setProducts] = useState<OfferItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [wishlistIds, setWishlistIds] = useState<string[]>([]);
@@ -316,7 +323,7 @@ export default function SpecialOffers() {
 
         if (offerList.length < 15) {
           try {
-            const shopRes = await fetch(
+            const shopRes = await apiFetch(
               `${API_BASE_URL}/api/shop/products?limit=20`,
               { credentials: "include", cache: "no-store" },
             );
@@ -371,6 +378,12 @@ export default function SpecialOffers() {
   }, []);
 
   const handleToggleWishlist = (productId: string) => {
+    if (!requireLogin("Please log in to save items to your wishlist.")) return;
+    if (userRole === "manager" || userRole === "admin") {
+      showToast.error("Unavailable", "Managers and admins cannot use wishlist/favorites.");
+      return;
+    }
+
     setWishlistIds((prev) =>
       prev.includes(productId)
         ? prev.filter((id) => id !== productId)
@@ -380,6 +393,11 @@ export default function SpecialOffers() {
 
   const handleAddToCart = async (productId: string) => {
     if (addingIds.includes(productId)) return;
+    if (!requireLogin("Please log in to add products to your cart.")) return;
+    if (userRole === "manager" || userRole === "admin") {
+      showToast.error("Unavailable", "Managers and admins cannot buy or add products to the cart.");
+      return;
+    }
 
     setAddingIds((prev) => [...prev, productId]);
     try {
@@ -388,9 +406,12 @@ export default function SpecialOffers() {
         setAddedIds((prev) =>
           prev.includes(productId) ? prev : [...prev, productId],
         );
+        showToast.success("Added to cart", "Product added to your cart.");
         window.setTimeout(() => {
           setAddedIds((prev) => prev.filter((id) => id !== productId));
         }, 1800);
+      } else if (result.code !== "LOGIN_REQUIRED") {
+        showToast.error("Could not add to cart", result.message);
       }
     } finally {
       setAddingIds((prev) => prev.filter((id) => id !== productId));

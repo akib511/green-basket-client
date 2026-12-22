@@ -1,5 +1,8 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+import { showToast } from "@/lib/toast";
+
 import {
   useCallback,
   useEffect,
@@ -13,7 +16,6 @@ import {
   AlertTriangle,
   XCircle,
   Search,
-  Plus,
   SlidersHorizontal,
   Pencil,
   Trash2,
@@ -23,7 +25,6 @@ import {
   ShoppingBasket,
   Loader2,
   AlertCircle,
-  RefreshCw,
   X,
   ChevronLeft,
   ChevronRight,
@@ -129,6 +130,7 @@ const formatCurrency = (amount: number) =>
 export default function ProductsPage() {
   const searchParams = useSearchParams();
   const highlightId = (searchParams.get("highlight") || "").trim();
+
   const [highlightedId, setHighlightedId] = useState("");
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -148,6 +150,9 @@ export default function ProductsPage() {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState("");
+
+  const [deleteTarget, setDeleteTarget] =
+    useState<Product | null>(null);
 
   const [modal, setModal] = useState<
     "add" | "edit" | "view" | null
@@ -176,7 +181,7 @@ export default function ProductsPage() {
         status: statusFilter,
       });
 
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_URL}/api/admin/products?${params.toString()}`,
         {
           method: "GET",
@@ -226,28 +231,88 @@ export default function ProductsPage() {
     return () => clearTimeout(timer);
   }, [fetchProducts]);
 
+  // ============================================
+  // Highlight Product
+  // ============================================
+
   useEffect(() => {
     if (!highlightId || loading || products.length === 0) return;
+
     const found = products.find((p) => p.id === highlightId);
+
     if (!found) {
       (async () => {
         const totalPages = Number(pagination.totalPages || 1);
-        for (let p=1; p<=totalPages; p++) {
+
+        for (let p = 1; p <= totalPages; p++) {
           if (p === pagination.currentPage) continue;
-          const params = new URLSearchParams({ page:String(p), limit:String(pagination.limit), search, category:categoryFilter, status:statusFilter });
-          const res = await fetch(`${API_URL}/api/admin/products?${params.toString()}`, { credentials:"include", cache:"no-store" });
-          const json = await res.json().catch(()=>null);
+
+          const params = new URLSearchParams({
+            page: String(p),
+            limit: String(pagination.limit),
+            search,
+            category: categoryFilter,
+            status: statusFilter,
+          });
+
+          const res = await apiFetch(
+            `${API_URL}/api/admin/products?${params.toString()}`,
+            {
+              credentials: "include",
+              cache: "no-store",
+            }
+          );
+
+          const json = await res.json().catch(() => null);
           const list = (json?.data?.products || []) as Product[];
-          if (res.ok && json?.success && list.some((x)=>x.id===highlightId)) { setPagination(prev=>({...prev,currentPage:p})); return; }
+
+          if (
+            res.ok &&
+            json?.success &&
+            list.some((x) => x.id === highlightId)
+          ) {
+            setPagination((prev) => ({
+              ...prev,
+              currentPage: p,
+            }));
+            return;
+          }
         }
       })();
+
       return;
     }
+
     setHighlightedId(highlightId);
-    const timer = window.setTimeout(() => document.getElementById(`product-${highlightId}`)?.scrollIntoView({behavior:"smooth", block:"center"}), 150);
-    const clear = window.setTimeout(() => setHighlightedId(""), 5000);
-    return () => { window.clearTimeout(timer); window.clearTimeout(clear); };
-  }, [highlightId, loading, products, pagination.totalPages, pagination.currentPage, pagination.limit, search, categoryFilter, statusFilter]);
+
+    const timer = window.setTimeout(() => {
+      document
+        .getElementById(`product-${highlightId}`)
+        ?.scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+        });
+    }, 150);
+
+    const clear = window.setTimeout(() => {
+      setHighlightedId("");
+    }, 5000);
+
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(clear);
+    };
+  }, [
+    highlightId,
+    loading,
+    products,
+    pagination.totalPages,
+    pagination.currentPage,
+    pagination.limit,
+    search,
+    categoryFilter,
+    statusFilter,
+  ]);
 
   // ============================================
   // Fetch Approved Stores
@@ -255,7 +320,7 @@ export default function ProductsPage() {
 
   const fetchStores = useCallback(async () => {
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_URL}/api/admin/stores`,
         {
           method: "GET",
@@ -312,7 +377,7 @@ export default function ProductsPage() {
       setSelectedProduct(null);
       setFormError("");
 
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_URL}/api/admin/products/${id}`,
         {
           method: "GET",
@@ -333,7 +398,8 @@ export default function ProductsPage() {
     } catch (err) {
       setModal(null);
 
-      alert(
+      showToast.error(
+        "Unable to load product",
         err instanceof Error
           ? err.message
           : "Unable to load product details"
@@ -361,7 +427,7 @@ export default function ProductsPage() {
       setSaving(true);
       setFormError("");
 
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_URL}/api/admin/products/${id}`,
         {
           method: "GET",
@@ -400,7 +466,8 @@ export default function ProductsPage() {
 
       setModal("edit");
     } catch (err) {
-      alert(
+      showToast.error(
+        "Unable to load product",
         err instanceof Error
           ? err.message
           : "Unable to load product"
@@ -414,7 +481,9 @@ export default function ProductsPage() {
   // Save Product
   // ============================================
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (
+    event: FormEvent<HTMLFormElement>
+  ) => {
     event.preventDefault();
 
     setFormError("");
@@ -491,7 +560,7 @@ export default function ProductsPage() {
         ? `${API_URL}/api/admin/products/${selectedProduct?.id}`
         : `${API_URL}/api/admin/products`;
 
-      const response = await fetch(url, {
+      const response = await apiFetch(url, {
         method: isEditing ? "PUT" : "POST",
         credentials: "include",
         headers: {
@@ -512,10 +581,11 @@ export default function ProductsPage() {
       setSelectedProduct(null);
       setForm(emptyForm);
 
-      alert(
+      showToast.success(
+        isEditing ? "Product Updated" : "Product Created",
         isEditing
-          ? "Product updated successfully!"
-          : "Product created successfully!"
+          ? `${payload.name} has been updated successfully.`
+          : `${payload.name} has been created successfully.`
       );
 
       if (!isEditing) {
@@ -539,21 +609,27 @@ export default function ProductsPage() {
   };
 
   // ============================================
-  // Delete Product
+  // Delete Product - Open Dialog
   // ============================================
 
-  const deleteProduct = async (id: string, name: string) => {
-    const confirmed = window.confirm(
-      `Are you sure you want to delete "${name}"? This action cannot be undone.`
-    );
+  const deleteProduct = (product: Product) => {
+    setDeleteTarget(product);
+  };
 
-    if (!confirmed) return;
+  // ============================================
+  // Confirm Delete Product
+  // ============================================
+
+  const confirmDeleteProduct = async () => {
+    if (!deleteTarget || deletingId) return;
+
+    const product = deleteTarget;
 
     try {
-      setDeletingId(id);
+      setDeletingId(product.id);
 
-      const response = await fetch(
-        `${API_URL}/api/admin/products/${id}`,
+      const response = await apiFetch(
+        `${API_URL}/api/admin/products/${product.id}`,
         {
           method: "DELETE",
           credentials: "include",
@@ -568,11 +644,17 @@ export default function ProductsPage() {
         );
       }
 
-      alert("Product deleted successfully!");
+      setDeleteTarget(null);
+
+      showToast.success(
+        "Product Deleted",
+        `${product.name} has been deleted successfully.`
+      );
 
       await fetchProducts();
     } catch (err) {
-      alert(
+      showToast.error(
+        "Delete Failed",
         err instanceof Error
           ? err.message
           : "Unable to delete product"
@@ -634,8 +716,6 @@ export default function ProductsPage() {
 
   return (
     <div className="space-y-7 pb-8">
-  
-
       {/* Summary Cards */}
       <section className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-4">
         {summaryCards.map((card) => {
@@ -653,7 +733,10 @@ export default function ProductsPage() {
                   <Icon size={21} />
                 </div>
 
-                <ArrowUpRight size={18} className="text-gray-300" />
+                <ArrowUpRight
+                  size={18}
+                  className="text-gray-300"
+                />
               </div>
 
               <p className="mt-5 text-sm font-medium text-gray-500">
@@ -780,10 +863,13 @@ export default function ProductsPage() {
           </div>
         </div>
 
-        {/* Loading */}
+        {/* Loading / Error / Product List */}
         {loading ? (
           <div className="flex min-h-[300px] flex-col items-center justify-center gap-3">
-            <Loader2 size={30} className="animate-spin text-green-600" />
+            <Loader2
+              size={30}
+              className="animate-spin text-green-600"
+            />
 
             <p className="text-sm text-gray-400">
               Loading products...
@@ -797,7 +883,9 @@ export default function ProductsPage() {
               Unable to load products
             </p>
 
-            <p className="mt-1 text-xs text-gray-400">{error}</p>
+            <p className="mt-1 text-xs text-gray-400">
+              {error}
+            </p>
 
             <button
               onClick={fetchProducts}
@@ -818,7 +906,9 @@ export default function ProductsPage() {
                     <th className="px-5 py-4">Price</th>
                     <th className="px-5 py-4">Stock</th>
                     <th className="px-5 py-4">Status</th>
-                    <th className="px-5 py-4 text-right">Actions</th>
+                    <th className="px-5 py-4 text-right">
+                      Actions
+                    </th>
                   </tr>
                 </thead>
 
@@ -827,7 +917,11 @@ export default function ProductsPage() {
                     <tr
                       id={`product-${product.id}`}
                       key={product.id}
-                      className={`transition hover:bg-gray-50/70 ${highlightedId === product.id ? "border border-orange-300 bg-orange-50" : ""}`}
+                      className={`transition hover:bg-gray-50/70 ${
+                        highlightedId === product.id
+                          ? "border border-orange-300 bg-orange-50"
+                          : ""
+                      }`}
                     >
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-3">
@@ -871,7 +965,10 @@ export default function ProductsPage() {
 
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-2">
-                          <Boxes size={15} className="text-gray-400" />
+                          <Boxes
+                            size={15}
+                            className="text-gray-400"
+                          />
 
                           <span
                             className={`text-sm font-semibold ${
@@ -916,15 +1013,16 @@ export default function ProductsPage() {
                           </button>
 
                           <button
-                            onClick={() =>
-                              deleteProduct(product.id, product.name)
-                            }
-                            disabled={deletingId === product.id}
+                            onClick={() => deleteProduct(product)}
+                            disabled={!!deletingId}
                             title="Delete Product"
                             className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
                           >
                             {deletingId === product.id ? (
-                              <Loader2 size={15} className="animate-spin" />
+                              <Loader2
+                                size={15}
+                                className="animate-spin"
+                              />
                             ) : (
                               <Trash2 size={15} />
                             )}
@@ -936,9 +1034,15 @@ export default function ProductsPage() {
 
                   {products.length === 0 && (
                     <tr>
-                      <td colSpan={7} className="px-5 py-16 text-center">
+                      <td
+                        colSpan={7}
+                        className="px-5 py-16 text-center"
+                      >
                         <div className="flex flex-col items-center">
-                          <Package size={35} className="text-gray-300" />
+                          <Package
+                            size={35}
+                            className="text-gray-300"
+                          />
 
                           <h3 className="mt-3 font-semibold text-gray-800">
                             No products found
@@ -958,8 +1062,8 @@ export default function ProductsPage() {
             {/* Pagination */}
             <div className="flex flex-col justify-between gap-3 border-t border-gray-100 px-5 py-4 sm:flex-row sm:items-center">
               <p className="text-sm text-gray-500">
-                Showing {products.length} of {pagination.totalProducts}{" "}
-                products
+                Showing {products.length} of{" "}
+                {pagination.totalProducts} products
               </p>
 
               <div className="flex items-center gap-2">
@@ -1091,28 +1195,36 @@ export default function ProductsPage() {
 
                     <div className="grid gap-4 rounded-xl border border-gray-100 p-4 sm:grid-cols-2">
                       <div>
-                        <p className="text-xs text-gray-400">Category</p>
+                        <p className="text-xs text-gray-400">
+                          Category
+                        </p>
                         <p className="mt-1 text-sm font-semibold text-gray-800">
                           {selectedProduct.category}
                         </p>
                       </div>
 
                       <div>
-                        <p className="text-xs text-gray-400">Store</p>
+                        <p className="text-xs text-gray-400">
+                          Store
+                        </p>
                         <p className="mt-1 text-sm font-semibold text-gray-800">
                           {selectedProduct.store}
                         </p>
                       </div>
 
                       <div>
-                        <p className="text-xs text-gray-400">Regular Price</p>
+                        <p className="text-xs text-gray-400">
+                          Regular Price
+                        </p>
                         <p className="mt-1 text-sm font-semibold text-gray-800">
                           {formatCurrency(selectedProduct.price)}
                         </p>
                       </div>
 
                       <div>
-                        <p className="text-xs text-gray-400">Discount Price</p>
+                        <p className="text-xs text-gray-400">
+                          Discount Price
+                        </p>
                         <p className="mt-1 text-sm font-semibold text-green-700">
                           {selectedProduct.discountPrice
                             ? formatCurrency(selectedProduct.discountPrice)
@@ -1121,14 +1233,18 @@ export default function ProductsPage() {
                       </div>
 
                       <div>
-                        <p className="text-xs text-gray-400">Available Stock</p>
+                        <p className="text-xs text-gray-400">
+                          Available Stock
+                        </p>
                         <p className="mt-1 text-sm font-semibold text-gray-800">
                           {selectedProduct.stock} {selectedProduct.unit}
                         </p>
                       </div>
 
                       <div>
-                        <p className="text-xs text-gray-400">Product ID</p>
+                        <p className="text-xs text-gray-400">
+                          Product ID
+                        </p>
                         <p className="mt-1 break-all text-sm font-semibold text-gray-800">
                           {selectedProduct.id}
                         </p>
@@ -1221,7 +1337,10 @@ export default function ProductsPage() {
                       <option value="">Select Category</option>
 
                       {categories.map((category) => (
-                        <option key={category.id} value={category.id}>
+                        <option
+                          key={category.id}
+                          value={category.id}
+                        >
                           {category.name}
                         </option>
                       ))}
@@ -1252,7 +1371,9 @@ export default function ProductsPage() {
                             key={store._id}
                             value={store._id}
                           >
-                            {store.name || store.storeName || "Unnamed Store"}
+                            {store.name ||
+                              store.storeName ||
+                              "Unnamed Store"}
                           </option>
                         ))}
                       </select>
@@ -1410,7 +1531,10 @@ export default function ProductsPage() {
                   >
                     {saving ? (
                       <>
-                        <Loader2 size={16} className="animate-spin" />
+                        <Loader2
+                          size={16}
+                          className="animate-spin"
+                        />
                         Saving...
                       </>
                     ) : (
@@ -1425,6 +1549,62 @@ export default function ProductsPage() {
                 </div>
               </form>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Dialog */}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-600">
+              <Trash2 size={26} />
+            </div>
+
+            <h2 className="mt-5 text-xl font-bold text-gray-900">
+              Delete Product?
+            </h2>
+
+            <p className="mt-2 text-sm leading-6 text-gray-500">
+              Are you sure you want to delete{" "}
+              <span className="font-semibold text-gray-800">
+                {deleteTarget.name}
+              </span>
+              ? This action cannot be undone.
+            </p>
+
+            <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                disabled={!!deletingId}
+                onClick={() => setDeleteTarget(null)}
+                className="rounded-xl border border-gray-200 px-5 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-50 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                disabled={!!deletingId}
+                onClick={confirmDeleteProduct}
+                className="flex items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {deletingId ? (
+                  <>
+                    <Loader2
+                      size={16}
+                      className="animate-spin"
+                    />
+                    Deleting...
+                  </>
+                ) : (
+                  <>
+                    <Trash2 size={16} />
+                    Delete Product
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </div>
       )}

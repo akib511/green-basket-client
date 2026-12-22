@@ -1,5 +1,7 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -19,6 +21,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { showToast } from "@/lib/toast";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
@@ -120,7 +123,7 @@ export default function CustomerNotificationsPage() {
       }
 
       try {
-        const response = await fetch(
+        const response = await apiFetch(
           `${API_BASE_URL}/api/customer/notifications?page=${page}&limit=${limit}${
             filter === "unread" ? "&unread=true" : ""
           }`,
@@ -145,11 +148,12 @@ export default function CustomerNotificationsPage() {
         setTotal(data.pagination?.total || 0);
         setError("");
       } catch (err) {
-        setError(
+        const message =
           err instanceof Error
             ? err.message
-            : "Something went wrong",
-        );
+            : "Something went wrong";
+        setError(message);
+        showToast.error("Could not load notifications", message);
       } finally {
         setLoading(false);
         setRefreshing(false);
@@ -174,7 +178,7 @@ export default function CustomerNotificationsPage() {
   // Mark one notification as read
   const handleMarkAsRead = async (id: string) => {
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_BASE_URL}/api/customer/notifications/${id}/read`,
         {
           method: "PATCH",
@@ -189,8 +193,10 @@ export default function CustomerNotificationsPage() {
       }
 
       await fetchNotifications();
+      showToast.success("Notification marked as read");
     } catch (err) {
-      alert(
+      showToast.error(
+        "Could not update notification",
         err instanceof Error ? err.message : "Something went wrong",
       );
     }
@@ -218,7 +224,7 @@ export default function CustomerNotificationsPage() {
     if (unreadCount === 0) return;
 
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_BASE_URL}/api/customer/notifications/read-all`,
         {
           method: "PATCH",
@@ -233,8 +239,10 @@ export default function CustomerNotificationsPage() {
       }
 
       await fetchNotifications();
+      showToast.success("All notifications marked as read");
     } catch (err) {
-      alert(
+      showToast.error(
+        "Could not mark notifications as read",
         err instanceof Error ? err.message : "Something went wrong",
       );
     }
@@ -243,7 +251,7 @@ export default function CustomerNotificationsPage() {
   // Delete one notification
   const handleDelete = async (id: string) => {
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_BASE_URL}/api/customer/notifications/${id}`,
         {
           method: "DELETE",
@@ -258,8 +266,10 @@ export default function CustomerNotificationsPage() {
       }
 
       await fetchNotifications();
+      showToast.success("Notification deleted");
     } catch (err) {
-      alert(
+      showToast.error(
+        "Could not delete notification",
         err instanceof Error ? err.message : "Something went wrong",
       );
     }
@@ -276,7 +286,7 @@ export default function CustomerNotificationsPage() {
     if (!confirmed) return;
 
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_BASE_URL}/api/customer/notifications`,
         {
           method: "DELETE",
@@ -292,8 +302,10 @@ export default function CustomerNotificationsPage() {
 
       setPage(1);
       await fetchNotifications();
+      showToast.success("All notifications deleted");
     } catch (err) {
-      alert(
+      showToast.error(
+        "Could not delete notifications",
         err instanceof Error ? err.message : "Something went wrong",
       );
     }

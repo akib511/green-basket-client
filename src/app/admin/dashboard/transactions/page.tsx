@@ -1,5 +1,7 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
@@ -112,7 +114,7 @@ export default function AdminTransactionsPage() {
       setLoading(true);
       setError("");
 
-      const response = await fetch(`${API_URL}/api/admin/transactions`, {
+      const response = await apiFetch(`${API_URL}/api/admin/transactions`, {
         credentials: "include",
         cache: "no-store",
       });

@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { getDashboardPathForRole, normalizeRole } from "@/lib/auth-utils";
+import { showToast } from "@/lib/toast";
 import DashboardUserActions from "@/components/shared/dashboard-user-actions";
 
 const navigation = [
@@ -66,10 +67,12 @@ export default function CustomerLayout({ children }: { children: ReactNode }) {
     try {
       setLoggingOut(true);
       await authClient.signOut();
+      showToast.success("Logged out", "You have been signed out successfully.");
       router.push("/login");
       router.refresh();
     } catch (error) {
       console.error("Logout Error:", error);
+      showToast.error("Logout failed", "Unable to log out. Please try again.");
       setLoggingOut(false);
     }
   };

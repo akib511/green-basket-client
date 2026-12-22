@@ -1,5 +1,7 @@
 ﻿"use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -17,6 +19,7 @@ import {
 } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
+import { showToast } from "@/lib/toast";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
@@ -59,7 +62,6 @@ export default function ManagerProfilePage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
 
   useEffect(() => {
     if (isPending) return;
@@ -81,7 +83,7 @@ export default function ManagerProfilePage() {
         setLoading(true);
         setError("");
 
-        const response = await fetch(
+        const response = await apiFetch(
           `${API_BASE_URL}/api/manager/profile`,
           {
             method: "GET",
@@ -107,11 +109,13 @@ export default function ManagerProfilePage() {
         setPhoneNumber(profile.phoneNumber || "");
         setPhotoURL(profile.photoURL || "");
       } catch (err) {
-        setError(
+        const message =
           err instanceof Error
             ? err.message
-            : "Something went wrong"
-        );
+            : "Something went wrong";
+
+        setError(message);
+        showToast.error("Failed to load profile", message);
       } finally {
         setLoading(false);
       }
@@ -124,11 +128,9 @@ export default function ManagerProfilePage() {
     event.preventDefault();
 
     setSaving(true);
-    setError("");
-    setSuccess("");
 
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_BASE_URL}/api/manager/profile`,
         {
           method: "PUT",
@@ -170,9 +172,10 @@ export default function ManagerProfilePage() {
         })
       );
 
-      setSuccess("Your profile has been updated successfully.");
+      showToast.success("Profile updated", "Your changes have been saved.");
     } catch (err) {
-      setError(
+      showToast.error(
+        "Failed to update profile",
         err instanceof Error
           ? err.message
           : "Something went wrong"
@@ -256,21 +259,6 @@ export default function ManagerProfilePage() {
             </div>
           </div>
         </div>
-
-        {/* Alerts */}
-        {error && (
-          <div className="mt-5 flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-            <span className="font-semibold">Error:</span>
-            <span>{error}</span>
-          </div>
-        )}
-
-        {success && (
-          <div className="mt-5 flex items-center gap-3 rounded-2xl border border-green-200 bg-green-50 p-4 text-sm text-green-700">
-            <CheckCircle2 size={19} />
-            <span>{success}</span>
-          </div>
-        )}
 
         <form onSubmit={handleSave} className="mt-6 space-y-6">
           {/* Personal Information */}

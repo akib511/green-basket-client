@@ -113,17 +113,11 @@ export default function TopCustomers() {
     <section className="bg-white py-10 sm:py-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
-        <div className="mx-auto mb-8 max-w-2xl text-center">
-          <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-green-200 bg-green-50 px-4 py-2 text-xs font-bold uppercase tracking-wider text-green-700">
-            <Sparkles size={14} />
-            Our Top Customers
-          </div>
-
-          <h2 className="text-2xl font-bold tracking-tight text-gray-900 sm:text-4xl">
-            Our Most Valued Customers
-            
-          </h2>
-        </div>
+   <div className="mb-6 w-full text-left">
+  <h2 className="w-full text-left text-3xl font-bold tracking-tight text-gray-900 sm:text-3xl">
+    What our Client Says
+  </h2>
+</div>
 
         {loading ? (
           <>
@@ -339,7 +333,7 @@ export default function TopCustomers() {
                       {index === 0 && (
                         <div className="mt-3 flex items-center gap-1.5 rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700">
                           <Sparkles size={14} />
-                          GreenBasket's Most Loyal Shopper
+                          GreenBasket&apos;s Most Loyal Shopper
                         </div>
                       )}
                     </div>

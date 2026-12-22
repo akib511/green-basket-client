@@ -1,5 +1,7 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+
 import { useCallback, useEffect, useState } from "react";
 import {
   Settings,
@@ -98,7 +100,7 @@ export default function AdminSettingsPage() {
       setError("");
       setSuccess("");
 
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_URL}/api/admin/settings`,
         {
           method: "GET",
@@ -161,7 +163,7 @@ export default function AdminSettingsPage() {
       setError("");
       setSuccess("");
 
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_URL}/api/admin/settings`,
         {
           method: "PUT",

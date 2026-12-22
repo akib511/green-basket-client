@@ -1,8 +1,11 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+import { showToast } from "@/lib/toast";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { MessageSquare, RefreshCw, Search, Star, AlertCircle } from "lucide-react";
+import { MessageSquare, RefreshCw, Search, Star } from "lucide-react";
 
 type Review = {
   _id: string;
@@ -26,7 +29,6 @@ export default function ManagerReviewsPage() {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [activeHighlightId, setActiveHighlightId] = useState("");
   const reviewRefs = useRef<Record<string, HTMLDivElement | null>>({});
@@ -34,8 +36,7 @@ export default function ManagerReviewsPage() {
   const loadReviews = useCallback(async (showLoader = false) => {
     if (showLoader) setRefreshing(true);
     try {
-      setError("");
-      const productsResponse = await fetch(`${API_BASE_URL}/api/manager/products`, {
+      const productsResponse = await apiFetch(`${API_BASE_URL}/api/manager/products`, {
         credentials: "include",
         cache: "no-store",
       });
@@ -51,7 +52,7 @@ export default function ManagerReviewsPage() {
 
       const groups = await Promise.all(
         relevant.map(async (product) => {
-          const response = await fetch(
+          const response = await apiFetch(
             `${API_BASE_URL}/api/product-details/${encodeURIComponent(product._id)}`,
             { credentials: "include", cache: "no-store" },
           );
@@ -70,8 +71,15 @@ export default function ManagerReviewsPage() {
           .flat()
           .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()),
       );
+
+      if (showLoader) {
+        showToast.success("Reviews refreshed");
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load reviews");
+      showToast.error(
+        "Failed to load reviews",
+        err instanceof Error ? err.message : "Please try again."
+      );
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -133,12 +141,6 @@ export default function ManagerReviewsPage() {
             className="w-full rounded-xl border border-gray-200 bg-white py-2.5 pl-9 pr-4 text-sm outline-none focus:border-green-600"
           />
         </div>
-
-        {error && (
-          <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-            <AlertCircle size={16} /> {error}
-          </div>
-        )}
 
         <section className="space-y-4">
           {loading ? (

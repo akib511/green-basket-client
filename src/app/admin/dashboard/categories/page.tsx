@@ -1,4 +1,8 @@
+
 "use client";
+
+import { apiFetch } from "@/lib/api-fetch";
+import { showToast } from "@/lib/toast";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
@@ -25,6 +29,7 @@ import {
   Loader2,
   AlertCircle,
   RefreshCw,
+  AlertTriangle,
 } from "lucide-react";
 
 type Category = {
@@ -83,11 +88,9 @@ export default function CategoriesPage() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-
   const [form, setForm] = useState<CategoryForm>(emptyForm);
 
   const [saving, setSaving] = useState(false);
@@ -96,16 +99,17 @@ export default function CategoriesPage() {
     null
   );
 
-  // ============================================
-  // Fetch Categories
-  // ============================================
+  // Delete Confirmation Dialog
+  const [categoryToDelete, setCategoryToDelete] =
+    useState<Category | null>(null);
 
+  // Fetch Categories
   const fetchCategories = useCallback(async () => {
     try {
       setLoading(true);
       setError("");
 
-      const response = await fetch(`${API_URL}/api/admin/categories`, {
+      const response = await apiFetch(`${API_URL}/api/admin/categories`, {
         method: "GET",
         credentials: "include",
         cache: "no-store",
@@ -120,24 +124,22 @@ export default function CategoriesPage() {
       setCategories(data.categories || []);
       setSummary(data.summary || initialSummary);
     } catch (err) {
-      setError(
+      const message =
         err instanceof Error
           ? err.message
-          : "Something went wrong while fetching categories."
-      );
+          : "Something went wrong while fetching categories.";
+
+      setError(message);
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchCategories();
+    void fetchCategories();
   }, [fetchCategories]);
 
-  // ============================================
   // Filter Categories
-  // ============================================
-
   const filteredCategories = useMemo(() => {
     return categories.filter((category) => {
       const searchTerm = search.toLowerCase();
@@ -154,10 +156,7 @@ export default function CategoriesPage() {
     });
   }, [categories, search, filter]);
 
-  // ============================================
   // Summary Cards
-  // ============================================
-
   const summaryCards = [
     {
       title: "Total Categories",
@@ -189,15 +188,11 @@ export default function CategoriesPage() {
     },
   ];
 
-  // ============================================
   // Modal
-  // ============================================
-
   const openAddModal = () => {
     setEditingId(null);
     setForm(emptyForm);
     setError("");
-    setSuccess("");
     setIsModalOpen(true);
   };
 
@@ -211,7 +206,6 @@ export default function CategoriesPage() {
     });
 
     setError("");
-    setSuccess("");
     setIsModalOpen(true);
   };
 
@@ -221,12 +215,10 @@ export default function CategoriesPage() {
     setIsModalOpen(false);
     setEditingId(null);
     setForm(emptyForm);
+    setError("");
   };
 
-  // ============================================
   // Create / Update Category
-  // ============================================
-
   const saveCategory = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
@@ -238,7 +230,6 @@ export default function CategoriesPage() {
     try {
       setSaving(true);
       setError("");
-      setSuccess("");
 
       const isEditing = Boolean(editingId);
 
@@ -246,7 +237,7 @@ export default function CategoriesPage() {
         ? `${API_URL}/api/admin/categories/${editingId}`
         : `${API_URL}/api/admin/categories`;
 
-      const response = await fetch(url, {
+      const response = await apiFetch(url, {
         method: isEditing ? "PUT" : "POST",
         credentials: "include",
         headers: {
@@ -269,40 +260,48 @@ export default function CategoriesPage() {
       setEditingId(null);
       setForm(emptyForm);
 
-      setSuccess(
+      showToast.success(
+        isEditing ? "Category updated" : "Category created",
         isEditing
           ? "Category updated successfully."
-          : "Category created successfully."
+          : "New category created successfully."
       );
 
       await fetchCategories();
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to save category."
-      );
+      const message =
+        err instanceof Error ? err.message : "Failed to save category.";
+
+      setError(message);
+      showToast.error("Operation failed", message);
     } finally {
       setSaving(false);
     }
   };
 
-  // ============================================
-  // Delete Category
-  // ============================================
+  // Open Delete Dialog
+  const openDeleteDialog = (category: Category) => {
+    setCategoryToDelete(category);
+  };
 
-  const deleteCategory = async (id: string) => {
-    const confirmed = window.confirm(
-      "Are you sure you want to delete this category?"
-    );
+  // Close Delete Dialog
+  const closeDeleteDialog = () => {
+    if (deletingId) return;
 
-    if (!confirmed) return;
+    setCategoryToDelete(null);
+  };
+
+  // Confirm Delete Category
+  const confirmDeleteCategory = async () => {
+    if (!categoryToDelete) return;
+
+    const category = categoryToDelete;
 
     try {
-      setDeletingId(id);
-      setError("");
-      setSuccess("");
+      setDeletingId(category.id);
 
-      const response = await fetch(
-        `${API_URL}/api/admin/categories/${id}`,
+      const response = await apiFetch(
+        `${API_URL}/api/admin/categories/${category.id}`,
         {
           method: "DELETE",
           credentials: "include",
@@ -315,32 +314,33 @@ export default function CategoriesPage() {
         throw new Error(data.message || "Failed to delete category.");
       }
 
-      setSuccess("Category deleted successfully.");
+      setCategoryToDelete(null);
+
+      showToast.success(
+        "Category deleted",
+        `${category.name} has been deleted successfully.`
+      );
 
       await fetchCategories();
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to delete category."
-      );
+      const message =
+        err instanceof Error ? err.message : "Failed to delete category.";
+
+      showToast.error("Delete failed", message);
     } finally {
       setDeletingId(null);
     }
   };
 
-  // ============================================
   // Toggle Category Status
-  // ============================================
-
   const toggleStatus = async (category: Category) => {
     const newStatus =
       category.status === "Active" ? "Inactive" : "Active";
 
     try {
       setUpdatingStatusId(category.id);
-      setError("");
-      setSuccess("");
 
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_URL}/api/admin/categories/${category.id}/status`,
         {
           method: "PATCH",
@@ -360,24 +360,25 @@ export default function CategoriesPage() {
         throw new Error(data.message || "Failed to update category status.");
       }
 
-      setSuccess(`Category ${newStatus.toLowerCase()} successfully.`);
+      showToast.success(
+        "Status updated",
+        `${category.name} is now ${newStatus.toLowerCase()}.`
+      );
 
       await fetchCategories();
     } catch (err) {
-      setError(
+      const message =
         err instanceof Error
           ? err.message
-          : "Failed to update category status."
-      );
+          : "Failed to update category status.";
+
+      showToast.error("Status update failed", message);
     } finally {
       setUpdatingStatusId(null);
     }
   };
 
-  // ============================================
   // Category Icon
-  // ============================================
-
   const getIcon = (icon: string) => {
     const selected = categoryIcons.find((item) => item.value === icon);
     return selected?.Icon || Tags;
@@ -413,7 +414,7 @@ export default function CategoriesPage() {
         </button>
       </div>
 
-      {/* Alerts */}
+      {/* Fetch Error */}
       {error && !isModalOpen && (
         <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           <AlertCircle size={19} className="mt-0.5 shrink-0" />
@@ -428,22 +429,8 @@ export default function CategoriesPage() {
         </div>
       )}
 
-      {success && (
-        <div className="flex items-center gap-3 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-700">
-          <CheckCircle2 size={19} />
-          <p className="flex-1">{success}</p>
-
-          <button
-            onClick={() => setSuccess("")}
-            className="text-green-600 hover:text-green-800"
-          >
-            <X size={17} />
-          </button>
-        </div>
-      )}
-
       {/* Summary Cards */}
-      <section className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-4">
+      <section className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         {summaryCards.map((card) => {
           const Icon = card.icon;
 
@@ -636,7 +623,7 @@ export default function CategoriesPage() {
                           </button>
 
                           <button
-                            onClick={() => deleteCategory(category.id)}
+                            onClick={() => openDeleteDialog(category)}
                             disabled={deletingId === category.id}
                             title="Delete Category"
                             className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
@@ -701,7 +688,7 @@ export default function CategoriesPage() {
 
       {/* Add / Edit Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]">
           <div className="w-full max-w-lg rounded-2xl bg-white shadow-xl">
             <div className="flex items-center justify-between border-b border-gray-100 p-5">
               <div>
@@ -817,6 +804,91 @@ export default function CategoriesPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Dialog */}
+      {categoryToDelete && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[3px]"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) {
+              closeDeleteDialog();
+            }
+          }}
+        >
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="delete-dialog-title"
+            aria-describedby="delete-dialog-description"
+            className="w-full max-w-[420px] overflow-hidden rounded-2xl bg-white shadow-2xl"
+          >
+            <div className="p-6">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-red-50 text-red-600">
+                <AlertTriangle size={25} />
+              </div>
+
+              <h2
+                id="delete-dialog-title"
+                className="mt-4 text-lg font-bold text-gray-900"
+              >
+                Delete Category?
+              </h2>
+
+              <p
+                id="delete-dialog-description"
+                className="mt-2 text-sm leading-6 text-gray-500"
+              >
+                Are you sure you want to delete{" "}
+                <span className="font-semibold text-gray-800">
+                  {categoryToDelete.name}
+                </span>
+                ? This action cannot be undone.
+              </p>
+
+              {categoryToDelete.products > 0 && (
+                <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-800">
+                  <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                  <p>
+                    This category currently has {categoryToDelete.products}{" "}
+                    products assigned. The server may prevent deletion if
+                    products are still associated with it.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-col-reverse gap-2 border-t border-gray-100 bg-gray-50/70 p-4 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={closeDeleteDialog}
+                disabled={deletingId !== null}
+                className="rounded-xl border border-gray-200 bg-white px-5 py-2.5 text-sm font-semibold text-gray-600 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                onClick={confirmDeleteCategory}
+                disabled={deletingId !== null}
+                className="flex items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {deletingId ? (
+                  <>
+                    <Loader2 size={16} className="animate-spin" />
+                    Deleting...
+                  </>
+                ) : (
+                  <>
+                    <Trash2 size={16} />
+                    Yes, Delete
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </div>
       )}

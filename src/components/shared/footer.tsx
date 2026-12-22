@@ -2,6 +2,8 @@
 "use client";
 
 import Link from "next/link";
+import { showLoginRequired, showToast } from "@/lib/toast";
+import { useAuthGuard } from "@/lib/auth-guard";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   Leaf,
@@ -21,8 +23,8 @@ import {
 } from "lucide-react";
 
 export default function Footer() {
+  const { requireLogin } = useAuthGuard();
   const [email, setEmail] = useState("");
-  const [message, setMessage] = useState("");
   const [year, setYear] = useState(2026);
 
   useEffect(() => {
@@ -38,7 +40,7 @@ export default function Footer() {
 
     if (!email.trim()) return;
 
-    setMessage("Thank you for subscribing!");
+    showToast.success("Subscribed", "Thank you for subscribing!");
     setEmail("");
   };
 
@@ -92,11 +94,6 @@ export default function Footer() {
               </button>
             </form>
 
-            {message && (
-              <p className="mt-2 text-center text-xs text-[#C7F28B] md:text-left">
-                {message}
-              </p>
-            )}
           </div>
         </div>
       </div>
@@ -171,6 +168,14 @@ export default function Footer() {
                 <Link
                   key={link.name}
                   href={link.href}
+                  onClick={(event) => {
+                    if (
+                      link.href === "/cart" &&
+                      !requireLogin("Please log in to view your cart.")
+                    ) {
+                      event.preventDefault();
+                    }
+                  }}
                   className="flex items-center gap-2 text-sm text-white/60 transition-colors hover:text-[#C7F28B]"
                 >
                   <ArrowRight size={13} />

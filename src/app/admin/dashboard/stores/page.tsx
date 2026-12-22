@@ -1,5 +1,7 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Store, CheckCircle2, Clock3, Ban, Search, RefreshCw, Check, X, Building2, MapPin } from "lucide-react";
@@ -34,7 +36,7 @@ export default function StoresPage() {
     try {
       setLoading(true);
       setError("");
-      const res = await fetch(`${API_BASE_URL}/api/admin/stores`, { credentials: "include", cache: "no-store" });
+      const res = await apiFetch(`${API_BASE_URL}/api/admin/stores`, { credentials: "include", cache: "no-store" });
       const result = await res.json();
       if (!res.ok || !result.success) throw new Error(result.message || "Failed to load stores");
       setStores(result.data?.stores || []);
@@ -62,7 +64,7 @@ export default function StoresPage() {
   const updateStatus = async (id: string, status: "active" | "pending" | "rejected" | "suspended") => {
     try {
       setSavingId(id);
-      const res = await fetch(`${API_BASE_URL}/api/admin/stores/${id}/status`, {
+      const res = await apiFetch(`${API_BASE_URL}/api/admin/stores/${id}/status`, {
         method: "PATCH",
         credentials: "include",
         headers: { "Content-Type": "application/json" },

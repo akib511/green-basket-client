@@ -1,5 +1,7 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -8,7 +10,9 @@ import {
   RefreshCw, PackageSearch, X, ShoppingCart, Zap, Check, Heart, ArrowRight,
 } from "lucide-react";
 import { addToCart } from "@/lib/api";
-import { authClient } from "@/lib/auth-client";
+import { useAuthGuard } from "@/lib/auth-guard";
+import { showToast } from "@/lib/toast";
+import ProductLink from "@/components/shared/product-link";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
@@ -44,7 +48,7 @@ const grid = "grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:g
 
 export default function ShopPage() {
   const router = useRouter();
-  const { data: session } = authClient.useSession();
+  const { requireLogin, session } = useAuthGuard();
   const sessionRole = (session?.user as { role?: string } | undefined)?.role;
   const isManager = sessionRole === "manager";
   const isAdmin = sessionRole === "admin";
@@ -55,7 +59,6 @@ export default function ShopPage() {
   const [pagination, setPagination] = useState<Pagination | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState<{ text: string; ok: boolean } | null>(null);
   const [busy, setBusy] = useState<{ id: string; type: "add" } | null>(null);
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [wishBusy, setWishBusy] = useState("");
@@ -76,7 +79,10 @@ export default function ShopPage() {
     }
   }, []);
 
-  const say = (text: string, ok = true) => setNotice({ text, ok });
+  const say = (text: string, ok = true, title?: string) =>
+    ok
+      ? showToast.success(title || "Success", text)
+      : showToast.error(title || "Action failed", text);
 
   const fetchProducts = useCallback(async () => {
     try {
@@ -88,7 +94,7 @@ export default function ShopPage() {
       if (price.min) params.set("minPrice", price.min);
       if (price.max) params.set("maxPrice", price.max);
 
-      const res = await fetch(`${API}/api/shop/products?${params}`, { cache: "no-store" });
+      const res = await apiFetch(`${API}/api/shop/products?${params}`, { cache: "no-store" });
       const result = await res.json();
 
       if (!res.ok || !result.success || !result.data)
@@ -106,25 +112,19 @@ export default function ShopPage() {
   useEffect(() => { fetchProducts(); }, [fetchProducts]);
 
   useEffect(() => {
-    fetch(`${API}/api/categories`)
+    apiFetch(`${API}/api/categories`)
       .then((r) => r.json())
       .then((r) => r.success && r.data && setCategories(r.data))
       .catch(console.error);
 
-    if (!canShop) return;
+    if (!canShop || !session?.user) return;
 
-    fetch(`${API}/api/wishlist`, { credentials: "include", cache: "no-store" })
+    apiFetch(`${API}/api/wishlist`, { credentials: "include", cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((r) => r?.success && Array.isArray(r.data) &&
         setWishlist(r.data.map((p: { _id: string }) => p._id)))
       .catch(console.error);
-  }, [canShop]);
-
-  useEffect(() => {
-    if (!notice) return;
-    const t = setTimeout(() => setNotice(null), 3000);
-    return () => clearTimeout(t);
-  }, [notice]);
+  }, [canShop, session?.user]);
 
   const clearFilters = () => {
     setSearch("");
@@ -144,27 +144,32 @@ export default function ShopPage() {
 
   const toggleWishlist = async (p: Product) => {
     if (wishBusy) return;
-    if (!canShop) return say("Admins and store managers cannot use wishlist/favorites.", false);
+    if (!requireLogin("Please log in to save items to your wishlist.")) return;
+    if (!canShop) return say("Admins and store managers cannot use wishlist/favorites.", false, "Unavailable");
 
     const saved = wishlist.includes(p._id);
 
     try {
       setWishBusy(p._id);
-      const res = await fetch(`${API}/api/wishlist/${p._id}`, {
+      const res = await apiFetch(`${API}/api/wishlist/${p._id}`, {
         method: saved ? "DELETE" : "POST",
         credentials: "include",
       });
       const result = await res.json();
 
       if (!res.ok || !result.success)
-        return say(result.message || "Unable to update wishlist.", false);
+        return say(result.message || "Unable to update wishlist.", false, "Wishlist update failed");
 
       setWishlist((ids) =>
         saved ? ids.filter((id) => id !== p._id) : [...ids, p._id]
       );
-      say(`${p.name} ${saved ? "removed from" : "added to"} wishlist.`);
+      say(
+        `${p.name} ${saved ? "removed from" : "added to"} wishlist.`,
+        true,
+        saved ? "Removed from wishlist" : "Added to wishlist",
+      );
     } catch {
-      say("Something went wrong. Please try again.", false);
+      say("Something went wrong. Please try again.", false, "Wishlist update failed");
     } finally {
       setWishBusy("");
     }
@@ -172,26 +177,25 @@ export default function ShopPage() {
 
   const handleAddToCart = async (p: Product) => {
     if (busy) return;
-    if (!canShop) return say("Admins and store managers cannot buy or add products to the cart.", false);
+    if (!requireLogin("Please log in to add products to your cart.")) return;
+    if (!canShop) return say("Admins and store managers cannot buy or add products to the cart.", false, "Unavailable");
 
     try {
       setBusy({ id: p._id, type: "add" });
       const result = await addToCart(p._id, 1);
-      if (!result.success) return say(result.message || "Failed to add product to cart.", false);
-      say(`${p.name} added to your cart.`);
+      if (result.code === "LOGIN_REQUIRED") return;
+      if (!result.success) return say(result.message || "Failed to add product to cart.", false, "Could not add to cart");
+      say(`${p.name} added to your cart.`, true, "Added to cart");
     } catch {
-      say("Something went wrong. Please try again.", false);
+      say("Something went wrong. Please try again.", false, "Could not add to cart");
     } finally {
       setBusy(null);
     }
   };
 
   const handleBuyNow = (productId: string) => {
-    if (!canShop) return say("Admins and store managers cannot buy products.", false);
-    if (!session?.user) {
-      router.push(`/login?callbackUrl=${encodeURIComponent(`/shop/${productId}`)}`);
-      return;
-    }
+    if (!requireLogin("Please log in to continue to checkout.", `/checkout?productId=${encodeURIComponent(productId)}&qty=1`)) return;
+    if (!canShop) return say("Admins and store managers cannot buy products.", false, "Unavailable");
     router.push(`/checkout?productId=${encodeURIComponent(productId)}&qty=1`);
   };
 
@@ -351,7 +355,7 @@ export default function ShopPage() {
                     key={p._id}
                     className="group relative flex flex-col rounded-[18px] border border-[#E4E6DC] bg-white p-2.5 transition duration-300 hover:border-[#B8924A] hover:shadow-[0_16px_30px_-18px_rgba(15,42,28,0.3)]"
                   >
-                    <Link
+                    <ProductLink
                       href={`/shop/${p._id}`}
                       className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl bg-[#F0F2EA]"
                     >
@@ -365,7 +369,7 @@ export default function ShopPage() {
                       ) : (
                         <ShoppingBasket size={44} strokeWidth={1} className="text-[#9DB093]" />
                       )}
-                    </Link>
+                    </ProductLink>
 
                     {sale !== null && (
                       <span className="absolute left-4 top-4 rounded-full bg-[#B4432F] px-2 py-0.5 text-[9px] font-bold text-white sm:px-2.5 sm:py-1 sm:text-[10px]">
@@ -392,11 +396,11 @@ export default function ShopPage() {
                         <span className="truncate">{p.storeName || "GreenBasket Store"}</span>
                       </p>
 
-                      <Link href={`/shop/${p._id}`}>
+                      <ProductLink href={`/shop/${p._id}`}>
                         <h3 className="font-display mt-1 line-clamp-2 min-h-[36px] text-[13px] font-semibold leading-tight sm:text-sm">
                           {p.name}
                         </h3>
-                      </Link>
+                      </ProductLink>
 
                       <p className="mt-0.5 text-[10px] text-[#5B7A4E]">{p.categoryName}</p>
 
@@ -460,17 +464,6 @@ export default function ShopPage() {
         </section>
       </main>
 
-      {notice && (
-        <div
-          role="status"
-          className={`fixed bottom-4 right-4 z-50 flex max-w-xs items-center gap-2 rounded-xl px-4 py-3 text-xs font-semibold text-white shadow-2xl sm:bottom-5 sm:right-5 sm:max-w-sm sm:gap-3 sm:rounded-2xl sm:px-5 sm:py-4 sm:text-sm ${
-            notice.ok ? "bg-[#0F2A1C]" : "bg-red-600"
-          }`}
-        >
-          {notice.ok ? <Check size={16} /> : <X size={16} />}
-          <p>{notice.text}</p>
-        </div>
-      )}
     </div>
   );
 }

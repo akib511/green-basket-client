@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
+import { showToast } from "@/lib/toast";
 import { normalizeRole } from "@/lib/auth-utils";
 import {
   sendAIChatMessage,
@@ -163,11 +164,12 @@ export default function AIAssistant() {
         ),
       );
 
-      setError(
+      const messageText =
         requestError instanceof Error
           ? requestError.message
-          : "Something went wrong. Please try again.",
-      );
+          : "Something went wrong. Please try again.";
+      setError(messageText);
+      showToast.error("Assistant unavailable", messageText);
     } finally {
       setIsLoading(false);
     }

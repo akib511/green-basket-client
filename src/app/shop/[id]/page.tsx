@@ -1,5 +1,7 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -22,7 +24,9 @@ import {
   MessageCircle,
 } from "lucide-react";
 import { addToCart } from "@/lib/api";
-import { authClient } from "@/lib/auth-client";
+import { useAuthGuard } from "@/lib/auth-guard";
+import { showLoginRequired, showToast } from "@/lib/toast";
+import ProductLink from "@/components/shared/product-link";
 
 const API_URL = "http://localhost:5000";
 
@@ -82,7 +86,7 @@ type RelatedProduct = {
 export default function ProductDetailsPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
-  const { data: session } = authClient.useSession();
+  const { requireLogin, isLoggedIn, isPending, session } = useAuthGuard();
   const userRole = (session?.user as { role?: string } | undefined)?.role;
   const isManager = userRole === "manager";
   const isAdmin = userRole === "admin";
@@ -99,14 +103,27 @@ export default function ProductDetailsPage() {
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [cartLoading, setCartLoading] = useState(false);
   const [wishlistLoading, setWishlistLoading] = useState(false);
-  const [toast, setToast] = useState("");
+
+  useEffect(() => {
+    if (!isPending && !isLoggedIn && productId) {
+      showLoginRequired(
+        "Please log in to view product details.",
+        `/shop/${productId}`,
+      );
+    }
+  }, [isPending, isLoggedIn, productId]);
 
   const fetchProduct = useCallback(async () => {
+    if (!isLoggedIn) {
+      setLoading(false);
+      return;
+    }
+
     try {
       setLoading(true);
       setError("");
 
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_URL}/api/product-details/${productId}`,
         { cache: "no-store" }
       );
@@ -125,7 +142,7 @@ export default function ProductDetailsPage() {
       // Fetch related products
       if (data.categoryId) {
         try {
-          const relatedResponse = await fetch(
+          const relatedResponse = await apiFetch(
             `${API_URL}/api/shop/products?categoryId=${data.categoryId}&limit=9`,
             { cache: "no-store" }
           );
@@ -152,9 +169,9 @@ export default function ProductDetailsPage() {
       }
 
       // Check wishlist (customers only)
-      if (canShop) {
+      if (canShop && isLoggedIn) {
         try {
-          const wishlistResponse = await fetch(
+          const wishlistResponse = await apiFetch(
             `${API_URL}/api/wishlist`,
             { credentials: "include" }
           );
@@ -189,20 +206,15 @@ export default function ProductDetailsPage() {
     } finally {
       setLoading(false);
     }
-  }, [productId, canShop]);
+  }, [productId, canShop, isLoggedIn]);
 
   useEffect(() => {
-    if (productId) {
+    if (!isPending && isLoggedIn && productId) {
       fetchProduct();
+    } else if (!isPending) {
+      setLoading(false);
     }
-  }, [productId, fetchProduct]);
-
-  useEffect(() => {
-    if (!toast) return;
-
-    const timer = setTimeout(() => setToast(""), 2500);
-    return () => clearTimeout(timer);
-  }, [toast]);
+  }, [productId, fetchProduct, isPending, isLoggedIn]);
 
   const productName =
     product?.name || product?.productName || "Grocery Product";
@@ -226,8 +238,14 @@ export default function ProductDetailsPage() {
 
   const handleAddToCart = async (buyNow = false) => {
     if (!product) return;
+    if (!requireLogin(
+      buyNow
+        ? "Please log in to continue to checkout."
+        : "Please log in to add products to your cart.",
+      buyNow ? `/checkout?productId=${encodeURIComponent(product._id)}&qty=${quantity}` : undefined,
+    )) return;
     if (!canShop) {
-      setToast("Admins and store managers cannot buy or add products to the cart.");
+      showToast.error("Unavailable", "Admins and store managers cannot buy or add products to the cart.");
       return;
     }
 
@@ -241,15 +259,14 @@ export default function ProductDetailsPage() {
       setCartLoading(true);
 
       const result = await addToCart(product._id, quantity);
+      if (result.code === "LOGIN_REQUIRED") return;
       if (!result?.success) {
         throw new Error(result?.message || "Unable to add product to cart");
       }
 
-      setToast("Product added to cart successfully!");
+      showToast.success("Added to cart", "Product added to cart successfully!");
     } catch (err) {
-      setToast(
-        err instanceof Error ? err.message : "Unable to add product to cart"
-      );
+      showToast.error("Could not add to cart", err instanceof Error ? err.message : "Unable to add product to cart");
     } finally {
       setCartLoading(false);
     }
@@ -257,8 +274,9 @@ export default function ProductDetailsPage() {
 
   const handleWishlist = async () => {
     if (!product) return;
+    if (!requireLogin("Please log in to save items to your wishlist.")) return;
     if (!canShop) {
-      setToast("Admins and store managers cannot use wishlist/favorites.");
+      showToast.error("Unavailable", "Admins and store managers cannot use wishlist/favorites.");
       return;
     }
 
@@ -267,7 +285,7 @@ export default function ProductDetailsPage() {
 
       const method = isWishlisted ? "DELETE" : "POST";
 
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_URL}/api/wishlist/${product._id}`,
         {
           method,
@@ -282,15 +300,11 @@ export default function ProductDetailsPage() {
       }
 
       setIsWishlisted(!isWishlisted);
-      setToast(
-        isWishlisted
-          ? "Removed from wishlist"
-          : "Added to wishlist"
+      showToast.success(
+        isWishlisted ? "Removed from wishlist" : "Added to wishlist",
       );
     } catch (err) {
-      setToast(
-        err instanceof Error ? err.message : "Wishlist update failed"
-      );
+      showToast.error("Wishlist update failed", err instanceof Error ? err.message : "Please try again.");
     } finally {
       setWishlistLoading(false);
     }
@@ -346,16 +360,30 @@ export default function ProductDetailsPage() {
     product.store?.name ||
     "GreenBasket Store";
 
+  if (!isPending && !isLoggedIn) {
+    return (
+      <main className="flex min-h-screen flex-col items-center justify-center bg-[#F7F9F5] px-4 text-center">
+        <div className="w-full max-w-md rounded-2xl border border-gray-100 bg-white p-8 shadow-sm">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-green-50 text-green-700">
+            <ShoppingBag size={26} />
+          </div>
+          <h1 className="mt-5 text-xl font-bold text-gray-900">Login to view product details</h1>
+          <p className="mt-2 text-sm text-gray-600">
+            Please log in to view product details, add items to your cart, and save favorites.
+          </p>
+          <Link
+            href={`/login?callbackUrl=${encodeURIComponent(`/shop/${productId}`)}`}
+            className="mt-6 inline-flex items-center justify-center rounded-full bg-[#1F4D33] px-6 py-2.5 text-sm font-bold text-white transition hover:bg-[#0F2A1C]"
+          >
+            Log in
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="min-h-screen bg-[#F7F9F5] pb-16">
-      {/* Toast */}
-      {toast && (
-        <div className="fixed right-5 top-24 z-50 flex items-center gap-3 rounded-xl bg-gray-900 px-5 py-3 text-sm font-medium text-white shadow-xl">
-          <Check size={18} className="text-green-400" />
-          {toast}
-        </div>
-      )}
-
       {/* Breadcrumb */}
       <div className="border-b border-gray-100 bg-white">
         <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
@@ -720,7 +748,7 @@ export default function ProductDetailsPage() {
                   : item.price;
 
               return (
-                <Link
+                <ProductLink
                   key={item._id}
                   href={`/shop/${item._id}`}
                   className="group overflow-hidden rounded-2xl border border-gray-100 bg-white transition hover:-translate-y-1 hover:shadow-lg"
@@ -751,7 +779,7 @@ export default function ProductDetailsPage() {
                       </span>
                     </div>
                   </div>
-                </Link>
+                </ProductLink>
               );
             })}
           </div>

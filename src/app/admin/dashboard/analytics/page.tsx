@@ -1,5 +1,7 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Activity,
@@ -107,7 +109,7 @@ export default function AdminAnalyticsPage() {
 
       setError("");
 
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_URL}/api/admin/analytics?range=${range}`,
         {
           credentials: "include",

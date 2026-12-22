@@ -1,5 +1,8 @@
 ﻿"use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+import { showLoginRequired, showToast } from "@/lib/toast";
+
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -229,7 +232,7 @@ export default function Navbar({
 
       const limit = 50;
 
-      const firstResponse = await fetch(
+      const firstResponse = await apiFetch(
         `${notificationsApiBase}?page=1&limit=${limit}`,
         {
           method: "GET",
@@ -266,7 +269,7 @@ export default function Navbar({
 
         const remainingResults = await Promise.all(
           remainingRequests.map(async (page) => {
-            const response = await fetch(
+            const response = await apiFetch(
               `${notificationsApiBase}?page=${page}&limit=${limit}`,
               {
                 method: "GET",
@@ -325,7 +328,7 @@ export default function Navbar({
   ) => {
     try {
       if (!notification.isRead && notificationsApiBase) {
-        const response = await fetch(
+        const response = await apiFetch(
           `${notificationsApiBase}/${notification._id}/read`,
           {
             method: "PATCH",
@@ -373,7 +376,7 @@ export default function Navbar({
     try {
       setMarkingAll(true);
 
-      const response = await fetch(`${notificationsApiBase}/read-all`, {
+      const response = await apiFetch(`${notificationsApiBase}/read-all`, {
         method: "PATCH",
         credentials: "include",
       });
@@ -392,8 +395,10 @@ export default function Navbar({
       );
 
       setLocalNotificationCount(0);
+      showToast.success("Notifications updated", "All notifications marked as read.");
     } catch (error) {
       console.error("Mark All Notifications Error:", error);
+      showToast.error("Could not update notifications", "Please try again.");
     } finally {
       setMarkingAll(false);
     }
@@ -440,6 +445,17 @@ export default function Navbar({
     </Avatar>
   );
 
+  const handleCartClick = (
+    event: React.MouseEvent<HTMLAnchorElement>,
+    mobile = false,
+  ) => {
+    if (mobile) closeMobile();
+    if (!user) {
+      event.preventDefault();
+      showLoginRequired("Please log in to view your cart.");
+    }
+  };
+
   const CartButton = ({
     mobile = false,
   }: {
@@ -447,7 +463,7 @@ export default function Navbar({
   }) => (
     <Link
       href={cartPath}
-      onClick={mobile ? closeMobile : undefined}
+      onClick={(event) => handleCartClick(event, mobile)}
       className={`relative flex items-center justify-center rounded-xl transition hover:bg-green-50 ${
         mobile ? "h-11 w-full justify-start gap-3 px-3" : "h-10 w-10"
       }`}
@@ -1142,6 +1158,7 @@ export default function Navbar({
           {showCart && (
             <Link
               href={cartPath}
+              onClick={handleCartClick}
               className="relative flex h-10 w-10 items-center justify-center rounded-xl hover:bg-green-50"
               aria-label="Cart"
             >

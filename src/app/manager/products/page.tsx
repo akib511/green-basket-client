@@ -1,5 +1,7 @@
 ﻿"use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -24,7 +26,7 @@ import {
 } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
-import { useManagerToast } from "@/app/manager/layout";
+import { showToast } from "@/lib/toast";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
@@ -52,7 +54,6 @@ export default function ManagerProductsPage() {
   const highlightId = searchParams.get("highlight") || "";
   const { data: session, isPending: sessionPending } =
     authClient.useSession();
-  const { showToast } = useManagerToast();
 
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -65,17 +66,16 @@ export default function ManagerProductsPage() {
 
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [deleteError, setDeleteError] = useState("");
   const [activeHighlightId, setActiveHighlightId] = useState("");
   const rowRefs = useRef<Record<string, HTMLTableRowElement | null>>({});
   const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
-  const fetchProducts = useCallback(async () => {
+  const fetchProducts = useCallback(async (showSuccess = false) => {
     try {
       setLoading(true);
       setError("");
 
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_BASE_URL}/api/manager/products`,
         {
           method: "GET",
@@ -91,6 +91,10 @@ export default function ManagerProductsPage() {
       }
 
       setProducts(result.data.products || []);
+
+      if (showSuccess) {
+        showToast.success("Inventory refreshed", "Your product list is up to date.");
+      }
     } catch (error) {
       const message =
         error instanceof Error
@@ -98,6 +102,7 @@ export default function ManagerProductsPage() {
           : "Something went wrong";
 
       setError(message);
+      showToast.error("Failed to load products", message);
     } finally {
       setLoading(false);
     }
@@ -156,9 +161,8 @@ export default function ManagerProductsPage() {
 
     try {
       setDeletingId(selectedProduct._id);
-      setDeleteError("");
 
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_BASE_URL}/api/manager/products/${selectedProduct._id}`,
         {
           method: "DELETE",
@@ -178,14 +182,15 @@ export default function ManagerProductsPage() {
         )
       );
 
-      showToast(`${selectedProduct.name} deleted successfully.`, "success");
+      showToast.success("Product deleted", `${selectedProduct.name} was removed from your inventory.`);
       setSelectedProduct(null);
     } catch (error) {
-      setDeleteError(
+      const message =
         error instanceof Error
           ? error.message
-          : "Something went wrong while deleting the product."
-      );
+          : "Something went wrong while deleting the product.";
+
+      showToast.error("Failed to delete product", message);
     } finally {
       setDeletingId(null);
     }
@@ -563,10 +568,7 @@ export default function ManagerProductsPage() {
                           </Link>
 
                           <button
-                            onClick={() => {
-                              setSelectedProduct(product);
-                              setDeleteError("");
-                            }}
+                            onClick={() => setSelectedProduct(product)}
                             className="inline-flex items-center gap-1.5 text-xs font-bold text-red-500 transition hover:text-red-700"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -648,10 +650,7 @@ export default function ManagerProductsPage() {
                       </Link>
 
                       <button
-                        onClick={() => {
-                          setSelectedProduct(product);
-                          setDeleteError("");
-                        }}
+                        onClick={() => setSelectedProduct(product)}
                         className="flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-100"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -684,7 +683,7 @@ export default function ManagerProductsPage() {
         </div>
 
         <button
-          onClick={fetchProducts}
+          onClick={() => fetchProducts(true)}
           className="inline-flex items-center gap-2 text-left text-xs font-bold text-green-700 transition hover:text-green-900 sm:text-right"
         >
           <RefreshCw className="h-3.5 w-3.5" />
@@ -701,7 +700,6 @@ export default function ManagerProductsPage() {
               !deletingId
             ) {
               setSelectedProduct(null);
-              setDeleteError("");
             }
           }}
         >
@@ -750,23 +748,11 @@ export default function ManagerProductsPage() {
                 </div>
               </div>
 
-              {deleteError && (
-                <div className="mt-4 flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 p-3">
-                  <CircleAlert className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
-                  <p className="text-xs leading-5 text-red-600">
-                    {deleteError}
-                  </p>
-                </div>
-              )}
-
               <div className="mt-6 grid grid-cols-2 gap-3">
                 <button
                   type="button"
                   disabled={Boolean(deletingId)}
-                  onClick={() => {
-                    setSelectedProduct(null);
-                    setDeleteError("");
-                  }}
+                  onClick={() => setSelectedProduct(null)}
                   className="rounded-xl border border-gray-200 px-4 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Cancel

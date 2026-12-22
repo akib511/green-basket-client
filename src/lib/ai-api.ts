@@ -1,3 +1,4 @@
+import { apiFetch } from "@/lib/api-fetch";
 
 import type { ApiResponse } from "@/lib/api";
 
@@ -32,7 +33,7 @@ const readAIStream = async <T>(
   callbacks: AIStreamCallbacks = {}
 ): Promise<ApiResponse<T>> => {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/ai/${endpoint}`, {
+    const response = await apiFetch(`${API_BASE_URL}/api/ai/${endpoint}`, {
       method: "POST",
       credentials: "include",
       headers: {

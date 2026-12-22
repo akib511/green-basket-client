@@ -1,5 +1,7 @@
 ﻿"use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+
 import { useCallback, useEffect, useState } from "react";
 import {
   Star,
@@ -120,10 +122,10 @@ export default function CustomerReviewsPage() {
       setLoading(true);
 
       const [eligibleResponse, reviewsResponse] = await Promise.all([
-        fetch(`${API_URL}/reviews/eligible-products`, {
+        apiFetch(`${API_URL}/reviews/eligible-products`, {
           credentials: "include",
         }),
-        fetch(`${API_URL}/reviews/my`, {
+        apiFetch(`${API_URL}/reviews/my`, {
           credentials: "include",
         }),
       ]);
@@ -203,7 +205,7 @@ export default function CustomerReviewsPage() {
         ? `${API_URL}/reviews/${editingReview}`
         : `${API_URL}/reviews`;
 
-      const response = await fetch(url, {
+      const response = await apiFetch(url, {
         method: editingReview ? "PUT" : "POST",
         credentials: "include",
         headers: {
@@ -264,7 +266,7 @@ export default function CustomerReviewsPage() {
     try {
       setDeleting(true);
 
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_URL}/reviews/${deleteTarget}`,
         {
           method: "DELETE",

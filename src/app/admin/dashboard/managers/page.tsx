@@ -1,9 +1,11 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+import { showToast } from "@/lib/toast";
+
 import { useCallback, useEffect, useState } from "react";
 import {
   Search,
-  Download,
   Eye,
   Users,
   ShoppingBag,
@@ -16,7 +18,6 @@ import {
   MapPin,
   CalendarDays,
   Loader2,
-  RefreshCw,
   X,
   AlertCircle,
   Wallet,
@@ -84,8 +85,11 @@ function formatCurrency(amount: number) {
 
 function formatDate(date: string | null) {
   if (!date) return "N/A";
+
   const parsedDate = new Date(date);
+
   if (Number.isNaN(parsedDate.getTime())) return "N/A";
+
   return parsedDate.toLocaleDateString("en-BD", {
     day: "2-digit",
     month: "short",
@@ -102,6 +106,7 @@ function formatStoreStatus(status: string) {
 export default function ManagersPage() {
   const [managers, setManagers] = useState<Manager[]>([]);
   const [summary, setSummary] = useState<Summary>(emptySummary);
+
   const [pagination, setPagination] = useState<Pagination>({
     currentPage: 1,
     limit: 10,
@@ -110,15 +115,15 @@ export default function ManagersPage() {
     hasNextPage: false,
     hasPreviousPage: false,
   });
+
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
   const [selectedManager, setSelectedManager] = useState<Manager | null>(null);
   const [roleTarget, setRoleTarget] = useState<Manager | null>(null);
   const [roleUpdatingId, setRoleUpdatingId] = useState("");
-  const [actionMessage, setActionMessage] = useState("");
-  const [actionError, setActionError] = useState("");
 
   const fetchManagers = useCallback(
     async (showLoading = true) => {
@@ -132,7 +137,7 @@ export default function ManagersPage() {
           search,
         });
 
-        const response = await fetch(
+        const response = await apiFetch(
           `${API_URL}/api/admin/managers?${params.toString()}`,
           {
             method: "GET",
@@ -142,13 +147,16 @@ export default function ManagersPage() {
         );
 
         const result = await response.json();
+
         if (!response.ok || !result.success) {
           throw new Error(result.message || "Failed to load managers.");
         }
 
         const payload = result.data || result;
+
         setManagers(payload.managers || []);
         setSummary(payload.summary || emptySummary);
+
         if (payload.pagination) {
           setPagination(payload.pagination);
         }
@@ -169,39 +177,49 @@ export default function ManagersPage() {
     const timer = setTimeout(() => {
       fetchManagers();
     }, 300);
+
     return () => clearTimeout(timer);
   }, [fetchManagers]);
 
   const handleRoleChange = async () => {
     if (!roleTarget) return;
 
-    try {
-      setRoleUpdatingId(roleTarget.id);
-      setActionError("");
-      setActionMessage("");
+    const targetManager = roleTarget;
 
-      const response = await fetch(
-        `${API_URL}/api/admin/users/${roleTarget.id}/role`,
+    try {
+      setRoleUpdatingId(targetManager.id);
+
+      const response = await apiFetch(
+        `${API_URL}/api/admin/users/${targetManager.id}/role`,
         {
           method: "PATCH",
           credentials: "include",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+          },
           body: JSON.stringify({ role: "customer" }),
         }
       );
 
       const result = await response.json();
+
       if (!response.ok || !result.success) {
         throw new Error(result.message || "Failed to change role.");
       }
 
-      setActionMessage(`${roleTarget.name} is now a customer.`);
       setRoleTarget(null);
+
+      showToast.success(
+        "Role updated successfully",
+        `${targetManager.name} is now a Customer.`
+      );
+
       await fetchManagers(false);
     } catch (err) {
-      setActionError(
-        err instanceof Error ? err.message : "Failed to change role."
-      );
+      const message =
+        err instanceof Error ? err.message : "Failed to change role.";
+
+      showToast.error("Role update failed", message);
     } finally {
       setRoleUpdatingId("");
     }
@@ -236,18 +254,23 @@ export default function ManagersPage() {
 
     const csvContent = [headers, ...rows]
       .map((row) =>
-        row.map((value) => `"${String(value ?? "").replace(/"/g, '""')}"`).join(",")
+        row
+          .map((value) => `"${String(value ?? "").replace(/"/g, '""')}"`)
+          .join(",")
       )
       .join("\n");
 
     const blob = new Blob(["\uFEFF" + csvContent], {
       type: "text/csv;charset=utf-8;",
     });
+
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
+
     link.href = url;
     link.download = "greenbasket-managers.csv";
     link.click();
+
     URL.revokeObjectURL(url);
   };
 
@@ -284,11 +307,11 @@ export default function ManagersPage() {
 
   return (
     <div className="space-y-7">
-   
-
+      {/* Summary Cards */}
       <section className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-4">
         {summaryCards.map((item) => {
           const Icon = item.icon;
+
           return (
             <div
               key={item.title}
@@ -299,20 +322,27 @@ export default function ManagersPage() {
                   <Icon size={21} />
                 </div>
               </div>
+
               <p className="mt-5 text-sm text-gray-500">{item.title}</p>
+
               <h2 className="mt-1 text-2xl font-bold text-[#19372B]">
                 {item.value.toLocaleString()}
               </h2>
-              <p className="mt-1 text-xs text-gray-400">{item.description}</p>
+
+              <p className="mt-1 text-xs text-gray-400">
+                {item.description}
+              </p>
             </div>
           );
         })}
       </section>
 
+      {/* Managers Table */}
       <section className="overflow-hidden rounded-2xl border border-gray-100 bg-white">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-100 p-5 sm:p-6">
           <div>
             <h2 className="text-lg font-bold text-[#19372B]">All Managers</h2>
+
             <p className="mt-1 text-xs text-gray-400">
               View registered managers and their store information.
             </p>
@@ -320,10 +350,11 @@ export default function ManagersPage() {
 
           <div className="flex items-center gap-2 rounded-xl border border-gray-200 px-3 py-2.5">
             <Search size={16} className="text-gray-400" />
+
             <input
               value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
+              onChange={(event) => {
+                setSearch(event.target.value);
                 setCurrentPage(1);
               }}
               placeholder="Search managers..."
@@ -335,36 +366,35 @@ export default function ManagersPage() {
         {error && (
           <div className="m-5 flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
             <AlertCircle size={18} />
+
             <span>{error}</span>
-            <button onClick={() => fetchManagers()} className="ml-auto font-semibold underline">
+
+            <button
+              onClick={() => fetchManagers()}
+              className="ml-auto font-semibold underline"
+            >
               Retry
             </button>
-          </div>
-        )}
-
-        {(actionMessage || actionError) && !error && (
-          <div
-            className={`m-5 flex items-center gap-3 rounded-xl border p-4 text-sm ${
-              actionError
-                ? "border-red-200 bg-red-50 text-red-700"
-                : "border-green-200 bg-green-50 text-green-700"
-            }`}
-          >
-            <AlertCircle size={18} />
-            <span>{actionError || actionMessage}</span>
           </div>
         )}
 
         {loading ? (
           <div className="flex min-h-72 flex-col items-center justify-center gap-3">
             <Loader2 size={32} className="animate-spin text-green-600" />
+
             <p className="text-sm text-gray-500">Loading managers...</p>
           </div>
         ) : !error && managers.length === 0 ? (
           <div className="flex min-h-72 flex-col items-center justify-center px-4 text-center">
             <Users size={35} className="text-gray-300" />
-            <h3 className="mt-4 text-sm font-bold text-gray-700">No Managers Found</h3>
-            <p className="mt-1 text-xs text-gray-400">Try another search.</p>
+
+            <h3 className="mt-4 text-sm font-bold text-gray-700">
+              No Managers Found
+            </h3>
+
+            <p className="mt-1 text-xs text-gray-400">
+              Try another search.
+            </p>
           </div>
         ) : !error ? (
           <>
@@ -382,6 +412,7 @@ export default function ManagersPage() {
                     <th className="px-6 py-4">ACTION</th>
                   </tr>
                 </thead>
+
                 <tbody>
                   {managers.map((manager, index) => (
                     <tr
@@ -405,8 +436,12 @@ export default function ManagersPage() {
                               {manager.name.charAt(0).toUpperCase()}
                             </div>
                           )}
+
                           <div>
-                            <p className="text-xs font-semibold text-gray-800">{manager.name}</p>
+                            <p className="text-xs font-semibold text-gray-800">
+                              {manager.name}
+                            </p>
+
                             <p className="mt-1 max-w-32 truncate text-[10px] text-gray-400">
                               {manager.id}
                             </p>
@@ -419,6 +454,7 @@ export default function ManagersPage() {
                           <Mail size={12} className="text-gray-400" />
                           {manager.email || "N/A"}
                         </p>
+
                         <p className="mt-2 flex items-center gap-1.5 text-[10px] text-gray-400">
                           <Phone size={12} />
                           {manager.phone || "N/A"}
@@ -427,9 +463,16 @@ export default function ManagersPage() {
 
                       <td className="px-4 py-5">
                         <p className="flex items-start gap-1.5 text-xs font-medium text-gray-700">
-                          <Store size={13} className="mt-0.5 shrink-0 text-green-600" />
-                          <span className="max-w-44 truncate">{manager.storeName}</span>
+                          <Store
+                            size={13}
+                            className="mt-0.5 shrink-0 text-green-600"
+                          />
+
+                          <span className="max-w-44 truncate">
+                            {manager.storeName}
+                          </span>
                         </p>
+
                         <p className="mt-2 text-[10px] text-gray-400">
                           {formatStoreStatus(manager.storeStatus)}
                         </p>
@@ -437,7 +480,10 @@ export default function ManagersPage() {
 
                       <td className="px-4 py-5">
                         <span className="flex items-center gap-1.5 text-xs font-semibold text-gray-700">
-                          <ShoppingBag size={14} className="text-green-600" />
+                          <ShoppingBag
+                            size={14}
+                            className="text-green-600"
+                          />
                           {manager.orders}
                         </span>
                       </td>
@@ -471,12 +517,9 @@ export default function ManagersPage() {
                           >
                             <Eye size={16} />
                           </button>
+
                           <button
-                            onClick={() => {
-                              setActionError("");
-                              setActionMessage("");
-                              setRoleTarget(manager);
-                            }}
+                            onClick={() => setRoleTarget(manager)}
                             disabled={roleUpdatingId === manager.id}
                             className="inline-flex items-center gap-1.5 rounded-lg border border-amber-100 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-700 transition hover:bg-amber-100 disabled:opacity-50"
                           >
@@ -485,6 +528,7 @@ export default function ManagersPage() {
                             ) : (
                               <Shield size={14} />
                             )}
+
                             Make Customer
                           </button>
                         </div>
@@ -495,6 +539,7 @@ export default function ManagersPage() {
               </table>
             </div>
 
+            {/* Pagination */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 px-5 py-4">
               <p className="text-xs text-gray-400">
                 Showing {managers.length} of {pagination.totalManagers} managers
@@ -502,7 +547,9 @@ export default function ManagersPage() {
 
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+                  onClick={() =>
+                    setCurrentPage((previous) => Math.max(1, previous - 1))
+                  }
                   disabled={!pagination.hasPreviousPage || loading}
                   className="flex items-center gap-1 rounded-lg border border-gray-200 px-3 py-2 text-xs text-gray-500 transition hover:bg-gray-50 disabled:opacity-40"
                 >
@@ -515,7 +562,7 @@ export default function ManagersPage() {
                 </span>
 
                 <button
-                  onClick={() => setCurrentPage((prev) => prev + 1)}
+                  onClick={() => setCurrentPage((previous) => previous + 1)}
                   disabled={!pagination.hasNextPage || loading}
                   className="flex items-center gap-1 rounded-lg border border-gray-200 px-3 py-2 text-xs text-gray-500 transition hover:bg-gray-50 disabled:opacity-40"
                 >
@@ -528,6 +575,7 @@ export default function ManagersPage() {
         ) : null}
       </section>
 
+      {/* Manager Details Modal */}
       {selectedManager && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
@@ -535,13 +583,19 @@ export default function ManagersPage() {
         >
           <div
             className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
+            onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-gray-100 p-5">
               <div>
-                <h2 className="text-lg font-bold text-[#19372B]">Manager Details</h2>
-                <p className="mt-1 text-xs text-gray-400">Complete manager information</p>
+                <h2 className="text-lg font-bold text-[#19372B]">
+                  Manager Details
+                </h2>
+
+                <p className="mt-1 text-xs text-gray-400">
+                  Complete manager information
+                </p>
               </div>
+
               <button
                 onClick={() => setSelectedManager(null)}
                 className="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100"
@@ -562,30 +616,71 @@ export default function ManagersPage() {
                   {selectedManager.name.charAt(0).toUpperCase()}
                 </div>
               )}
-              <h3 className="mt-3 text-lg font-bold text-gray-800">{selectedManager.name}</h3>
-              <p className="mt-1 text-xs text-gray-400">{selectedManager.email}</p>
+
+              <h3 className="mt-3 text-lg font-bold text-gray-800">
+                {selectedManager.name}
+              </h3>
+
+              <p className="mt-1 text-xs text-gray-400">
+                {selectedManager.email}
+              </p>
+
               <span className="mt-3 rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700">
                 {selectedManager.status}
               </span>
             </div>
 
             <div className="space-y-5 p-5">
-              <DetailRow icon={UserRound} label="Manager ID" value={selectedManager.id} />
-              <DetailRow icon={Mail} label="Email" value={selectedManager.email} />
-              <DetailRow icon={Phone} label="Phone" value={selectedManager.phone} />
-              <DetailRow icon={Store} label="Store" value={selectedManager.storeName} />
-              <DetailRow icon={MapPin} label="Location" value={selectedManager.location} />
-              <DetailRow icon={CalendarDays} label="Joined Date" value={formatDate(selectedManager.joined)} />
-              <DetailRow icon={ShoppingBag} label="Total Orders" value={selectedManager.orders} />
-              <DetailRow icon={Wallet} label="Total Revenue" value={formatCurrency(selectedManager.spent)} />
-              <DetailRow icon={Shield} label="Store Status" value={formatStoreStatus(selectedManager.storeStatus)} />
+              <DetailRow
+                icon={UserRound}
+                label="Manager ID"
+                value={selectedManager.id}
+              />
+              <DetailRow
+                icon={Mail}
+                label="Email"
+                value={selectedManager.email}
+              />
+              <DetailRow
+                icon={Phone}
+                label="Phone"
+                value={selectedManager.phone}
+              />
+              <DetailRow
+                icon={Store}
+                label="Store"
+                value={selectedManager.storeName}
+              />
+              <DetailRow
+                icon={MapPin}
+                label="Location"
+                value={selectedManager.location}
+              />
+              <DetailRow
+                icon={CalendarDays}
+                label="Joined Date"
+                value={formatDate(selectedManager.joined)}
+              />
+              <DetailRow
+                icon={ShoppingBag}
+                label="Total Orders"
+                value={selectedManager.orders}
+              />
+              <DetailRow
+                icon={Wallet}
+                label="Total Revenue"
+                value={formatCurrency(selectedManager.spent)}
+              />
+              <DetailRow
+                icon={Shield}
+                label="Store Status"
+                value={formatStoreStatus(selectedManager.storeStatus)}
+              />
             </div>
 
             <div className="flex gap-3 border-t border-gray-100 p-5">
               <button
                 onClick={() => {
-                  setActionError("");
-                  setActionMessage("");
                   setRoleTarget(selectedManager);
                   setSelectedManager(null);
                 }}
@@ -593,6 +688,7 @@ export default function ManagersPage() {
               >
                 Make Customer
               </button>
+
               <button
                 onClick={() => setSelectedManager(null)}
                 className="flex-1 rounded-xl bg-[#269B61] py-3 text-sm font-semibold text-white transition hover:bg-[#208653]"
@@ -604,26 +700,44 @@ export default function ManagersPage() {
         </div>
       )}
 
+      {/* Role Change Confirmation Modal */}
       {roleTarget && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
           onClick={() => !roleUpdatingId && setRoleTarget(null)}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="role-modal-title"
             className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
+            onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-start gap-4">
               <div className="rounded-xl bg-amber-50 p-3 text-amber-700">
                 <Shield size={22} />
               </div>
+
               <div>
-                <h3 className="text-lg font-bold text-[#19372B]">Change role to Customer?</h3>
+                <h3
+                  id="role-modal-title"
+                  className="text-lg font-bold text-[#19372B]"
+                >
+                  Change role to Customer?
+                </h3>
+
                 <p className="mt-2 text-sm leading-6 text-gray-500">
-                  <span className="font-semibold text-gray-700">{roleTarget.name}</span> ({roleTarget.email}) will be changed from <span className="font-semibold">Manager</span> to <span className="font-semibold">Customer</span>.
+                  <span className="font-semibold text-gray-700">
+                    {roleTarget.name}
+                  </span>{" "}
+                  ({roleTarget.email}) will be changed from{" "}
+                  <span className="font-semibold">Manager</span> to{" "}
+                  <span className="font-semibold">Customer</span>.
                 </p>
+
                 <p className="mt-2 text-xs text-amber-700">
-                  Note: existing store data will remain, but manager access will be removed.
+                  Note: existing store data will remain, but manager access
+                  will be removed.
                 </p>
               </div>
             </div>
@@ -636,13 +750,20 @@ export default function ManagersPage() {
               >
                 Cancel
               </button>
+
               <button
                 onClick={handleRoleChange}
                 disabled={!!roleUpdatingId}
                 className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-amber-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-amber-700 disabled:opacity-50"
               >
-                {roleUpdatingId ? <Loader2 size={16} className="animate-spin" /> : null}
-                Confirm Change
+                {roleUpdatingId ? (
+                  <>
+                    <Loader2 size={16} className="animate-spin" />
+                    Updating...
+                  </>
+                ) : (
+                  "Confirm Change"
+                )}
               </button>
             </div>
           </div>
@@ -666,8 +787,10 @@ function DetailRow({
       <div className="rounded-lg bg-green-50 p-2 text-green-600">
         <Icon size={16} />
       </div>
+
       <div className="min-w-0 flex-1">
         <p className="text-xs text-gray-400">{label}</p>
+
         <p className="mt-1 break-words text-sm font-semibold text-gray-800">
           {value || "N/A"}
         </p>

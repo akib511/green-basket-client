@@ -1,5 +1,7 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+
 import { useCallback, useEffect, useState } from "react";
 import {
   Truck,
@@ -194,7 +196,7 @@ export default function AdminDeliveriesPage() {
         status: statusFilter,
       });
 
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_URL}/api/admin/deliveries?${params.toString()}`,
         {
           method: "GET",

@@ -1,18 +1,12 @@
 ﻿"use client";
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useState,
-  type ReactNode,
-} from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { getDashboardPathForRole, normalizeRole } from "@/lib/auth-utils";
 import { fetchManagerContext, type ManagerContext } from "@/lib/api";
+import { showToast } from "@/lib/toast";
 import {
   LayoutDashboard,
   Store,
@@ -25,30 +19,9 @@ import {
   Menu,
   X,
   Leaf,
-  CheckCircle2,
-  CircleAlert,
-  Info,
   Star,
 } from "lucide-react";
 import DashboardUserActions from "@/components/shared/dashboard-user-actions";
-
-type ToastType = "success" | "error" | "info";
-
-interface ToastContextType {
-  showToast: (message: string, type?: ToastType) => void;
-}
-
-const ToastContext = createContext<ToastContextType | null>(null);
-
-export function useManagerToast() {
-  const context = useContext(ToastContext);
-
-  if (!context) {
-    throw new Error("useManagerToast must be used inside ManagerLayout");
-  }
-
-  return context;
-}
 
 const navigation = [
   { label: "Dashboard", href: "/manager/dashboard", icon: LayoutDashboard },
@@ -78,21 +51,8 @@ export default function ManagerLayout({
   const [managerContext, setManagerContext] =
     useState<ManagerContext | null>(null);
 
-  const [toast, setToast] = useState<{
-    message: string;
-    type: ToastType;
-    id: number;
-  } | null>(null);
-
   const role = normalizeRole(
     (session?.user as { role?: string } | undefined)?.role
-  );
-
-  const showToast = useCallback(
-    (message: string, type: ToastType = "success") => {
-      setToast({ message, type, id: Date.now() });
-    },
-    []
   );
 
   // Authentication and role protection
@@ -124,7 +84,7 @@ export default function ManagerLayout({
         }
       } catch {
         if (active) {
-          showToast("Unable to load your store information.", "error");
+          showToast.error("Could not load store info", "Please refresh the page.");
         }
       }
     };
@@ -134,7 +94,7 @@ export default function ManagerLayout({
     return () => {
       active = false;
     };
-  }, [session?.user, role, showToast]);
+  }, [session?.user, role]);
 
   // Store approval protection
   useEffect(() => {
@@ -171,16 +131,7 @@ export default function ManagerLayout({
     }
   }, [managerContext, pathname, router]);
 
-  // Toast auto close
-  useEffect(() => {
-    if (!toast) return;
 
-    const timer = window.setTimeout(() => {
-      setToast(null);
-    }, 3500);
-
-    return () => window.clearTimeout(timer);
-  }, [toast]);
 
   if (isPending || !session?.user || role !== "manager") {
     return (
@@ -198,7 +149,6 @@ export default function ManagerLayout({
       : "Manager Portal");
 
   return (
-    <ToastContext.Provider value={{ showToast }}>
       <div className="min-h-screen bg-[#F7FAF7] text-gray-800">
         {/* Mobile Sidebar Overlay */}
         {sidebarOpen && (
@@ -401,9 +351,14 @@ export default function ManagerLayout({
                       "") as string,
                 }}
                 onLogout={async () => {
-                  await authClient.signOut();
-                  router.push("/login");
-                  router.refresh();
+                  try {
+                    await authClient.signOut();
+                    showToast.success("Signed out", "You have been logged out.");
+                    router.push("/login");
+                    router.refresh();
+                  } catch {
+                    showToast.error("Logout failed", "Please try again.");
+                  }
                 }}
               />
             </div>
@@ -414,63 +369,6 @@ export default function ManagerLayout({
             {children}
           </main>
         </div>
-
-        {/* Toast Notification */}
-        {toast && (
-          <div
-            key={toast.id}
-            role="status"
-            className={`fixed right-5 top-5 z-[100] flex w-[calc(100%-40px)] max-w-sm items-center gap-3 rounded-2xl border bg-white p-4 shadow-2xl animate-in slide-in-from-top-3 ${
-              toast.type === "success"
-                ? "border-green-200"
-                : toast.type === "error"
-                  ? "border-red-200"
-                  : "border-blue-200"
-            }`}
-          >
-            <div
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-                toast.type === "success"
-                  ? "bg-green-50 text-green-700"
-                  : toast.type === "error"
-                    ? "bg-red-50 text-red-600"
-                    : "bg-blue-50 text-blue-600"
-              }`}
-            >
-              {toast.type === "success" ? (
-                <CheckCircle2 size={21} />
-              ) : toast.type === "error" ? (
-                <CircleAlert size={21} />
-              ) : (
-                <Info size={21} />
-              )}
-            </div>
-
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold text-gray-900">
-                {toast.type === "success"
-                  ? "Success"
-                  : toast.type === "error"
-                    ? "Something went wrong"
-                    : "Information"}
-              </p>
-
-              <p className="mt-0.5 text-xs leading-5 text-gray-500">
-                {toast.message}
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setToast(null)}
-              aria-label="Close notification"
-              className="text-gray-400 hover:text-gray-700"
-            >
-              <X size={17} />
-            </button>
-          </div>
-        )}
       </div>
-    </ToastContext.Provider>
   );
 }

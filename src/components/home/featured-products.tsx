@@ -11,13 +11,16 @@ import {
   fetchFeaturedProducts,
   type FeaturedProduct,
 } from "@/lib/api";
+import { useAuthGuard } from "@/lib/auth-guard";
+import { showToast } from "@/lib/toast";
+import ProductLink from "@/components/shared/product-link";
 
 const Featuredproducts = () => {
+  const { requireLogin } = useAuthGuard();
   const [products, setProducts] = useState<FeaturedProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [addingProduct, setAddingProduct] = useState<string | null>(null);
   const [addedProduct, setAddedProduct] = useState<string | null>(null);
-  const [message, setMessage] = useState("");
 
   useEffect(() => {
     const loadProducts = async () => {
@@ -36,20 +39,21 @@ const Featuredproducts = () => {
   }, []);
 
   const handleAddToCart = async (productId: string) => {
+    if (!requireLogin("Please log in to add products to your cart.")) return;
+
     setAddingProduct(productId);
-    setMessage("");
 
     const result = await addToCart(productId);
 
     if (result.success) {
       setAddedProduct(productId);
       setTimeout(() => setAddedProduct(null), 1500);
+      showToast.success("Added to cart", "Product added to your cart.");
+    } else if (result.code !== "LOGIN_REQUIRED") {
+      showToast.error("Could not add to cart", result.message);
     }
 
-    setMessage(result.message);
     setAddingProduct(null);
-
-    setTimeout(() => setMessage(""), 2500);
   };
 
   const getProductImage = (product: FeaturedProduct) => {
@@ -98,12 +102,7 @@ const Featuredproducts = () => {
       {/* Section Header */}
       <div className="mb-5 flex items-center justify-between gap-3">
         <div>
-          <div className="mb-1 flex items-center gap-1.5">
-            <Sparkles size={15} className="text-green-600" />
-            <span className="text-xs font-semibold uppercase tracking-wide text-green-600">
-              Manager's Choice
-            </span>
-          </div>
+         
 
           <h2 className="text-xl font-bold text-gray-900 sm:text-2xl">
             Featured Products
@@ -118,13 +117,6 @@ const Featuredproducts = () => {
           <span aria-hidden="true">â†’</span>
         </Link>
       </div>
-
-      {/* Feedback Message */}
-      {message && (
-        <div className="mb-4 rounded-lg bg-green-50 px-4 py-2 text-sm text-green-700">
-          {message}
-        </div>
-      )}
 
       {/* Loading */}
       {loading ? (
@@ -165,7 +157,7 @@ const Featuredproducts = () => {
                 className="group relative flex min-w-0 flex-col justify-between rounded-2xl bg-white p-2.5 transition-shadow duration-200 hover:shadow-sm sm:p-3"
               >
                 {/* Product Image */}
-                <Link
+                <ProductLink
                   href={`/shop/${product._id}`}
                   className="relative block aspect-[4/3] w-full overflow-hidden rounded-xl bg-[#F7F9F6]"
                 >
@@ -189,17 +181,17 @@ const Featuredproducts = () => {
                     loading="lazy"
                     className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
                   />
-                </Link>
+                </ProductLink>
 
                 {/* Product Info & Cart Button */}
                 <div className="mt-2.5 flex items-end justify-between gap-2">
                   <div className="min-w-0 flex-1">
-                    <Link
+                    <ProductLink
                       href={`/shop/${product._id}`}
                       className="block truncate text-[13px] font-normal text-[#4D4D4D] transition-colors group-hover:text-[#00B207]"
                     >
                       {product.name}
-                    </Link>
+                    </ProductLink>
 
                     <div className="mt-0.5 flex flex-wrap items-baseline gap-1.5">
                       <span className="text-[15px] font-semibold text-[#1A1A1A]">

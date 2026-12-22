@@ -10,13 +10,16 @@ import {
   fetchPopularProducts,
   type PopularProduct,
 } from "@/lib/api";
+import { useAuthGuard } from "@/lib/auth-guard";
+import { showToast } from "@/lib/toast";
+import ProductLink from "@/components/shared/product-link";
 
 const PopularProducts = () => {
+  const { requireLogin } = useAuthGuard();
   const [products, setProducts] = useState<PopularProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [addingProduct, setAddingProduct] = useState<string | null>(null);
   const [addedProduct, setAddedProduct] = useState<string | null>(null);
-  const [message, setMessage] = useState("");
 
   useEffect(() => {
     const loadProducts = async () => {
@@ -35,20 +38,21 @@ const PopularProducts = () => {
   }, []);
 
   const handleAddToCart = async (productId: string) => {
+    if (!requireLogin("Please log in to add products to your cart.")) return;
+
     setAddingProduct(productId);
-    setMessage("");
 
     const result = await addToCart(productId);
 
     if (result.success) {
       setAddedProduct(productId);
       setTimeout(() => setAddedProduct(null), 1500);
+      showToast.success("Added to cart", "Product added to your cart.");
+    } else if (result.code !== "LOGIN_REQUIRED") {
+      showToast.error("Could not add to cart", result.message);
     }
 
-    setMessage(result.message);
     setAddingProduct(null);
-
-    setTimeout(() => setMessage(""), 2500);
   };
 
   const getProductImage = (product: PopularProduct) => {
@@ -107,12 +111,6 @@ const PopularProducts = () => {
         </Link>
       </div>
 
-      {message && (
-        <div className="mb-4 rounded-lg bg-green-50 px-4 py-2 text-sm text-green-700">
-          {message}
-        </div>
-      )}
-
       {loading ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {Array.from({ length: 10 }).map((_, index) => (
@@ -145,7 +143,7 @@ const PopularProducts = () => {
                 className="group relative flex min-w-0 flex-col justify-between rounded-2xl bg-white p-2.5 transition-shadow duration-200 hover:shadow-sm sm:p-3"
               >
                 {/* Image Area - Screenshot er moto rounded-xl ebong clean aspect ratio */}
-                <Link
+                <ProductLink
                   href={`/shop/${product._id}`}
                   className="relative block aspect-[4/3] w-full overflow-hidden rounded-xl bg-[#F7F9F6]"
                 >
@@ -162,17 +160,17 @@ const PopularProducts = () => {
                     loading="lazy"
                     className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
                   />
-                </Link>
+                </ProductLink>
 
                 {/* Bottom Info & Cart Button */}
                 <div className="mt-2.5 flex items-end justify-between gap-2">
                   <div className="min-w-0 flex-1">
-                    <Link
+                    <ProductLink
                       href={`/shop/${product._id}`}
                       className="block truncate text-[13px] font-normal text-[#4D4D4D] transition-colors group-hover:text-[#00B207]"
                     >
                       {product.name}
-                    </Link>
+                    </ProductLink>
 
                     <div className="mt-0.5 flex flex-wrap items-baseline gap-1.5">
                       <span className="text-[15px] font-semibold text-[#1A1A1A]">

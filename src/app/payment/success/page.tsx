@@ -1,9 +1,12 @@
 ﻿"use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { CheckCircle2, ShoppingBag, ArrowRight, ShieldCheck, Loader2, AlertCircle } from "lucide-react";
+import { showToast } from "@/lib/toast";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
@@ -21,11 +24,12 @@ function PaymentSuccessContent() {
       if (!sessionId) {
         setStatus("error");
         setMessage("Missing payment session. If you just paid, please check My Orders.");
+        showToast.error("Payment session missing", "Please check My Orders for the latest status.");
         return;
       }
 
       try {
-        const response = await fetch(`${API_BASE_URL}/api/payments/confirm`, {
+        const response = await apiFetch(`${API_BASE_URL}/api/payments/confirm`, {
           method: "POST",
           credentials: "include",
           headers: { "Content-Type": "application/json" },
@@ -39,18 +43,24 @@ function PaymentSuccessContent() {
         if (response.ok && result?.success) {
           setStatus("success");
           setMessage(result?.message || "Payment confirmed successfully.");
+          showToast.success("Payment confirmed", "Your order has been updated successfully.");
           // Update navbar cart badge etc.
           window.dispatchEvent(new Event("cart-updated"));
           return;
         }
 
         // If not paid yet (rare) or another issue, still guide user to orders.
+        const errorMessage =
+          result?.message || "Payment confirmation could not be completed. Please check My Orders.";
         setStatus("error");
-        setMessage(result?.message || "Payment confirmation could not be completed. Please check My Orders.");
+        setMessage(errorMessage);
+        showToast.error("Payment confirmation pending", errorMessage);
       } catch (err) {
         if (!active) return;
+        const errorMessage = err instanceof Error ? err.message : "Failed to confirm payment.";
         setStatus("error");
-        setMessage(err instanceof Error ? err.message : "Failed to confirm payment.");
+        setMessage(errorMessage);
+        showToast.error("Payment confirmation failed", errorMessage);
       }
     };
 

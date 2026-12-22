@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import Navbar from "@/components/shared/navbar";
 import { authClient } from "@/lib/auth-client";
+import { showToast } from "@/lib/toast";
 import { getDashboardPathForRole, normalizeRole } from "@/lib/auth-utils";
 import {
   fetchCart,
@@ -182,6 +183,7 @@ export default function NavbarClient() {
     setNotificationCount(0);
     setProfileOverride(null);
 
+    showToast.success("Logged out", "You have been signed out successfully.");
     router.push("/login");
     router.refresh();
   };

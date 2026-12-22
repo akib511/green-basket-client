@@ -1,5 +1,7 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
@@ -168,7 +170,7 @@ export default function OrdersPage() {
         paymentStatus: paymentFilter,
       });
 
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_URL}/api/admin/orders?${params.toString()}`,
         {
           method: "GET",
@@ -203,7 +205,7 @@ export default function OrdersPage() {
             status: statusFilter,
             paymentStatus: paymentFilter,
           });
-          const pRes = await fetch(`${API_URL}/api/admin/orders?${probe.toString()}`, {
+          const pRes = await apiFetch(`${API_URL}/api/admin/orders?${probe.toString()}`, {
             method: "GET",
             credentials: "include",
             cache: "no-store",
@@ -271,7 +273,7 @@ export default function OrdersPage() {
       setDetailsLoading(true);
       setSelectedOrder(null);
 
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_URL}/api/admin/orders/${id}`,
         {
           method: "GET",

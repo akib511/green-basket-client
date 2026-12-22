@@ -1,21 +1,21 @@
-﻿"use client";
+﻿
+"use client";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import {
-  Leaf,
+  ArrowRight,
   Eye,
   EyeOff,
-  Mail,
+  Leaf,
   Lock,
-  User,
-  Camera,
-  ArrowRight,
-  CheckCircle2,
+  Mail,
   ShoppingBasket,
   Store,
+  User,
 } from "lucide-react";
+
 import { authClient } from "@/lib/auth-client";
 import { getDashboardPathForRole } from "@/lib/auth-utils";
 
@@ -30,11 +30,6 @@ type RegisterFormData = {
 export default function RegisterPage() {
   const router = useRouter();
 
-  const [showPassword, setShowPassword] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
-  const [successMessage, setSuccessMessage] = useState("");
-
   const [formData, setFormData] = useState<RegisterFormData>({
     name: "",
     email: "",
@@ -43,280 +38,193 @@ export default function RegisterPage() {
     role: "customer",
   });
 
+  const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
 
   const handleChange = (
-    e: ChangeEvent<HTMLInputElement | HTMLSelectElement>
+    event: ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => {
-    const { name, value } = e.target;
+    const { name, value } = event.target;
 
-    if (name === "role") {
-      setFormData((prev) => ({
-        ...prev,
-        role: value === "manager" ? "manager" : "customer",
-      }));
-      return;
-    }
-
-    setFormData((prev) => ({
-      ...prev,
+    setFormData((previous) => ({
+      ...previous,
       [name]: value,
     }));
-  };
-
-  // Email and Password Registration
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
 
     setError("");
     setSuccessMessage("");
+  };
 
-    const name = formData.name.trim();
-    const email = formData.email.trim().toLowerCase();
-    const photoURL = formData.photoURL.trim();
-    const password = formData.password;
-    const role = formData.role;
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
 
-    if (!name) {
-      setError("Full name is required.");
+    const cleanName = formData.name.trim();
+    const cleanEmail = formData.email.trim();
+
+    if (!cleanName || !cleanEmail || !formData.password) {
+      setError("Please fill in all required fields.");
       return;
     }
 
-    if (!email) {
-      setError("Email address is required.");
+    if (formData.password.length < 6) {
+      setError("Password must be at least 6 characters.");
       return;
     }
 
-    if (password.length < 6) {
-      setError("Password must be at least 6 characters long.");
+    if (
+      !/[A-Z]/.test(formData.password) ||
+      !/[a-z]/.test(formData.password)
+    ) {
+      setError("Password must contain uppercase and lowercase letters.");
       return;
     }
-
-    if (!/[A-Z]/.test(password)) {
-      setError("Password must contain at least one uppercase letter.");
-      return;
-    }
-
-    if (!/[a-z]/.test(password)) {
-      setError("Password must contain at least one lowercase letter.");
-      return;
-    }
-
-    if (photoURL) {
-      try {
-        const parsed = new URL(photoURL);
-
-        if (!["http:", "https:"].includes(parsed.protocol)) {
-          setError("Photo URL must start with http:// or https://.");
-          return;
-        }
-      } catch {
-        setError("Please enter a valid photo URL.");
-        return;
-      }
-    }
-
-    setIsSubmitting(true);
 
     try {
-      const { data, error: signUpError } =
-        await authClient.signUp.email({
-          name,
-          email,
-          password,
-          image: photoURL || undefined,
-          role,
-          photoURL: photoURL || undefined,
-        } as {
-          name: string;
-          email: string;
-          password: string;
-          image?: string;
-          role: "customer" | "manager";
-          photoURL?: string;
-        });
+      setIsSubmitting(true);
+      setError("");
+      setSuccessMessage("");
 
-      if (signUpError) {
-        setError(
-          signUpError.message ||
-            "Registration failed. Please try again."
-        );
+      const result = await authClient.signUp.email({
+        name: cleanName,
+        email: cleanEmail,
+        password: formData.password,
+        image: formData.photoURL.trim() || undefined,
+        role: formData.role,
+        photoURL: formData.photoURL.trim() || undefined,
+      } as {
+        name: string;
+        email: string;
+        password: string;
+        image?: string;
+        role: "customer" | "manager";
+        photoURL?: string;
+      });
+
+      if (result.error) {
+        setError(result.error.message || "Registration failed.");
         return;
       }
 
-      const sessionResult = await authClient.getSession();
-
       const actualRole =
-        (sessionResult.data?.user as { role?: string } | undefined)
-          ?.role ??
-        (data?.user as { role?: string } | undefined)?.role ??
-        role;
+        result.data?.user?.role === "manager" ? "manager" : "customer";
 
-      setSuccessMessage(
-        "Account created successfully. Redirecting..."
-      );
+      setSuccessMessage("Account created successfully!");
 
       router.push(getDashboardPathForRole(actualRole));
       router.refresh();
-    } catch {
+    } catch (err) {
       setError(
-        "Something went wrong while creating your account. Please try again."
+        err instanceof Error ? err.message : "Something went wrong."
       );
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  // Google Registration
-  const handleGoogleRegister = async () => {
-    setError("");
-    setSuccessMessage("");
-    setIsGoogleSubmitting(true);
-
+  const handleGoogleSignup = async () => {
     try {
-      const { error: googleError } =
-        await authClient.signIn.social({
-          provider: "google",
-          callbackURL: "/",
-          errorCallbackURL: "/register",
-          additionalData: {
-            role: formData.role,
-          },
-        });
+      setIsGoogleSubmitting(true);
+      setError("");
 
-      if (googleError) {
-        setError(
-          googleError.message ||
-            "Google registration failed. Please try again."
-        );
+      const result = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: "/",
+        errorCallbackURL: "/register",
+        additionalData: {
+          role: formData.role,
+        },
+      });
+
+      if (result.error) {
+        setError(result.error.message || "Google registration failed.");
         setIsGoogleSubmitting(false);
       }
-    } catch {
+    } catch (err) {
       setError(
-        "Unable to connect with Google. Please try again."
+        err instanceof Error ? err.message : "Google registration failed."
       );
       setIsGoogleSubmitting(false);
     }
   };
 
-  const inputStyle =
-    "w-full rounded-xl border border-gray-200 bg-white py-3.5 pl-11 pr-4 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-green-600 focus:ring-4 focus:ring-green-600/10";
+  const inputClass =
+    "h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-green-600 focus:ring-2 focus:ring-green-100";
 
   return (
-    <main className="min-h-screen bg-[#f5f8f3] p-4 sm:p-6 lg:p-8">
-      <div className="mx-auto grid min-h-[calc(100vh-64px)] max-w-6xl overflow-hidden rounded-3xl bg-white shadow-xl shadow-green-950/5 lg:grid-cols-2">
+    <main className="flex min-h-screen items-center justify-center bg-[#f5f8f4] px-4 py-5">
+      <div className="grid w-full max-w-[820px] overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-[0_8px_35px_rgba(0,0,0,0.06)] md:grid-cols-[0.85fr_1.15fr]">
 
-        {/* Left Side */}
-        <section className="relative hidden overflow-hidden bg-[#123b20] p-12 text-white lg:flex lg:flex-col lg:justify-between">
-          <div className="absolute -right-32 -top-32 h-96 w-96 rounded-full bg-green-400/10" />
-          <div className="absolute -bottom-40 -left-32 h-96 w-96 rounded-full bg-lime-300/10" />
+        {/* Compact Visual Section */}
+        <section className="relative hidden flex-col items-center justify-center overflow-hidden bg-[#eaf5e9] px-5 py-8 text-center md:flex">
+          <div className="absolute -left-16 -top-16 h-40 w-40 rounded-full bg-green-200/40" />
+          <div className="absolute -bottom-16 -right-16 h-44 w-44 rounded-full bg-green-200/40" />
 
-          <Link href="/" className="relative z-10 flex items-center gap-2">
-            <div className="rounded-xl bg-white p-2 text-green-800">
-              <Leaf size={25} />
-            </div>
-
-            <span className="text-2xl font-bold tracking-tight">
-              Green<span className="text-lime-400">Basket</span>
+          <div className="relative flex h-24 w-24 items-center justify-center rounded-2xl bg-white shadow-sm">
+            <ShoppingBasket size={48} className="text-green-700" />
+            <span className="absolute -right-2 -top-2 flex h-8 w-8 items-center justify-center rounded-full bg-green-600 text-white">
+              <Leaf size={17} />
             </span>
-          </Link>
-
-          <div className="relative z-10 my-12">
-            <span className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm text-green-100">
-              <Leaf size={15} />
-              Freshness starts here
-            </span>
-
-            <h1 className="max-w-md text-5xl font-bold leading-tight">
-              Fresh groceries,
-              <span className="block text-lime-400">
-                happier living.
-              </span>
-            </h1>
-
-            <p className="mt-6 max-w-md text-base leading-8 text-green-100/75">
-              Join GreenBasket and discover a smarter way to shop for
-              fresh, quality groceries delivered right to your doorstep.
-            </p>
-
-            <div className="relative mt-12 flex h-64 items-center justify-center">
-              <div className="absolute h-56 w-56 rounded-full bg-lime-400/10" />
-
-              <div className="relative flex h-48 w-48 items-center justify-center rounded-[40px] border border-white/15 bg-white/10 backdrop-blur-sm">
-                <ShoppingBasket
-                  size={100}
-                  strokeWidth={1.2}
-                  className="text-lime-300"
-                />
-
-                <div className="absolute -right-7 top-2 rounded-2xl bg-white p-3 text-green-700 shadow-lg">
-                  <Leaf size={25} />
-                </div>
-
-                <div className="absolute -bottom-5 -left-7 rounded-2xl bg-lime-400 p-3 text-green-950 shadow-lg">
-                  <CheckCircle2 size={25} />
-                </div>
-              </div>
-            </div>
           </div>
 
-          <div className="relative z-10 flex items-center gap-3 border-t border-white/15 pt-6 text-sm text-green-100/70">
-            <CheckCircle2 size={18} className="text-lime-400" />
-            Fresh products. Trusted stores. Easy shopping.
+          <h2 className="relative mt-5 text-xl font-bold text-gray-900">
+            Freshness Starts Here
+          </h2>
+
+          <p className="relative mt-2 max-w-[220px] text-sm leading-6 text-gray-600">
+            Create your account and enjoy a smarter grocery shopping experience.
+          </p>
+
+          <div className="relative mt-6 flex items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-medium text-green-700 shadow-sm">
+            <Leaf size={14} />
+            <span>Fresh • Simple • Convenient</span>
           </div>
         </section>
 
-        {/* Right Side */}
-        <section className="flex items-center justify-center px-5 py-10 sm:px-10 lg:px-14">
-          <div className="w-full max-w-md">
+        {/* Register Form */}
+        <section className="px-5 py-6 sm:px-8 sm:py-7">
+          <div className="mx-auto max-w-[360px]">
+            <div className="mb-5 text-center md:text-left">
+              <div className="mb-2 inline-flex h-9 w-9 items-center justify-center rounded-lg bg-green-100 text-green-700 md:hidden">
+                <Leaf size={21} />
+              </div>
 
-            {/* Mobile Logo */}
-            <Link
-              href="/"
-              className="mb-10 flex items-center justify-center gap-2 lg:hidden"
-            >
-              <Leaf size={27} className="text-green-700" />
+              <h1 className="text-2xl font-bold tracking-tight text-gray-900">
+                Create Account
+              </h1>
 
-              <span className="text-2xl font-bold text-[#123b20]">
-                Green<span className="text-green-600">Basket</span>
-              </span>
-            </Link>
-
-            <div className="mb-8">
-              <span className="text-sm font-semibold uppercase tracking-wider text-green-700">
-                Get Started
-              </span>
-
-              <h2 className="mt-2 text-3xl font-bold text-gray-900">
-                Create your account
-              </h2>
-
-              <p className="mt-2 text-sm text-gray-500">
-                Join GreenBasket and start shopping fresh.
+              <p className="mt-1 text-sm text-gray-500">
+                Join GreenBasket today.
               </p>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-5">
-
+            <form onSubmit={handleSubmit} className="space-y-3.5">
               {/* Full Name */}
               <div>
-                <label className="mb-2 block text-sm font-semibold text-gray-700">
+                <label
+                  htmlFor="name"
+                  className="mb-1.5 block text-xs font-semibold text-gray-700"
+                >
                   Full Name
                 </label>
 
                 <div className="relative">
                   <User
-                    size={18}
-                    className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                    size={16}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
                   />
 
                   <input
-                    type="text"
+                    id="name"
                     name="name"
-                    placeholder="Enter your full name"
+                    type="text"
                     value={formData.name}
                     onChange={handleChange}
-                    className={inputStyle}
+                    placeholder="Enter your name"
+                    className={`${inputClass} pl-9`}
+                    autoComplete="name"
                     required
                   />
                 </div>
@@ -324,23 +232,28 @@ export default function RegisterPage() {
 
               {/* Email */}
               <div>
-                <label className="mb-2 block text-sm font-semibold text-gray-700">
+                <label
+                  htmlFor="email"
+                  className="mb-1.5 block text-xs font-semibold text-gray-700"
+                >
                   Email Address
                 </label>
 
                 <div className="relative">
                   <Mail
-                    size={18}
-                    className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                    size={16}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
                   />
 
                   <input
-                    type="email"
+                    id="email"
                     name="email"
-                    placeholder="you@example.com"
+                    type="email"
                     value={formData.email}
                     onChange={handleChange}
-                    className={inputStyle}
+                    placeholder="name@example.com"
+                    className={`${inputClass} pl-9`}
+                    autoComplete="email"
                     required
                   />
                 </div>
@@ -348,106 +261,101 @@ export default function RegisterPage() {
 
               {/* Photo URL */}
               <div>
-                <label className="mb-2 block text-sm font-semibold text-gray-700">
-                  Profile Photo URL{" "}
-                  <span className="font-normal text-gray-400">
+                <label
+                  htmlFor="photoURL"
+                  className="mb-1.5 block text-xs font-semibold text-gray-700"
+                >
+                  Profile Photo URL
+                  <span className="ml-1 font-normal text-gray-400">
                     (Optional)
                   </span>
                 </label>
 
-                <div className="relative">
-                  <Camera
-                    size={18}
-                    className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
-                  />
-
-                  <input
-                    type="url"
-                    name="photoURL"
-                    placeholder="https://example.com/photo.jpg"
-                    value={formData.photoURL}
-                    onChange={handleChange}
-                    className={inputStyle}
-                  />
-                </div>
+                <input
+                  id="photoURL"
+                  name="photoURL"
+                  type="url"
+                  value={formData.photoURL}
+                  onChange={handleChange}
+                  placeholder="https://example.com/photo.jpg"
+                  className={inputClass}
+                />
               </div>
 
               {/* Account Type */}
               <div>
-                <label className="mb-2 block text-sm font-semibold text-gray-700">
+                <label
+                  htmlFor="role"
+                  className="mb-1.5 block text-xs font-semibold text-gray-700"
+                >
                   Account Type
                 </label>
 
-                <div className="relative">
-                  <Store
-                    size={18}
-                    className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
-                  />
-
-                  <select
-                    name="role"
-                    value={formData.role}
-                    onChange={handleChange}
-                    className={`${inputStyle} appearance-none`}
-                  >
-                    <option value="customer">Customer</option>
-                    <option value="manager">Store Manager</option>
-                  </select>
-                </div>
+                <select
+                  id="role"
+                  name="role"
+                  value={formData.role}
+                  onChange={handleChange}
+                  className={`${inputClass} cursor-pointer`}
+                >
+                  <option value="customer">Customer</option>
+                  <option value="manager">Store Manager</option>
+                </select>
               </div>
 
               {/* Password */}
               <div>
-                <label className="mb-2 block text-sm font-semibold text-gray-700">
+                <label
+                  htmlFor="password"
+                  className="mb-1.5 block text-xs font-semibold text-gray-700"
+                >
                   Password
                 </label>
 
                 <div className="relative">
                   <Lock
-                    size={18}
-                    className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                    size={16}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
                   />
 
                   <input
-                    type={showPassword ? "text" : "password"}
+                    id="password"
                     name="password"
-                    placeholder="Create a strong password"
+                    type={showPassword ? "text" : "password"}
                     value={formData.password}
                     onChange={handleChange}
-                    className={`${inputStyle} pr-12`}
+                    placeholder="Create a password"
+                    className={`${inputClass} px-9`}
+                    autoComplete="new-password"
                     required
                   />
 
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 transition hover:text-green-700"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 transition hover:text-gray-700"
                     aria-label={
                       showPassword ? "Hide password" : "Show password"
                     }
                   >
                     {showPassword ? (
-                      <EyeOff size={18} />
+                      <EyeOff size={17} />
                     ) : (
-                      <Eye size={18} />
+                      <Eye size={17} />
                     )}
                   </button>
                 </div>
-
-                <p className="mt-2 text-xs text-gray-400">
-                  Minimum 6 characters, including uppercase and lowercase letters.
-                </p>
               </div>
 
-              {/* Error */}
+              {/* Feedback */}
               {error && (
-                <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
+                <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">
                   {error}
                 </p>
               )}
 
               {successMessage && (
-                <p className="rounded-lg bg-green-50 px-4 py-3 text-sm text-green-700">
+                <p className="rounded-lg bg-green-50 px-3 py-2 text-xs text-green-700">
                   {successMessage}
                 </p>
               )}
@@ -456,73 +364,67 @@ export default function RegisterPage() {
               <button
                 type="submit"
                 disabled={isSubmitting || isGoogleSubmitting}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#176b35] py-3.5 text-sm font-semibold text-white shadow-lg shadow-green-900/10 transition hover:bg-[#12552a] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
+                className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-green-700 text-sm font-semibold text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isSubmitting ? "Creating Account..." : "Create Account"}
-
-                {!isSubmitting && <ArrowRight size={18} />}
+                {!isSubmitting && <ArrowRight size={16} />}
               </button>
             </form>
 
             {/* Divider */}
-            <div className="my-6 flex items-center gap-4">
+            <div className="my-4 flex items-center gap-3">
               <div className="h-px flex-1 bg-gray-200" />
-              <span className="text-xs text-gray-400">
-                OR CONTINUE WITH
-              </span>
+              <span className="text-xs text-gray-400">OR</span>
               <div className="h-px flex-1 bg-gray-200" />
             </div>
 
-            {/* Google Button */}
+            {/* Google Signup */}
             <button
               type="button"
+              onClick={handleGoogleSignup}
               disabled={isSubmitting || isGoogleSubmitting}
-              onClick={handleGoogleRegister}
-              className="flex w-full items-center justify-center gap-3 rounded-xl border border-gray-200 py-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-gray-200 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isGoogleSubmitting ? (
-                <span className="h-5 w-5 animate-spin rounded-full border-2 border-gray-300 border-t-green-700" />
+                "Connecting to Google..."
               ) : (
-                <svg viewBox="0 0 48 48" className="h-5 w-5">
-                  <path
-                    fill="#EA4335"
-                    d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"
-                    transform="translate(0 5)"
-                  />
-                  <path
-                    fill="#4285F4"
-                    d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.74 7.18l7.73 6C44.42 37.96 46.98 31.86 46.98 24.55Z"
-                  />
-                  <path
-                    fill="#FBBC05"
-                    d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.86.93 7.52 2.56 10.78l7.97-6.19Z"
-                  />
-                  <path
-                    fill="#34A853"
-                    d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.14 1.44-4.89 2.3-8.18 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"
-                  />
-                </svg>
+                <>
+                  <svg
+                    viewBox="0 0 48 48"
+                    className="h-[17px] w-[17px]"
+                    aria-hidden="true"
+                  >
+                    <path
+                      fill="#EA4335"
+                      d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"
+                    />
+                    <path
+                      fill="#4285F4"
+                      d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.74 7.18l7.35 5.7c4.29-3.96 7.43-9.8 7.43-17.35Z"
+                    />
+                    <path
+                      fill="#FBBC05"
+                      d="M10.54 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.52 2.56 10.78l7.98-6.19Z"
+                    />
+                    <path
+                      fill="#34A853"
+                      d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.35-5.7c-2.04 1.37-4.65 2.18-8.56 2.18-6.26 0-11.57-4.22-13.46-9.91l-7.98 6.19C6.51 43.62 14.62 48 24 48Z"
+                    />
+                  </svg>
+                  Continue with Google
+                </>
               )}
-
-              {isGoogleSubmitting
-                ? "Connecting to Google..."
-                : "Sign up with Google"}
             </button>
 
             {/* Login Link */}
-            <p className="mt-8 text-center text-sm text-gray-500">
+            <p className="mt-5 text-center text-xs text-gray-500">
               Already have an account?{" "}
               <Link
                 href="/login"
-                className="font-semibold text-green-700 transition hover:text-green-900"
+                className="font-semibold text-green-700 hover:text-green-800"
               >
                 Sign in
               </Link>
-            </p>
-
-            <p className="mt-6 text-center text-xs leading-6 text-gray-400">
-              By creating an account, you agree to our Terms of Service and
-              Privacy Policy.
             </p>
           </div>
         </section>

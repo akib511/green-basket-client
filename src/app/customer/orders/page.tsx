@@ -1,8 +1,11 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { showToast } from "@/lib/toast";
 import {
   Package,
   ShoppingBag,
@@ -455,11 +458,6 @@ export default function CustomerOrdersPage() {
   const [activeFilter, setActiveFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
-
-  const [notice, setNotice] = useState({
-    message: "",
-    type: "success",
-  });
   const [activeHighlightId, setActiveHighlightId] = useState("");
   const orderRefs = useRef<Record<string, HTMLElement | null>>({});
 
@@ -467,7 +465,7 @@ export default function CustomerOrdersPage() {
     try {
       setLoading(true);
 
-      const response = await fetch(`${API_BASE_URL}/api/orders`, {
+      const response = await apiFetch(`${API_BASE_URL}/api/orders`, {
         credentials: "include",
         cache: "no-store",
       });
@@ -480,13 +478,10 @@ export default function CustomerOrdersPage() {
 
       setOrders(Array.isArray(result.data) ? result.data : []);
     } catch (error) {
-      setNotice({
-        message:
-          error instanceof Error
-            ? error.message
-            : "Failed to load orders",
-        type: "error",
-      });
+      showToast.error(
+        "Could not load orders",
+        error instanceof Error ? error.message : "Failed to load orders",
+      );
     } finally {
       setLoading(false);
     }
@@ -544,7 +539,7 @@ export default function CustomerOrdersPage() {
     try {
       setCancellingId(orderId);
 
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_BASE_URL}/api/orders/${orderId}/cancel`,
         {
           method: "PATCH",
@@ -558,20 +553,13 @@ export default function CustomerOrdersPage() {
         throw new Error(result.message || "Failed to cancel order");
       }
 
-      setNotice({
-        message: "Your order has been cancelled successfully.",
-        type: "success",
-      });
-
+      showToast.success("Order cancelled", "Your order has been cancelled successfully.");
       await loadOrders();
     } catch (error) {
-      setNotice({
-        message:
-          error instanceof Error
-            ? error.message
-            : "Failed to cancel order",
-        type: "error",
-      });
+      showToast.error(
+        "Could not cancel order",
+        error instanceof Error ? error.message : "Failed to cancel order",
+      );
     } finally {
       setCancellingId("");
     }
@@ -712,35 +700,6 @@ export default function CustomerOrdersPage() {
   })}
 </section>
 
-      {/* Notice */}
-      {notice.message && (
-        <div
-          className={`flex items-center justify-between gap-3 rounded-2xl border p-4 text-sm font-medium ${
-            notice.type === "error"
-              ? "border-red-100 bg-red-50 text-red-600"
-              : "border-green-100 bg-green-50 text-green-700"
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            {notice.type === "error" ? (
-              <AlertCircle size={18} />
-            ) : (
-              <CircleCheck size={18} />
-            )}
-            {notice.message}
-          </div>
-
-          <button
-            type="button"
-            onClick={() =>
-              setNotice({ message: "", type: "success" })
-            }
-            aria-label="Dismiss notification"
-          >
-            <XCircle size={18} />
-          </button>
-        </div>
-      )}
 
       {/* Orders Section */}
       <section className="overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-sm">

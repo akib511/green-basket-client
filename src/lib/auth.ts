@@ -1,8 +1,10 @@
-﻿import { betterAuth } from "better-auth";
+﻿
+import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { MongoClient } from "mongodb";
 import { nextCookies } from "better-auth/next-js";
 import { getOAuthState } from "better-auth/api";
+import { jwt } from "better-auth/plugins";
 
 const mongodbUri =
   process.env.MONGODB_URI ||
@@ -37,7 +39,6 @@ export const auth = betterAuth({
     usePlural: true,
   }),
 
-  // Email and Password Authentication
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 6,
@@ -45,7 +46,6 @@ export const auth = betterAuth({
     autoSignIn: true,
   },
 
-  // Google Authentication
   socialProviders: {
     google: {
       clientId: process.env.GOOGLE_CLIENT_ID!,
@@ -96,7 +96,6 @@ export const auth = betterAuth({
               ? userData.role
               : "customer";
 
-          // Google OAuth Registration Role Validation
           if (ctx?.path === "/callback/:id") {
             const oauthState = await getOAuthState<{
               role?: unknown;
@@ -110,14 +109,12 @@ export const auth = betterAuth({
                 : "customer";
           }
 
-          // Only Customer and Manager are allowed
           const allowedRoles = new Set(["customer", "manager"]);
 
           const role = allowedRoles.has(requestedRole)
             ? requestedRole
             : "customer";
 
-          // Normalize Photo URL
           const photoURLRaw = userData.photoURL;
 
           const photoURL =
@@ -126,7 +123,6 @@ export const auth = betterAuth({
               ? photoURLRaw.trim()
               : null;
 
-          // Normalize Name
           const name =
             typeof user.name === "string" &&
             user.name.trim().length > 0
@@ -236,7 +232,10 @@ export const auth = betterAuth({
     },
   },
 
-  plugins: [nextCookies()],
+  plugins: [
+    nextCookies(),
+    jwt(),
+  ],
 });
 
 export type Session = typeof auth.$Infer.Session;

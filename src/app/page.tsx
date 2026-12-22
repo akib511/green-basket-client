@@ -9,10 +9,11 @@ import WhyChooseUs from '@/components/home/why-choose-us';
 import React from 'react';
 
 import PopularProducts from '@/components/home/PopularProducts';
-import HowItWorks from '@/components/home/how-it-works';
+
 import Featuredproducts from '@/components/home/featured-products';
 import TopCustomers from '@/components/home/top-customers';
 import CustomerReviews from '@/components/home/customer-reviews';
+import GroceryDeliveryBanner from '@/components/home/GroceryDeliveryBanner';
 
 const HomePage = () => {
   return (
@@ -27,8 +28,8 @@ const HomePage = () => {
      <Featuredproducts/>
      <TopCustomers />
      <CustomerReviews/>
-     <HowItWorks />
-          
+    
+          <GroceryDeliveryBanner />
 
      
     </div>
