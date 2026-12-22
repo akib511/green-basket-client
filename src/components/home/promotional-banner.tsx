@@ -1,4 +1,6 @@
+﻿"use client";
 import Link from "next/link";
+import { motion } from "framer-motion";
 
 const features = [
   {
@@ -33,7 +35,7 @@ const CheckIcon = () => (
 
 const PromotionalBanner = () => {
   return (
-    <section className="relative overflow-hidden bg-white py-6 sm:py-6 lg:py-8">
+    <motion.section initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }} transition={{ duration: 0.55, ease: "easeOut" }} className="relative overflow-hidden bg-white py-6 sm:py-6 lg:py-8">
       {/* Background Decorations */}
       <div className="pointer-events-none absolute -left-8 top-12 h-20 w-20 rounded-full bg-green-100/40 blur-3xl" />
 
@@ -117,7 +119,7 @@ const PromotionalBanner = () => {
           </Link>
         </div>
       </div>
-    </section>
+    </motion.section>
   );
 };
 

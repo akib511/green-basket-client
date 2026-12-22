@@ -1,8 +1,9 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ShoppingBag, Check } from "lucide-react";
+import { motion } from "framer-motion";
 import {
   API_BASE_URL,
   addToCart,
@@ -73,21 +74,25 @@ const PopularProducts = () => {
   };
 
   const hasDiscount = (product: PopularProduct) =>
-    product.discountPrice > 0 && product.discountPrice < product.price;
+    Boolean(
+      product.discountPrice &&
+        product.discountPrice > 0 &&
+        product.discountPrice < product.price,
+    );
 
   const getDiscountPercentage = (product: PopularProduct) => {
     if (!hasDiscount(product)) return 0;
     return Math.round(
-      ((product.price - product.discountPrice) / product.price) * 100,
+      ((product.price - (product.discountPrice || 0)) / product.price) * 100,
     );
   };
 
   const formatPrice = (price: number) => {
-    return `৳${price.toLocaleString("en-BD")}`;
+    return `à§³${price.toLocaleString("en-BD")}`;
   };
 
   return (
-    <section className="mx-auto w-full max-w-7xl bg-white px-4 py-5 sm:px-6 lg:px-8">
+    <motion.section initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.1 }} transition={{ duration: 0.5, ease: "easeOut" }} className="mx-auto w-full max-w-7xl bg-white px-4 py-5 sm:px-6 lg:px-8">
       <div className="mb-5 flex items-center justify-between">
         <h2 className="text-xl font-bold text-gray-900 sm:text-2xl">
           Popular Products
@@ -98,7 +103,7 @@ const PopularProducts = () => {
           className="flex items-center gap-1 text-sm font-medium text-green-600 transition hover:text-green-700"
         >
           View All
-          <span aria-hidden="true">→</span>
+          <span aria-hidden="true">â†’</span>
         </Link>
       </div>
 
@@ -207,7 +212,7 @@ const PopularProducts = () => {
           })}
         </div>
       )}
-    </section>
+    </motion.section>
   );
 };
 

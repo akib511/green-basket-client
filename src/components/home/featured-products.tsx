@@ -1,8 +1,9 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ShoppingBag, Check, Sparkles } from "lucide-react";
+import { motion } from "framer-motion";
 
 import {
   API_BASE_URL,
@@ -89,11 +90,11 @@ const Featuredproducts = () => {
   };
 
   const formatPrice = (price: number) => {
-    return `৳${price.toLocaleString("en-BD")}`;
+    return `à§³${price.toLocaleString("en-BD")}`;
   };
 
   return (
-    <section className="mx-auto w-full max-w-7xl bg-white px-4 py-2 sm:px-6 lg:px-8">
+    <motion.section className="mx-auto w-full max-w-7xl bg-white px-4 py-2 sm:px-6 lg:px-8">
       {/* Section Header */}
       <div className="mb-5 flex items-center justify-between gap-3">
         <div>
@@ -114,7 +115,7 @@ const Featuredproducts = () => {
           className="flex shrink-0 items-center gap-1 text-sm font-medium text-green-600 transition hover:text-green-700"
         >
           View All
-          <span aria-hidden="true">→</span>
+          <span aria-hidden="true">â†’</span>
         </Link>
       </div>
 
@@ -239,8 +240,9 @@ const Featuredproducts = () => {
           })}
         </div>
       )}
-    </section>
+    </motion.section>
   );
 };
 
 export default Featuredproducts;
+

@@ -1,8 +1,9 @@
-"use client";
+﻿"use client";
 
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
@@ -202,7 +203,7 @@ export default function FeaturedCategories() {
   };
 
   return (
-    <section className="w-full bg-white py-5 sm:py-12">
+    <motion.section initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }} transition={{ duration: 0.5, ease: "easeOut" }} className="w-full bg-white py-5 sm:py-12">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <h2 className="mb-5 text-lg font-bold tracking-tight text-[#222222] sm:text-3xl">
           Shop by Top Categories
@@ -304,6 +305,6 @@ export default function FeaturedCategories() {
           })}
         </div>
       </div>
-    </section>
+    </motion.section>
   );
 }

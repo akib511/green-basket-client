@@ -1,8 +1,9 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
+import { motion } from "framer-motion";
 
 const slides = [
   {
@@ -63,7 +64,7 @@ export default function HeroBanner() {
   }, [nextSlide]);
 
   return (
-    <section className="relative isolate w-full overflow-hidden bg-[#071b12]">
+    <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, ease: "easeOut" }} className="relative isolate w-full overflow-hidden bg-[#071b12]">
 
       {/* Background Images */}
       {slides.map((slide, index) => (
@@ -170,6 +171,6 @@ export default function HeroBanner() {
 
       </div>
 
-    </section>
+    </motion.section>
   );
 }

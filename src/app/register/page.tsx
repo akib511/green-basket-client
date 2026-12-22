@@ -29,9 +29,12 @@ type RegisterFormData = {
 
 export default function RegisterPage() {
   const router = useRouter();
+
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
+
   const [formData, setFormData] = useState<RegisterFormData>({
     name: "",
     email: "",
@@ -61,8 +64,10 @@ export default function RegisterPage() {
     }));
   };
 
+  // Email and Password Registration
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
     setError("");
     setSuccessMessage("");
 
@@ -70,7 +75,7 @@ export default function RegisterPage() {
     const email = formData.email.trim().toLowerCase();
     const photoURL = formData.photoURL.trim();
     const password = formData.password;
-    const role = formData.role === "manager" ? "manager" : "customer";
+    const role = formData.role;
 
     if (!name) {
       setError("Full name is required.");
@@ -100,6 +105,7 @@ export default function RegisterPage() {
     if (photoURL) {
       try {
         const parsed = new URL(photoURL);
+
         if (!["http:", "https:"].includes(parsed.protocol)) {
           setError("Photo URL must start with http:// or https://.");
           return;
@@ -113,40 +119,83 @@ export default function RegisterPage() {
     setIsSubmitting(true);
 
     try {
-      const { data, error: signUpError } = await authClient.signUp.email({
-        name,
-        email,
-        password,
-        image: photoURL || undefined,
-        role,
-        photoURL: photoURL || undefined,
-      } as {
-        name: string;
-        email: string;
-        password: string;
-        image?: string;
-        role: "customer" | "manager";
-        photoURL?: string;
-      });
+      const { data, error: signUpError } =
+        await authClient.signUp.email({
+          name,
+          email,
+          password,
+          image: photoURL || undefined,
+          role,
+          photoURL: photoURL || undefined,
+        } as {
+          name: string;
+          email: string;
+          password: string;
+          image?: string;
+          role: "customer" | "manager";
+          photoURL?: string;
+        });
 
       if (signUpError) {
-        setError(signUpError.message || "Registration failed. Please try again.");
+        setError(
+          signUpError.message ||
+            "Registration failed. Please try again."
+        );
         return;
       }
 
       const sessionResult = await authClient.getSession();
+
       const actualRole =
-        (sessionResult.data?.user as { role?: string } | undefined)?.role ??
+        (sessionResult.data?.user as { role?: string } | undefined)
+          ?.role ??
         (data?.user as { role?: string } | undefined)?.role ??
         role;
 
-      setSuccessMessage("Account created successfully. Redirecting...");
+      setSuccessMessage(
+        "Account created successfully. Redirecting..."
+      );
+
       router.push(getDashboardPathForRole(actualRole));
       router.refresh();
     } catch {
-      setError("Something went wrong while creating your account. Please try again.");
+      setError(
+        "Something went wrong while creating your account. Please try again."
+      );
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  // Google Registration
+  const handleGoogleRegister = async () => {
+    setError("");
+    setSuccessMessage("");
+    setIsGoogleSubmitting(true);
+
+    try {
+      const { error: googleError } =
+        await authClient.signIn.social({
+          provider: "google",
+          callbackURL: "/",
+          errorCallbackURL: "/register",
+          additionalData: {
+            role: formData.role,
+          },
+        });
+
+      if (googleError) {
+        setError(
+          googleError.message ||
+            "Google registration failed. Please try again."
+        );
+        setIsGoogleSubmitting(false);
+      }
+    } catch {
+      setError(
+        "Unable to connect with Google. Please try again."
+      );
+      setIsGoogleSubmitting(false);
     }
   };
 
@@ -166,6 +215,7 @@ export default function RegisterPage() {
             <div className="rounded-xl bg-white p-2 text-green-800">
               <Leaf size={25} />
             </div>
+
             <span className="text-2xl font-bold tracking-tight">
               Green<span className="text-lime-400">Basket</span>
             </span>
@@ -185,11 +235,10 @@ export default function RegisterPage() {
             </h1>
 
             <p className="mt-6 max-w-md text-base leading-8 text-green-100/75">
-              Join GreenBasket and discover a smarter way to shop for fresh,
-              quality groceries delivered right to your doorstep.
+              Join GreenBasket and discover a smarter way to shop for
+              fresh, quality groceries delivered right to your doorstep.
             </p>
 
-            {/* Grocery Illustration */}
             <div className="relative mt-12 flex h-64 items-center justify-center">
               <div className="absolute h-56 w-56 rounded-full bg-lime-400/10" />
 
@@ -227,6 +276,7 @@ export default function RegisterPage() {
               className="mb-10 flex items-center justify-center gap-2 lg:hidden"
             >
               <Leaf size={27} className="text-green-700" />
+
               <span className="text-2xl font-bold text-[#123b20]">
                 Green<span className="text-green-600">Basket</span>
               </span>
@@ -372,9 +422,15 @@ export default function RegisterPage() {
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 transition hover:text-green-700"
-                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-label={
+                      showPassword ? "Hide password" : "Show password"
+                    }
                   >
-                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                    {showPassword ? (
+                      <EyeOff size={18} />
+                    ) : (
+                      <Eye size={18} />
+                    )}
                   </button>
                 </div>
 
@@ -399,10 +455,11 @@ export default function RegisterPage() {
               {/* Submit */}
               <button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={isSubmitting || isGoogleSubmitting}
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#176b35] py-3.5 text-sm font-semibold text-white shadow-lg shadow-green-900/10 transition hover:bg-[#12552a] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
               >
                 {isSubmitting ? "Creating Account..." : "Create Account"}
+
                 {!isSubmitting && <ArrowRight size={18} />}
               </button>
             </form>
@@ -410,23 +467,46 @@ export default function RegisterPage() {
             {/* Divider */}
             <div className="my-6 flex items-center gap-4">
               <div className="h-px flex-1 bg-gray-200" />
-              <span className="text-xs text-gray-400">OR CONTINUE WITH</span>
+              <span className="text-xs text-gray-400">
+                OR CONTINUE WITH
+              </span>
               <div className="h-px flex-1 bg-gray-200" />
             </div>
 
             {/* Google Button */}
             <button
               type="button"
-              className="flex w-full items-center justify-center gap-3 rounded-xl border border-gray-200 py-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
-              onClick={() => setError("Google authentication is not available yet.")}
+              disabled={isSubmitting || isGoogleSubmitting}
+              onClick={handleGoogleRegister}
+              className="flex w-full items-center justify-center gap-3 rounded-xl border border-gray-200 py-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              <svg viewBox="0 0 48 48" className="h-5 w-5">
-                <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z" transform="translate(0 5)" />
-                <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.74 7.18l7.73 6C44.42 37.96 46.98 31.86 46.98 24.55Z" />
-                <path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.86.93 7.52 2.56 10.78l7.97-6.19Z" transform="translate(0 0)" />
-                <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.14 1.44-4.89 2.3-8.18 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z" />
-              </svg>
-              Sign up with Google
+              {isGoogleSubmitting ? (
+                <span className="h-5 w-5 animate-spin rounded-full border-2 border-gray-300 border-t-green-700" />
+              ) : (
+                <svg viewBox="0 0 48 48" className="h-5 w-5">
+                  <path
+                    fill="#EA4335"
+                    d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"
+                    transform="translate(0 5)"
+                  />
+                  <path
+                    fill="#4285F4"
+                    d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.74 7.18l7.73 6C44.42 37.96 46.98 31.86 46.98 24.55Z"
+                  />
+                  <path
+                    fill="#FBBC05"
+                    d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.86.93 7.52 2.56 10.78l7.97-6.19Z"
+                  />
+                  <path
+                    fill="#34A853"
+                    d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.14 1.44-4.89 2.3-8.18 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"
+                  />
+                </svg>
+              )}
+
+              {isGoogleSubmitting
+                ? "Connecting to Google..."
+                : "Sign up with Google"}
             </button>
 
             {/* Login Link */}

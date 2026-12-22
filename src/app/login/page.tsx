@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   Leaf,
   Eye,
@@ -18,16 +18,54 @@ import { getDashboardPathForRole } from "@/lib/auth-utils";
 
 export default function LoginPage() {
   const router = useRouter();
+
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
 
   const [formData, setFormData] = useState({
     email: "",
     password: "",
   });
+
+  // Google OAuth callback-এর পর role অনুযায়ী redirect
+  useEffect(() => {
+    const handleGoogleCallback = async () => {
+      const params = new URLSearchParams(window.location.search);
+
+      if (params.get("google") !== "success") return;
+
+      setIsGoogleSubmitting(true);
+      setSuccessMessage("Google login successful. Redirecting...");
+
+      try {
+        const sessionResult = await authClient.getSession();
+
+        if (sessionResult.error || !sessionResult.data?.user) {
+          setError("Unable to retrieve your account. Please try again.");
+          setSuccessMessage("");
+          setIsGoogleSubmitting(false);
+          return;
+        }
+
+        const role = (
+          sessionResult.data.user as { role?: string }
+        ).role;
+
+        router.replace(getDashboardPathForRole(role));
+        router.refresh();
+      } catch {
+        setError("Something went wrong after Google login.");
+        setSuccessMessage("");
+        setIsGoogleSubmitting(false);
+      }
+    };
+
+    void handleGoogleCallback();
+  }, [router]);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -57,6 +95,7 @@ export default function LoginPage() {
       }
 
       const sessionResult = await authClient.getSession();
+
       const role =
         (sessionResult.data?.user as { role?: string } | undefined)?.role ??
         (data?.user as { role?: string } | undefined)?.role;
@@ -68,6 +107,28 @@ export default function LoginPage() {
       setError("Something went wrong while signing in. Please try again.");
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    setError("");
+    setSuccessMessage("");
+    setIsGoogleSubmitting(true);
+
+    try {
+      const { error: googleError } = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: "/login?google=success",
+        errorCallbackURL: "/login",
+      });
+
+      if (googleError) {
+        setError(googleError.message || "Google login failed. Please try again.");
+        setIsGoogleSubmitting(false);
+      }
+    } catch {
+      setError("Something went wrong with Google login. Please try again.");
+      setIsGoogleSubmitting(false);
     }
   };
 
@@ -274,7 +335,7 @@ export default function LoginPage() {
               {/* Submit */}
               <button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={isSubmitting || isGoogleSubmitting}
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#176b35] py-3.5 text-sm font-semibold text-white shadow-lg shadow-green-900/10 transition hover:bg-[#12552a] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
               >
                 {isSubmitting ? "Signing In..." : "Sign In"}
@@ -294,10 +355,9 @@ export default function LoginPage() {
             {/* Google Login */}
             <button
               type="button"
-              onClick={() =>
-                setError("Google authentication is not available yet.")
-              }
-              className="flex w-full items-center justify-center gap-3 rounded-xl border border-gray-200 py-3.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
+              onClick={handleGoogleLogin}
+              disabled={isGoogleSubmitting || isSubmitting}
+              className="flex w-full items-center justify-center gap-3 rounded-xl border border-gray-200 py-3.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-70"
             >
               <svg viewBox="0 0 48 48" className="h-5 w-5">
                 <path
@@ -319,7 +379,9 @@ export default function LoginPage() {
                 />
               </svg>
 
-              Continue with Google
+              {isGoogleSubmitting
+                ? "Connecting to Google..."
+                : "Continue with Google"}
             </button>
 
             {/* Register Link */}

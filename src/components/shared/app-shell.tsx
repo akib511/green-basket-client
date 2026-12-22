@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
+import { MotionConfig } from "framer-motion";
 
 import NavbarClient from "@/components/shared/navbar-client";
 import Footer from "@/components/shared/footer";
@@ -31,3 +32,4 @@ export default function AppShell({
     </div>
   );
 }
+

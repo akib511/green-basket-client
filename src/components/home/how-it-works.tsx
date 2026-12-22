@@ -1,19 +1,20 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { MapPin, PhoneCall, Mail } from "lucide-react";
+import { motion } from "framer-motion";
 
 export default function FooterInfoSection() {
   const [email, setEmail] = useState("");
 
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
-    // এখানে আপনার সাবস্ক্রিপশন লজিক বসবে
+    // à¦à¦–à¦¾à¦¨à§‡ à¦†à¦ªà¦¨à¦¾à¦° à¦¸à¦¾à¦¬à¦¸à§à¦•à§à¦°à¦¿à¦ªà¦¶à¦¨ à¦²à¦œà¦¿à¦• à¦¬à¦¸à¦¬à§‡
     setEmail("");
   };
 
   return (
-    <section className="relative w-full overflow-hidden bg-white pb-8 pt-8 sm:pb-12 sm:pt-10 lg:pb-16 lg:pt-12">
+    <motion.section initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }} transition={{ duration: 0.5, ease: "easeOut" }} className="relative w-full overflow-hidden bg-white pb-8 pt-8 sm:pb-12 sm:pt-10 lg:pb-16 lg:pt-12">
       {/* Top Light Grey Bar */}
       <div className="absolute inset-x-0 top-0 h-12 bg-[#F7F8F7] sm:h-14" />
 
@@ -166,6 +167,6 @@ export default function FooterInfoSection() {
           </div>
         </div>
       </div>
-    </section>
+    </motion.section>
   );
 }

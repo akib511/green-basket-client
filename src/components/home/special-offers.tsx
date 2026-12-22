@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight, Check, Eye, Heart, ShoppingBag } from "lucide-react";
+import { motion } from "framer-motion";
 import {
   API_BASE_URL,
   addToCart,
@@ -400,7 +401,7 @@ export default function SpecialOffers() {
   const remainingProducts = products.slice(1, 15);
 
   return (
-    <section className="w-full bg-white py-10 sm:py-14">
+    <motion.section initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.1 }} transition={{ duration: 0.5, ease: "easeOut" }} className="w-full bg-white py-10 sm:py-14">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="mb-6 flex items-center justify-between">
@@ -479,6 +480,6 @@ export default function SpecialOffers() {
           </div>
         )}
       </div>
-    </section>
+    </motion.section>
   );
 }

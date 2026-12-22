@@ -1,11 +1,12 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { motion } from "framer-motion";
 
 export default function SummerSaleBanner() {
   return (
-    <section className="w-full bg-white py-6 sm:py-10">
+    <motion.section initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.2 }} transition={{ duration: 0.55, ease: "easeOut" }} className="w-full bg-white py-6 sm:py-10">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="relative w-full overflow-hidden rounded-lg bg-[#1A1F1C]">
           {/* Background Image (Left-aligned fresh vegetables on dark slate) */}
@@ -51,6 +52,6 @@ export default function SummerSaleBanner() {
           </div>
         </div>
       </div>
-    </section>
+    </motion.section>
   );
 }

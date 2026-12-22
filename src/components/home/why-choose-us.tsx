@@ -1,5 +1,6 @@
-"use client";
+﻿"use client";
 
+import { motion } from "framer-motion";
 import {
   Truck,
   Headset,
@@ -32,7 +33,7 @@ const features = [
 
 export default function WhyChooseUs() {
   return (
-    <section className="w-full bg-white">
+    <motion.section initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.2 }} transition={{ duration: 0.5, ease: "easeOut" }} className="w-full bg-white">
       <div className="mx-auto grid w-full max-w-7xl grid-cols-2 items-center gap-x-3 gap-y-6 px-3 py-6 sm:gap-x-5 sm:gap-y-7 sm:px-6 sm:py-8 lg:grid-cols-4 lg:gap-6 lg:px-8">
         {features.map((feature) => {
           const Icon = feature.icon;
@@ -61,6 +62,6 @@ export default function WhyChooseUs() {
           );
         })}
       </div>
-    </section>
+    </motion.section>
   );
 }
