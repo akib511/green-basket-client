@@ -1,14 +1,13 @@
 "use client";
+import { deferInEffect } from "@/lib/defer-effect";
 
 import { apiFetch } from "@/lib/api-fetch";
 import { showToast } from "@/lib/toast";
 
-import {
-  useCallback,
+import { Suspense, useCallback,
   useEffect,
   useState,
-  type FormEvent,
-} from "react";
+  type FormEvent, } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   Package,
@@ -127,7 +126,7 @@ const emptyForm: ProductForm = {
 const formatCurrency = (amount: number) =>
   `৳${new Intl.NumberFormat("en-BD").format(amount || 0)}`;
 
-export default function ProductsPage() {
+function ProductsPageInner() {
   const searchParams = useSearchParams();
   const highlightId = (searchParams.get("highlight") || "").trim();
 
@@ -235,7 +234,7 @@ export default function ProductsPage() {
   // Highlight Product
   // ============================================
 
-  useEffect(() => {
+  useEffect(() => deferInEffect(() => {
     if (!highlightId || loading || products.length === 0) return;
 
     const found = products.find((p) => p.id === highlightId);
@@ -302,7 +301,7 @@ export default function ProductsPage() {
       window.clearTimeout(timer);
       window.clearTimeout(clear);
     };
-  }, [
+  }), [
     highlightId,
     loading,
     products,
@@ -352,9 +351,9 @@ export default function ProductsPage() {
     }
   }, []);
 
-  useEffect(() => {
+  useEffect(() => deferInEffect(() => {
     fetchStores();
-  }, [fetchStores]);
+  }), [fetchStores]);
 
   // ============================================
   // Filter Handler
@@ -1609,5 +1608,13 @@ export default function ProductsPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function ProductsPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#F6F8F3]" />}>
+      <ProductsPageInner />
+    </Suspense>
   );
 }

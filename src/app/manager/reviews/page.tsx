@@ -1,9 +1,10 @@
 "use client";
+import { deferInEffect } from "@/lib/defer-effect";
 
 import { apiFetch } from "@/lib/api-fetch";
 import { showToast } from "@/lib/toast";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { MessageSquare, RefreshCw, Search, Star } from "lucide-react";
 
@@ -21,7 +22,7 @@ type ProductRow = { _id: string; name: string };
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
-export default function ManagerReviewsPage() {
+function ManagerReviewsPageInner() {
   const searchParams = useSearchParams();
   const highlightId = (searchParams.get("highlight") || "").trim();
   const productIdParam = (searchParams.get("productId") || "").trim();
@@ -86,11 +87,11 @@ export default function ManagerReviewsPage() {
     }
   }, [productIdParam]);
 
-  useEffect(() => {
+  useEffect(() => deferInEffect(() => {
     loadReviews();
-  }, [loadReviews]);
+  }), [loadReviews]);
 
-  useEffect(() => {
+  useEffect(() => deferInEffect(() => {
     if (!highlightId || loading || reviews.length === 0) return;
     if (!reviews.some((r) => r._id === highlightId)) return;
     setActiveHighlightId(highlightId);
@@ -102,7 +103,7 @@ export default function ManagerReviewsPage() {
       window.clearTimeout(timer);
       window.clearTimeout(clear);
     };
-  }, [highlightId, loading, reviews]);
+  }), [highlightId, loading, reviews]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -190,5 +191,13 @@ export default function ManagerReviewsPage() {
         </section>
       </div>
     </main>
+  );
+}
+
+export default function ManagerReviewsPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#F6F8F3]" />}>
+      <ManagerReviewsPageInner />
+    </Suspense>
   );
 }

@@ -1,8 +1,9 @@
 "use client";
+import { deferInEffect } from "@/lib/defer-effect";
 
 import { apiFetch } from "@/lib/api-fetch";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowDownToLine,
@@ -91,7 +92,7 @@ const getStatusStyle = (status: string) => {
   }
 };
 
-export default function AdminTransactionsPage() {
+function AdminTransactionsPageInner() {
   const searchParams = useSearchParams();
   const highlightId = (searchParams.get("highlight") || "").trim();
   const [highlightedId, setHighlightedId] = useState("");
@@ -138,9 +139,9 @@ export default function AdminTransactionsPage() {
     }
   };
 
-  useEffect(() => {
+  useEffect(() => deferInEffect(() => {
     fetchTransactions();
-  }, []);
+  }), []);
 
   const filteredTransactions = useMemo(() => {
     return transactions.filter((transaction) => {
@@ -170,7 +171,7 @@ export default function AdminTransactionsPage() {
     currentPage * itemsPerPage
   );
 
-  useEffect(() => {
+  useEffect(() => deferInEffect(() => {
     if (!highlightId || loading || filteredTransactions.length === 0) return;
     const idx = filteredTransactions.findIndex((t) => t.id === highlightId);
     if (idx === -1) return;
@@ -182,7 +183,7 @@ export default function AdminTransactionsPage() {
     }, 180);
     const clear = window.setTimeout(() => setHighlightedId(""), 5000);
     return () => { window.clearTimeout(timer); window.clearTimeout(clear); };
-  }, [highlightId, loading, filteredTransactions, currentPage]);
+  }), [highlightId, loading, filteredTransactions, currentPage]);
 
   const exportCSV = () => {
     const headers = [
@@ -865,5 +866,13 @@ export default function AdminTransactionsPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function AdminTransactionsPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#F6F8F3]" />}>
+      <AdminTransactionsPageInner />
+    </Suspense>
   );
 }

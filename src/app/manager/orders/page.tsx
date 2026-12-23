@@ -1,9 +1,10 @@
 ﻿"use client";
+import { deferInEffect } from "@/lib/defer-effect";
 
 import { apiFetch } from "@/lib/api-fetch";
 import { showToast } from "@/lib/toast";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   Search,
@@ -103,7 +104,7 @@ const formatDate = (date: string) =>
     year: "numeric",
   });
 
-export default function ManagerOrdersPage() {
+function ManagerOrdersPageInner() {
   const searchParams = useSearchParams();
   const highlightId = searchParams.get("highlight") || "";
 
@@ -187,11 +188,11 @@ export default function ManagerOrdersPage() {
     []
   );
 
-  useEffect(() => {
+  useEffect(() => deferInEffect(() => {
     fetchOrders();
-  }, [fetchOrders]);
+  }), [fetchOrders]);
 
-  useEffect(() => {
+  useEffect(() => deferInEffect(() => {
     if (!highlightId || loading) return;
 
     const exists = orders.some((o) => o._id === highlightId);
@@ -220,7 +221,7 @@ export default function ManagerOrdersPage() {
       window.clearTimeout(timer);
       window.clearTimeout(clearTimer);
     };
-  }, [highlightId, loading, orders]);
+  }), [highlightId, loading, orders]);
 
   const filteredOrders = useMemo(() => {
     return orders.filter((order) => {
@@ -736,5 +737,13 @@ export default function ManagerOrdersPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function ManagerOrdersPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#F6F8F3]" />}>
+      <ManagerOrdersPageInner />
+    </Suspense>
   );
 }

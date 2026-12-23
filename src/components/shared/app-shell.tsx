@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { MotionConfig } from "framer-motion";
 
@@ -9,7 +9,7 @@ import Footer from "@/components/shared/footer";
 import AIAssistant from "@/components/ai/ai-assistant";
 import { Toaster } from "@/components/ui/toast";
 
-export default function AppShell({
+function AppShellInner({
   children,
 }: {
   children: ReactNode;
@@ -32,6 +32,24 @@ export default function AppShell({
       <AIAssistant />
       <Toaster />
     </div>
+  );
+}
+
+export default function AppShell({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen flex-col">
+          <main className="flex-1">{children}</main>
+        </div>
+      }
+    >
+      <AppShellInner>{children}</AppShellInner>
+    </Suspense>
   );
 }
 

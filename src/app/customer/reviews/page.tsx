@@ -1,4 +1,5 @@
 ﻿"use client";
+import { deferInEffect } from "@/lib/defer-effect";
 
 import { apiFetch } from "@/lib/api-fetch";
 
@@ -157,9 +158,9 @@ export default function CustomerReviewsPage() {
     }
   }, []);
 
-  useEffect(() => {
+  useEffect(() => deferInEffect(() => {
     fetchData();
-  }, [fetchData]);
+  }), [fetchData]);
 
   const resetForm = () => {
     setForm(EMPTY_FORM);

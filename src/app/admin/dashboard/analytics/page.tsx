@@ -1,4 +1,5 @@
 "use client";
+import { deferInEffect } from "@/lib/defer-effect";
 
 import { apiFetch } from "@/lib/api-fetch";
 
@@ -134,9 +135,9 @@ export default function AdminAnalyticsPage() {
     }
   }, [range]);
 
-  useEffect(() => {
+  useEffect(() => deferInEffect(() => {
     fetchAnalytics();
-  }, [fetchAnalytics]);
+  }), [fetchAnalytics]);
 
   const totalStatusOrders = useMemo(
     () =>

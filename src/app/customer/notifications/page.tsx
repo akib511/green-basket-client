@@ -1,4 +1,5 @@
 "use client";
+import { deferInEffect } from "@/lib/defer-effect";
 
 import { apiFetch } from "@/lib/api-fetch";
 
@@ -163,7 +164,7 @@ export default function CustomerNotificationsPage() {
   );
 
   // Initial fetch and 3-second polling
-  useEffect(() => {
+  useEffect(() => deferInEffect(() => {
     fetchNotifications();
 
     const intervalId = window.setInterval(() => {
@@ -173,7 +174,7 @@ export default function CustomerNotificationsPage() {
     return () => {
       window.clearInterval(intervalId);
     };
-  }, [fetchNotifications]);
+  }), [fetchNotifications]);
 
   // Mark one notification as read
   const handleMarkAsRead = async (id: string) => {

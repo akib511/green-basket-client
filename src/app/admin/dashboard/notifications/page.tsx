@@ -1,10 +1,10 @@
 ﻿'use client';
+import { deferInEffect } from "@/lib/defer-effect";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { apiFetch } from "@/lib/api";
-import { formatDateTime } from "@/lib/format";
+import { apiFetch } from "@/lib/api-fetch";
 import { showToast } from "@/lib/toast";
 import { Bell, Check, CheckCheck, ChevronRight, Clock, Loader2, Package, Shield, ShoppingCart, Star, Store, Trash2, Truck, UserPlus, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,18 @@ const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
 type AdminNotification = { _id: string; type: string; title: string; message: string; isRead: boolean; readAt?: string | null; link?: string | null; metadata?: Record<string, unknown>; createdAt: string };
 type Pagination = { currentPage: number; totalPages: number; totalNotifications: number; limit: number; hasNextPage: boolean; hasPrevPage: boolean };
 type NotificationsResponse = { success: boolean; message?: string; data: { notifications: AdminNotification[]; unreadCount: number; pagination: Pagination } };
+
+function formatDateTime(date: string) {
+  const d = new Date(date);
+  if (Number.isNaN(d.getTime())) return "Unknown time";
+  return d.toLocaleString("en-BD", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
 
 function typeMeta(type: string) {
   switch (type) {
@@ -47,7 +59,7 @@ export default function AdminNotificationsPage() {
       setError("");
       const params = new URLSearchParams({ page: String(page), limit: "20" });
       if (unreadOnly) params.set("unreadOnly", "true");
-      const res = await apiFetch(`${API_BASE_URL}/api/admin/notifications?`, { cache: "no-store", credentials: "include" });
+      const res = await apiFetch(`${API_BASE_URL}/api/admin/notifications?${params.toString()}`, { cache: "no-store", credentials: "include" });
       const json = (await res.json()) as NotificationsResponse;
       if (!res.ok || !json.success) throw new Error(json.message || "Failed to load notifications");
       setNotifications(json.data.notifications || []);
@@ -62,10 +74,10 @@ export default function AdminNotificationsPage() {
     }
   }, [page, unreadOnly]);
 
-  useEffect(() => { fetchNotifications(); }, [fetchNotifications]);
+  useEffect(() => deferInEffect(() => { fetchNotifications(); }), [fetchNotifications]);
 
   const markRead = useCallback(async (id: string) => {
-    const r = await apiFetch(`${API_BASE_URL}/api/admin/notifications/read`, { method: "PATCH", credentials: "include" });
+    const r = await apiFetch(`${API_BASE_URL}/api/admin/notifications/${id}/read`, { method: "PATCH", credentials: "include" });
     const j = await r.json();
     if (!r.ok || !j.success) throw new Error(j.message || "Failed to mark notification as read");
   }, []);
@@ -99,7 +111,7 @@ export default function AdminNotificationsPage() {
 
   const handleDelete = async (id: string) => {
     try {
-      const r = await apiFetch(${API_BASE_URL}/api/admin/notifications/, { method: "DELETE", credentials: "include" });
+      const r = await apiFetch(`${API_BASE_URL}/api/admin/notifications/${id}`, { method: "DELETE", credentials: "include" });
       const j = await r.json();
       if (!r.ok || !j.success) throw new Error(j.message || "Failed to delete notification");
       await fetchNotifications();
@@ -114,7 +126,7 @@ export default function AdminNotificationsPage() {
     if (!notifications.length) return;
     if (!window.confirm("Delete all your notifications?")) return;
     try {
-      const r = await apiFetch(${API_BASE_URL}/api/admin/notifications, { method: "DELETE", credentials: "include" });
+      const r = await apiFetch(`${API_BASE_URL}/api/admin/notifications`, { method: "DELETE", credentials: "include" });
       const j = await r.json();
       if (!r.ok || !j.success) throw new Error(j.message || "Failed to delete notifications");
       setPage(1);
@@ -154,7 +166,7 @@ export default function AdminNotificationsPage() {
           {loading ? (<div className="flex items-center justify-center gap-3 px-6 py-16 text-sm text-gray-500"><Loader2 className="h-5 w-5 animate-spin text-green-600" />Loading notifications...</div>)
           : error ? (<div className="px-6 py-12 text-center"><p className="text-sm font-medium text-red-600">{error}</p><Button variant="outline" size="sm" className="mt-4" onClick={() => void fetchNotifications()}>Try again</Button></div>)
           : notifications.length === 0 ? (<div className="px-6 py-16 text-center"><div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400"><Bell className="h-7 w-7" /></div><h2 className="mt-4 text-base font-semibold text-gray-900">No notifications</h2><p className="mt-1 text-sm text-gray-500">{unreadOnly ? "No unread notifications right now." : "New platform activity will appear here."}</p></div>)
-          : (<div className="divide-y divide-gray-100">{notifications.map((n) => { const { Icon, iconClass, badgeClass } = typeMeta(n.type); const row = (
+          : (<div className="divide-y divide-gray-100">{notifications.map((n) => { const { Icon } = typeMeta(n.type); const row = (
             <div className="group relative flex gap-4 px-6 py-5 transition hover:bg-green-50/40">
               <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ring-1"><Icon className="h-5 w-5" /></div>
               <div className="min-w-0 flex-1">

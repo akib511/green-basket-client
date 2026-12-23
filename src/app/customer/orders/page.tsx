@@ -1,8 +1,9 @@
 "use client";
+import { deferInEffect } from "@/lib/defer-effect";
 
 import { apiFetch } from "@/lib/api-fetch";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { showToast } from "@/lib/toast";
@@ -449,7 +450,7 @@ function OrderDetailsDialog({
   );
 }
 
-export default function CustomerOrdersPage() {
+function CustomerOrdersPageInner() {
   const searchParams = useSearchParams();
   const highlightId = searchParams.get("highlight") || "";
   const [orders, setOrders] = useState<Order[]>([]);
@@ -487,11 +488,11 @@ export default function CustomerOrdersPage() {
     }
   }, []);
 
-  useEffect(() => {
+  useEffect(() => deferInEffect(() => {
     loadOrders();
-  }, [loadOrders]);
+  }), [loadOrders]);
 
-  useEffect(() => {
+  useEffect(() => deferInEffect(() => {
     if (!highlightId || loading) return;
     const exists = orders.some((o) => o._id === highlightId);
     if (!exists) return;
@@ -509,7 +510,7 @@ export default function CustomerOrdersPage() {
       window.clearTimeout(timer);
       window.clearTimeout(clearTimer);
     };
-  }, [highlightId, loading, orders]);
+  }), [highlightId, loading, orders]);
 
   useEffect(() => {
     if (!selectedOrder) return;
@@ -1047,5 +1048,13 @@ export default function CustomerOrdersPage() {
         />
       )}
     </div>
+  );
+}
+
+export default function CustomerOrdersPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#F6F8F3]" />}>
+      <CustomerOrdersPageInner />
+    </Suspense>
   );
 }

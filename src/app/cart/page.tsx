@@ -1,4 +1,5 @@
-"use client";
+﻿"use client";
+import { deferInEffect } from "@/lib/defer-effect";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -61,13 +62,13 @@ export default function CartPage() {
     }
   }, []);
 
-  useEffect(() => {
+  useEffect(() => deferInEffect(() => {
     if (isManager) return;
     loadCart();
-  }, [loadCart, isManager]);
+  }), [loadCart, isManager]);
 
   const formatPrice = (price: number) =>
-    `৳${price.toLocaleString("en-BD", {
+    `à§³${price.toLocaleString("en-BD", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     })}`;
@@ -215,7 +216,7 @@ export default function CartPage() {
             </h2>
 
             <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-gray-500">
-              You haven't added any groceries yet. Explore our marketplace
+              You haven&apos;t added any groceries yet. Explore our marketplace
               and find something fresh for your home.
             </p>
 

@@ -1,5 +1,6 @@
 
 "use client";
+import { deferInEffect } from "@/lib/defer-effect";
 
 import { apiFetch } from "@/lib/api-fetch";
 import { showToast } from "@/lib/toast";
@@ -135,9 +136,9 @@ export default function CategoriesPage() {
     }
   }, []);
 
-  useEffect(() => {
+  useEffect(() => deferInEffect(() => {
     void fetchCategories();
-  }, [fetchCategories]);
+  }), [fetchCategories]);
 
   // Filter Categories
   const filteredCategories = useMemo(() => {

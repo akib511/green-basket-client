@@ -2,7 +2,7 @@
 
 import { apiFetch } from "@/lib/api-fetch";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -43,7 +43,7 @@ interface Category {
   name: string;
 }
 
-export default function EditProductPage() {
+function EditProductPageInner() {
   const router = useRouter();
   const params = useParams<{ id: string }>();
   const productId = params.id;
@@ -627,5 +627,13 @@ export default function EditProductPage() {
         </form>
       </div>
     </div>
+  );
+}
+
+export default function EditProductPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#F6F8F3]" />}>
+      <EditProductPageInner />
+    </Suspense>
   );
 }

@@ -13,7 +13,6 @@ const mongodbUri =
 const dbName = process.env.DB_NAME || "greenbasket";
 
 declare global {
-  // eslint-disable-next-line no-var
   var _greenbasketMongoClient: MongoClient | undefined;
 }
 
@@ -167,17 +166,16 @@ export const auth = betterAuth({
               return;
             }
 
-            const admins = await db
+            const admins = (await db
               .collection("users")
               .find(
                 { role: "admin" },
                 { projection: { _id: 1, id: 1 } }
               )
-              .toArray();
+              .toArray()) as Array<{ _id?: unknown; id?: unknown }>;
 
-            const userId = String(
-              (user as any).id || (user as any)._id || ""
-            );
+            const u = user as { id?: unknown; _id?: unknown; name?: string | null };
+            const userId = String(u.id || u._id || "");
 
             if (!userId || admins.length === 0) {
               return;
@@ -186,9 +184,7 @@ export const auth = betterAuth({
             const now = new Date();
 
             const docs = admins.map((admin) => {
-              const adminId = String(
-                (admin as any).id || (admin as any)._id
-              );
+              const adminId = String(admin.id || admin._id || "");
 
               return {
                 userId: adminId,

@@ -1,4 +1,5 @@
 "use client";
+import { deferInEffect } from "@/lib/defer-effect";
 
 import { apiFetch } from "@/lib/api-fetch";
 
@@ -114,9 +115,9 @@ export default function CustomerTrackingPage() {
     }
   };
 
-  useEffect(() => {
+  useEffect(() => deferInEffect(() => {
     fetchOrders();
-  }, []);
+  }), []);
 
   useEffect(() => {
     if (!selectedOrder) return;

@@ -1,4 +1,5 @@
 ﻿"use client";
+import { deferInEffect } from "@/lib/defer-effect";
 
 import { apiFetch } from "@/lib/api-fetch";
 
@@ -77,9 +78,9 @@ export default function CustomerWishlistPage() {
     }
   }, []);
 
-  useEffect(() => {
+  useEffect(() => deferInEffect(() => {
     loadWishlist();
-  }, [loadWishlist]);
+  }), [loadWishlist]);
 
   // Remove Wishlist Item After Confirmation
   const handleRemove = async (productId: string) => {

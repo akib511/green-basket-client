@@ -1,4 +1,5 @@
-"use client";
+﻿"use client";
+import { deferInEffect } from "@/lib/defer-effect";
 
 import { apiFetch } from "@/lib/api-fetch";
 
@@ -58,7 +59,7 @@ const emptyCart: CartData = {
 };
 
 const formatPrice = (price: number) =>
-  `৳${Number(price || 0).toLocaleString("en-BD")}`;
+  `à§³${Number(price || 0).toLocaleString("en-BD")}`;
 
 const formatDate = (date: string) =>
   new Date(date).toLocaleDateString("en-BD", {
@@ -175,9 +176,9 @@ export default function CustomerDashboardPage() {
     }
   }, []);
 
-  useEffect(() => {
+  useEffect(() => deferInEffect(() => {
     loadDashboard();
-  }, [loadDashboard]);
+  }), [loadDashboard]);
 
   const activeOrders = orders.filter(
     (order) => !["delivered", "cancelled"].includes(order.orderStatus),
@@ -439,7 +440,7 @@ export default function CustomerDashboardPage() {
               </h3>
 
               <p className="mt-2 max-w-xs text-sm text-slate-400">
-                You haven't placed any orders yet. Explore our fresh groceries.
+                You haven&apos;t placed any orders yet. Explore our fresh groceries.
               </p>
 
               <Link
@@ -534,7 +535,7 @@ export default function CustomerDashboardPage() {
                           <p className="mt-1 text-xs text-slate-400">
                             {itemCount} items
                             {order.items?.length > 2
-                              ? ` · +${order.items.length - 2} more`
+                              ? ` Â· +${order.items.length - 2} more`
                               : ""}
                           </p>
 

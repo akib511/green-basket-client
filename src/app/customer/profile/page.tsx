@@ -1,4 +1,5 @@
 ﻿"use client";
+import { deferInEffect } from "@/lib/defer-effect";
 
 import { useEffect, useState, type FormEvent } from "react";
 import {
@@ -63,9 +64,9 @@ export default function CustomerProfilePage() {
     }
   };
 
-  useEffect(() => {
+  useEffect(() => deferInEffect(() => {
     fetchProfile();
-  }, []);
+  }), []);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

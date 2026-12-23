@@ -1,4 +1,5 @@
 "use client";
+import { deferInEffect } from "@/lib/defer-effect";
 
 import { apiFetch } from "@/lib/api-fetch";
 
@@ -71,13 +72,13 @@ export default function ShopPage() {
   const [page, setPage] = useState(1);
   const [showFilters, setShowFilters] = useState(false);
 
-  useEffect(() => {
+  useEffect(() => deferInEffect(() => {
     const id = new URLSearchParams(window.location.search).get("categoryId");
     if (id) {
       setCategoryId(id);
       setPage(1);
     }
-  }, []);
+  }), []);
 
   const say = (text: string, ok = true, title?: string) =>
     ok
@@ -109,7 +110,7 @@ export default function ShopPage() {
     }
   }, [page, search, categoryId, price, sort]);
 
-  useEffect(() => { fetchProducts(); }, [fetchProducts]);
+  useEffect(() => deferInEffect(() => { fetchProducts(); }), [fetchProducts]);
 
   useEffect(() => {
     apiFetch(`${API}/api/categories`)

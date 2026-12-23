@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -38,7 +38,7 @@ const accountNavigation = [
   { title: "Settings", href: "/customer/settings", icon: Settings },
 ];
 
-export default function CustomerLayout({ children }: { children: ReactNode }) {
+function CustomerLayoutInner({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
@@ -215,3 +215,8 @@ export default function CustomerLayout({ children }: { children: ReactNode }) {
     </div>
   );
 }
+
+export default function CustomerLayout({ children }: { children: ReactNode }) {
+  return (<Suspense fallback={<div className="min-h-screen bg-[#F6F8F3]">{children}</div>}>{<CustomerLayoutInner>{children}</CustomerLayoutInner>}</Suspense>);
+}
+

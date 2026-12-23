@@ -1,8 +1,9 @@
 ﻿"use client";
+import { deferInEffect } from "@/lib/defer-effect";
 
 import { apiFetch } from "@/lib/api-fetch";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -74,6 +75,55 @@ type NotificationResponse = {
   };
 };
 
+let cachedNow = Date.now();
+
+function subscribeToClock(onStoreChange: () => void) {
+  const id = setInterval(() => {
+    cachedNow = Date.now();
+    onStoreChange();
+  }, 60000);
+  return () => clearInterval(id);
+}
+
+function getClientNow() {
+  return cachedNow;
+}
+
+function getServerNow() {
+  return 0;
+}
+
+function getTimeAgo(date: string, now: number) {
+  const diff = Math.max(0, now - new Date(date).getTime());
+  const minutes = Math.floor(diff / 60000);
+  const hours = Math.floor(diff / 3600000);
+  const days = Math.floor(diff / 86400000);
+  if (minutes < 1) return "Just now";
+  if (minutes < 60) return `${minutes}m ago`;
+  if (hours < 24) return `${hours}h ago`;
+  if (days < 7) return `${days}d ago`;
+  return new Date(date).toLocaleDateString();
+}
+
+function ProfileAvatar({
+  name,
+  photoURL,
+  size = "h-9 w-9",
+}: {
+  name: string;
+  photoURL?: string;
+  size?: string;
+}) {
+  return (
+    <Avatar className={`${size} border border-green-100`}>
+      <AvatarImage src={photoURL || ""} alt={name || "User"} className="object-cover" />
+      <AvatarFallback className="bg-green-100 font-bold text-green-800">
+        {name?.charAt(0)?.toUpperCase() || "U"}
+      </AvatarFallback>
+    </Avatar>
+  );
+}
+
 export default function DashboardUserActions({
   user,
   onLogout,
@@ -133,10 +183,10 @@ export default function DashboardUserActions({
         ? "Store Manager"
         : "Customer";
 
-  useEffect(() => {
+  useEffect(() => deferInEffect(() => {
     setProfileOpen(false);
     setNotificationOpen(false);
-  }, [pathname]);
+  }), [pathname]);
 
   useEffect(() => {
     const handlePointerDown = (event: MouseEvent) => {
@@ -183,11 +233,11 @@ export default function DashboardUserActions({
     }
   };
 
-  useEffect(() => {
+  useEffect(() => deferInEffect(() => {
     fetchUnreadCount();
     const id = window.setInterval(fetchUnreadCount, 3000);
     return () => window.clearInterval(id);
-  }, [notificationsApiBase]);
+  }), [notificationsApiBase]);
 
   const fetchNotifications = async () => {
     try {
@@ -234,12 +284,12 @@ export default function DashboardUserActions({
     }
   };
 
-  useEffect(() => {
+  useEffect(() => deferInEffect(() => {
     if (!notificationOpen) return;
     fetchNotifications();
     const intervalId = window.setInterval(fetchNotifications, 3000);
     return () => window.clearInterval(intervalId);
-  }, [notificationOpen, notificationsApiBase]);
+  }), [notificationOpen, notificationsApiBase]);
 
   const handleNotificationClick = async (notification: Notification) => {
     try {
@@ -350,25 +400,10 @@ export default function DashboardUserActions({
     }
   };
 
-  const getTimeAgo = (date: string) => {
-    const diff = Math.max(0, Date.now() - new Date(date).getTime());
-    const minutes = Math.floor(diff / 60000);
-    const hours = Math.floor(diff / 3600000);
-    const days = Math.floor(diff / 86400000);
-    if (minutes < 1) return "Just now";
-    if (minutes < 60) return `${minutes}m ago`;
-    if (hours < 24) return `${hours}h ago`;
-    if (days < 7) return `${days}d ago`;
-    return new Date(date).toLocaleDateString();
-  };
-
-  const ProfileAvatar = ({ size = "h-9 w-9" }: { size?: string }) => (
-    <Avatar className={`${size} border border-green-100`}>
-      <AvatarImage src={user.photoURL || ""} alt={user.name || "User"} className="object-cover" />
-      <AvatarFallback className="bg-green-100 font-bold text-green-800">
-        {user.name?.charAt(0)?.toUpperCase() || "U"}
-      </AvatarFallback>
-    </Avatar>
+  const now = useSyncExternalStore(
+    subscribeToClock,
+    getClientNow,
+    getServerNow,
   );
 
   const notificationPanel = (mobile = false) => (
@@ -434,7 +469,7 @@ export default function DashboardUserActions({
             </div>
             <h4 className="mt-4 text-sm font-extrabold text-gray-800">No notifications yet</h4>
             <p className="mt-1 max-w-[230px] text-xs leading-5 text-gray-500">
-              We'll notify you when something important happens.
+              We&apos;ll notify you when something important happens.
             </p>
           </div>
         ) : (
@@ -468,7 +503,7 @@ export default function DashboardUserActions({
                   <p className="mt-1 line-clamp-2 text-xs leading-5 text-gray-600">{notification.message}</p>
                   <span className="mt-2 flex items-center gap-1 text-[10px] font-medium text-gray-400">
                     <Clock className="h-3 w-3" />
-                    {getTimeAgo(notification.createdAt)}
+                    {getTimeAgo(notification.createdAt, now)}
                   </span>
                 </div>
               </button>
@@ -479,7 +514,7 @@ export default function DashboardUserActions({
 
       {notifications.length > 0 && (
         <div className="border-t border-gray-200 bg-white px-4 py-3 text-center">
-          <p className="text-[11px] font-medium text-gray-400">You're viewing all your notifications</p>
+          <p className="text-[11px] font-medium text-gray-400">You&apos;re viewing all your notifications</p>
         </div>
       )}
     </div>
@@ -544,7 +579,7 @@ export default function DashboardUserActions({
           aria-haspopup="menu"
           aria-expanded={profileOpen}
         >
-          <ProfileAvatar />
+          <ProfileAvatar name={user.name} photoURL={user.photoURL} />
           <div className="hidden text-left md:block">
             <p className="max-w-[120px] truncate text-sm font-bold text-gray-800">{user.name}</p>
             <p className="text-[11px] font-medium text-gray-400">{roleLabel}</p>
@@ -556,7 +591,11 @@ export default function DashboardUserActions({
           <div className="absolute right-0 top-[calc(100%+10px)] z-50 w-72 rounded-2xl border border-gray-100 bg-white p-2 shadow-xl shadow-gray-200/50">
             <div className="rounded-xl bg-gradient-to-br from-green-50 to-white p-3">
               <div className="flex items-center gap-3">
-                <ProfileAvatar size="h-11 w-11" />
+                <ProfileAvatar
+                  name={user.name}
+                  photoURL={user.photoURL}
+                  size="h-11 w-11"
+                />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-bold text-gray-900">{user.name}</p>
                   <p className="truncate text-xs text-gray-500">{user.email}</p>
@@ -612,3 +651,4 @@ export default function DashboardUserActions({
     </div>
   );
 }
+

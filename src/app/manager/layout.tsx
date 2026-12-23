@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
@@ -37,7 +37,7 @@ const accountNavigation = [
   { label: "My Profile", href: "/manager/profile", icon: UserRound },
 ];
 
-export default function ManagerLayout({
+function ManagerLayoutInner({
   children,
 }: {
   children: ReactNode;
@@ -372,3 +372,8 @@ export default function ManagerLayout({
       </div>
   );
 }
+
+export default function ManagerLayout({ children }: { children: ReactNode }) {
+  return (<Suspense fallback={<div className="min-h-screen bg-[#F6F8F3]">{children}</div>}>{<ManagerLayoutInner>{children}</ManagerLayoutInner>}</Suspense>);
+}
+

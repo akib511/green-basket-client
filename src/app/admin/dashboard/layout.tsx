@@ -1,6 +1,6 @@
-"use client";
+﻿"use client";
 
-import { ReactNode, useEffect, useState } from "react";
+import { Suspense, type ReactNode, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -54,7 +54,7 @@ const menuGroups = [
   },
 ];
 
-export default function AdminDashboardLayout({
+function AdminDashboardLayoutInner({
   children,
 }: {
   children: ReactNode;
@@ -232,3 +232,9 @@ export default function AdminDashboardLayout({
     </div>
   );
 }
+
+export default function AdminDashboardLayout({ children }: { children: ReactNode }) {
+  return (<Suspense fallback={<div className="min-h-screen bg-[#F6F8F3]">{children}</div>}>{<AdminDashboardLayoutInner>{children}</AdminDashboardLayoutInner>}</Suspense>);
+}
+
+

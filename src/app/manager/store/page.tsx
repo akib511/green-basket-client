@@ -1,4 +1,5 @@
 ﻿"use client";
+import { deferInEffect } from "@/lib/defer-effect";
 
 import { apiFetch } from "@/lib/api-fetch";
 import { showToast } from "@/lib/toast";
@@ -102,9 +103,9 @@ export default function ManagerStorePage() {
     }
   };
 
-  useEffect(() => {
+  useEffect(() => deferInEffect(() => {
     loadStore();
-  }, []);
+  }), []);
 
   const onChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,
@@ -127,13 +128,13 @@ export default function ManagerStorePage() {
       return;
     }
 
+    const isUpdate =
+      !!store &&
+      store.status === "active" &&
+      (store.registrationStatus || "approved") === "approved";
+
     try {
       setSubmitting(true);
-
-      const isUpdate =
-        !!store &&
-        store.status === "active" &&
-        (store.registrationStatus || "approved") === "approved";
 
       const res = await apiFetch(`${API_BASE_URL}/api/manager/store`, {
         method: isUpdate ? "PUT" : "POST",

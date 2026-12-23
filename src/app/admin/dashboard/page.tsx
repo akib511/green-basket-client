@@ -1,4 +1,5 @@
 ﻿"use client";
+import { deferInEffect } from "@/lib/defer-effect";
 
 import { apiFetch } from "@/lib/api-fetch";
 
@@ -206,9 +207,9 @@ export default function AdminDashboardPage() {
     }
   };
 
-  useEffect(() => {
+  useEffect(() => deferInEffect(() => {
     fetchOverview();
-  }, []);
+  }), []);
 
   const handleExport = () => {
     if (!data) return;

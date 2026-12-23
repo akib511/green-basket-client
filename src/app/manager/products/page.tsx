@@ -1,8 +1,9 @@
 ﻿"use client";
+import { deferInEffect } from "@/lib/defer-effect";
 
 import { apiFetch } from "@/lib/api-fetch";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -48,7 +49,7 @@ interface Product {
 
 type StockFilter = "all" | "available" | "out_of_stock";
 
-export default function ManagerProductsPage() {
+function ManagerProductsPageInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const highlightId = searchParams.get("highlight") || "";
@@ -132,7 +133,7 @@ export default function ManagerProductsPage() {
     return () => window.clearTimeout(timer);
   }, [session, sessionPending, router, fetchProducts]);
 
-  useEffect(() => {
+  useEffect(() => deferInEffect(() => {
     if (!highlightId || loading) return;
     const exists = products.some((p) => p._id === highlightId);
     if (!exists) return;
@@ -154,7 +155,7 @@ export default function ManagerProductsPage() {
       window.clearTimeout(timer);
       window.clearTimeout(clearTimer);
     };
-  }, [highlightId, loading, products]);
+  }), [highlightId, loading, products]);
 
   const handleDeleteProduct = async () => {
     if (!selectedProduct) return;
@@ -303,7 +304,7 @@ export default function ManagerProductsPage() {
           </p>
 
           <button
-            onClick={fetchProducts}
+            onClick={() => { void fetchProducts(); }}
             className="mt-6 rounded-xl bg-green-700 px-6 py-3 text-sm font-semibold text-white transition hover:bg-green-800"
           >
             Try Again
@@ -842,5 +843,13 @@ function StatusBadge({
 
       {isAvailable ? "Available" : "Out of Stock"}
     </span>
+  );
+}
+
+export default function ManagerProductsPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#F6F8F3]" />}>
+      <ManagerProductsPageInner />
+    </Suspense>
   );
 }

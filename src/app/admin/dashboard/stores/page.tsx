@@ -1,8 +1,9 @@
 "use client";
+import { deferInEffect } from "@/lib/defer-effect";
 
 import { apiFetch } from "@/lib/api-fetch";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Store, CheckCircle2, Clock3, Ban, Search, RefreshCw, Check, X, Building2, MapPin } from "lucide-react";
 
@@ -21,7 +22,7 @@ type StoreRow = {
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
-export default function StoresPage() {
+function StoresPageInner() {
   const searchParams = useSearchParams();
   const highlightId = (searchParams.get("highlight") || "").trim();
   const [highlightedId, setHighlightedId] = useState("");
@@ -47,9 +48,9 @@ export default function StoresPage() {
     }
   };
 
-  useEffect(() => { loadStores(); }, []);
+  useEffect(() => deferInEffect(() => { loadStores(); }), []);
 
-  useEffect(() => {
+  useEffect(() => deferInEffect(() => {
     if (!highlightId || loading || stores.length === 0) return;
     const found = stores.find((s) => s._id === highlightId);
     if (!found) return;
@@ -59,7 +60,7 @@ export default function StoresPage() {
     }, 150);
     const clear = window.setTimeout(() => setHighlightedId(''), 5000);
     return () => { window.clearTimeout(timer); window.clearTimeout(clear); };
-  }, [highlightId, loading, stores]);
+  }), [highlightId, loading, stores]);
 
   const updateStatus = async (id: string, status: "active" | "pending" | "rejected" | "suspended") => {
     try {
@@ -210,5 +211,13 @@ export default function StoresPage() {
         </div>
       </section>
     </div>
+  );
+}
+
+export default function StoresPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#F6F8F3]" />}>
+      <StoresPageInner />
+    </Suspense>
   );
 }

@@ -1,4 +1,5 @@
 ﻿"use client";
+import { deferInEffect } from "@/lib/defer-effect";
 
 import { apiFetch } from "@/lib/api-fetch";
 
@@ -170,14 +171,14 @@ export default function ManagerNotificationsPage() {
     [page, filter]
   );
 
-  useEffect(() => {
+  useEffect(() => deferInEffect(() => {
     fetchNotifications();
     const intervalId = window.setInterval(() => {
       fetchNotifications();
     }, 3000);
 
     return () => window.clearInterval(intervalId);
-  }, [fetchNotifications]);
+  }), [fetchNotifications]);
 
   const handleMarkAsRead = async (id: string) => {
     try {

@@ -1,8 +1,9 @@
 "use client";
+import { deferInEffect } from "@/lib/defer-effect";
 
 import { apiFetch } from "@/lib/api-fetch";
 
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   Search,
@@ -131,7 +132,7 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
-export default function OrdersPage() {
+function OrdersPageInner() {
   const searchParams = useSearchParams();
   const highlightId = (searchParams.get("highlight") || "").trim();
   const [highlightedId, setHighlightedId] = useState("");
@@ -242,7 +243,7 @@ export default function OrdersPage() {
     return () => clearTimeout(timer);
   }, [fetchOrders]);
 
-  useEffect(() => {
+  useEffect(() => deferInEffect(() => {
     if (!highlightId || loading || orders.length === 0) return;
     const found = orders.find((o) => o._id === highlightId);
     if (!found) return;
@@ -253,7 +254,7 @@ export default function OrdersPage() {
     }, 150);
     const clear = window.setTimeout(() => setHighlightedId(""), 5000);
     return () => { window.clearTimeout(timer); window.clearTimeout(clear); };
-  }, [highlightId, loading, orders]);
+  }), [highlightId, loading, orders]);
 
   const handleFilterChange = (type: "status" | "payment", value: string) => {
     setPagination((previous) => ({
@@ -971,5 +972,13 @@ export default function OrdersPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function OrdersPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#F6F8F3]" />}>
+      <OrdersPageInner />
+    </Suspense>
   );
 }

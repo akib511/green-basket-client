@@ -1,9 +1,10 @@
 ﻿"use client";
+import { deferInEffect } from "@/lib/defer-effect";
 
 import { apiFetch } from "@/lib/api-fetch";
 import { showLoginRequired, showToast } from "@/lib/toast";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -85,6 +86,99 @@ type NavbarProps = {
   notificationCount?: number;
   onLogout?: () => void;
 };
+
+let cachedNow = Date.now();
+
+function subscribeToClock(onStoreChange: () => void) {
+  const id = setInterval(() => {
+    cachedNow = Date.now();
+    onStoreChange();
+  }, 60000);
+  return () => clearInterval(id);
+}
+
+function getClientNow() {
+  return cachedNow;
+}
+
+function getServerNow() {
+  return 0;
+}
+
+function getTimeAgo(date: string, now: number) {
+  const difference = Math.max(0, now - new Date(date).getTime());
+
+  const minutes = Math.floor(difference / 60000);
+  const hours = Math.floor(difference / 3600000);
+  const days = Math.floor(difference / 86400000);
+
+  if (minutes < 1) return "Just now";
+  if (minutes < 60) return `${minutes}m ago`;
+  if (hours < 24) return `${hours}h ago`;
+  if (days < 7) return `${days}d ago`;
+
+  return new Date(date).toLocaleDateString();
+}
+
+function ProfileAvatar({
+  name,
+  photoURL,
+  size = "h-10 w-10",
+}: {
+  name?: string;
+  photoURL?: string;
+  size?: string;
+}) {
+  return (
+    <Avatar className={`${size} border border-green-100`}>
+      <AvatarImage
+        src={photoURL || ""}
+        alt={name || "User"}
+        className="object-cover"
+      />
+
+      <AvatarFallback className="bg-green-100 font-bold text-green-800">
+        {name?.charAt(0)?.toUpperCase() || "U"}
+      </AvatarFallback>
+    </Avatar>
+  );
+}
+
+function CartButton({
+  href,
+  count,
+  mobile = false,
+  onClick,
+}: {
+  href: string;
+  count: number;
+  mobile?: boolean;
+  onClick: (event: React.MouseEvent<HTMLAnchorElement>) => void;
+}) {
+  return (
+    <Link
+      href={href}
+      onClick={onClick}
+      className={`relative flex items-center justify-center rounded-xl transition hover:bg-green-50 ${
+        mobile ? "h-11 w-full justify-start gap-3 px-3" : "h-10 w-10"
+      }`}
+    >
+      <ShoppingCart className="h-5 w-5 text-gray-700" />
+
+      {mobile && (
+        <span className="text-sm font-semibold text-gray-700">
+          Cart
+        </span>
+      )}
+
+      {count > 0 && (
+        <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-green-700 px-1 text-[10px] font-bold text-white">
+          {count > 99 ? "99+" : count}
+        </span>
+      )}
+    </Link>
+  );
+}
 
 export default function Navbar({
   user,
@@ -168,16 +262,16 @@ export default function Navbar({
   const isActive = (path: string) => pathname === path;
 
   // Sync notification count
-  useEffect(() => {
+  useEffect(() => deferInEffect(() => {
     setLocalNotificationCount(notificationCount);
-  }, [notificationCount]);
+  }), [notificationCount]);
 
   // Close dropdowns on route change
-  useEffect(() => {
+  useEffect(() => deferInEffect(() => {
     setProfileOpen(false);
     setNotificationOpen(false);
     setMobileOpen(false);
-  }, [pathname]);
+  }), [pathname]);
 
   // Close dropdowns outside click and Escape
   useEffect(() => {
@@ -308,7 +402,7 @@ export default function Navbar({
   };
 
   // Poll notifications every 3 seconds
-  useEffect(() => {
+  useEffect(() => deferInEffect(() => {
     if (!notificationOpen || !notificationRole || !notificationsApiBase) return;
 
     fetchNotifications();
@@ -320,7 +414,7 @@ export default function Navbar({
     return () => {
       window.clearInterval(intervalId);
     };
-  }, [notificationOpen, notificationRole, notificationsApiBase]);
+  }), [notificationOpen, notificationRole, notificationsApiBase]);
 
   // Mark one notification as read
   const handleNotificationClick = async (
@@ -427,24 +521,6 @@ export default function Navbar({
     onLogout?.();
   };
 
-  const ProfileAvatar = ({
-    size = "h-10 w-10",
-  }: {
-    size?: string;
-  }) => (
-    <Avatar className={`${size} border border-green-100`}>
-      <AvatarImage
-        src={user?.photoURL || ""}
-        alt={user?.name || "User"}
-        className="object-cover"
-      />
-
-      <AvatarFallback className="bg-green-100 font-bold text-green-800">
-        {user?.name?.charAt(0)?.toUpperCase() || "U"}
-      </AvatarFallback>
-    </Avatar>
-  );
-
   const handleCartClick = (
     event: React.MouseEvent<HTMLAnchorElement>,
     mobile = false,
@@ -455,34 +531,6 @@ export default function Navbar({
       showLoginRequired("Please log in to view your cart.");
     }
   };
-
-  const CartButton = ({
-    mobile = false,
-  }: {
-    mobile?: boolean;
-  }) => (
-    <Link
-      href={cartPath}
-      onClick={(event) => handleCartClick(event, mobile)}
-      className={`relative flex items-center justify-center rounded-xl transition hover:bg-green-50 ${
-        mobile ? "h-11 w-full justify-start gap-3 px-3" : "h-10 w-10"
-      }`}
-    >
-      <ShoppingCart className="h-5 w-5 text-gray-700" />
-
-      {mobile && (
-        <span className="text-sm font-semibold text-gray-700">
-          Cart
-        </span>
-      )}
-
-      {cartCount > 0 && (
-        <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-green-700 px-1 text-[10px] font-bold text-white">
-          {cartCount > 99 ? "99+" : cartCount}
-        </span>
-      )}
-    </Link>
-  );
 
   const getNotificationIcon = (type: Notification["type"]) => {
     switch (type) {
@@ -546,23 +594,11 @@ export default function Navbar({
     }
   };
 
-  const getTimeAgo = (date: string) => {
-    const difference = Math.max(
-      0,
-      Date.now() - new Date(date).getTime()
-    );
-
-    const minutes = Math.floor(difference / 60000);
-    const hours = Math.floor(difference / 3600000);
-    const days = Math.floor(difference / 86400000);
-
-    if (minutes < 1) return "Just now";
-    if (minutes < 60) return `${minutes}m ago`;
-    if (hours < 24) return `${hours}h ago`;
-    if (days < 7) return `${days}d ago`;
-
-    return new Date(date).toLocaleDateString();
-  };
+  const now = useSyncExternalStore(
+    subscribeToClock,
+    getClientNow,
+    getServerNow,
+  );
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-gray-100 bg-white/95 shadow-sm backdrop-blur-md">
@@ -610,7 +646,13 @@ export default function Navbar({
 
         {/* Desktop Actions */}
         <div className="hidden items-center gap-3 lg:flex">
-          {showCart && <CartButton />}
+          {showCart && (
+            <CartButton
+              href={cartPath}
+              count={cartCount}
+              onClick={handleCartClick}
+            />
+          )}
 
           {user ? (
             <>
@@ -735,7 +777,7 @@ export default function Navbar({
                           </h4>
 
                           <p className="mt-1 max-w-[230px] text-xs leading-5 text-gray-500">
-                            We'll notify you when something important happens.
+                            We&apos;ll notify you when something important happens.
                           </p>
                         </div>
                       ) : (
@@ -791,7 +833,7 @@ export default function Navbar({
                                 <div className="mt-2 flex items-center justify-between">
                                   <span className="flex items-center gap-1 text-[10px] font-medium text-gray-400">
                                     <Clock className="h-3 w-3" />
-                                    {getTimeAgo(notification.createdAt)}
+                                    {getTimeAgo(notification.createdAt, now)}
                                   </span>
 
                                   {index === 0 && (
@@ -811,7 +853,7 @@ export default function Navbar({
                     {notifications.length > 0 && (
                       <div className="border-t border-gray-200 bg-white px-5 py-3 text-center">
                         <p className="text-[11px] font-medium text-gray-400">
-                          You're viewing all your notifications
+                          You&apos;re viewing all your notifications
                         </p>
                       </div>
                     )}
@@ -831,7 +873,7 @@ export default function Navbar({
                   aria-haspopup="menu"
                   aria-expanded={profileOpen}
                 >
-                  <ProfileAvatar />
+                  <ProfileAvatar name={user?.name} photoURL={user?.photoURL} />
 
                   <div className="hidden text-left xl:block">
                     <p className="max-w-[125px] truncate text-sm font-bold text-gray-800">
@@ -854,7 +896,11 @@ export default function Navbar({
                   <div className="absolute right-0 top-[calc(100%+10px)] z-50 w-72 rounded-2xl border border-gray-100 bg-white p-2 shadow-xl shadow-gray-200/50">
                     <div className="rounded-xl bg-gradient-to-br from-green-50 to-white p-3">
                       <div className="flex items-center gap-3">
-                        <ProfileAvatar size="h-11 w-11" />
+                        <ProfileAvatar
+                          name={user?.name}
+                          photoURL={user?.photoURL}
+                          size="h-11 w-11"
+                        />
 
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-bold text-gray-900">
@@ -1077,7 +1123,7 @@ export default function Navbar({
                         </h4>
 
                         <p className="mt-1 text-xs text-gray-500">
-                          We'll notify you when something important happens.
+                          We&apos;ll notify you when something important happens.
                         </p>
                       </div>
                     ) : (
@@ -1132,7 +1178,7 @@ export default function Navbar({
 
                               <span className="mt-2 flex items-center gap-1 text-[10px] text-gray-400">
                                 <Clock className="h-3 w-3" />
-                                {getTimeAgo(notification.createdAt)}
+                                {getTimeAgo(notification.createdAt, now)}
                               </span>
                             </div>
                           </button>
@@ -1145,7 +1191,7 @@ export default function Navbar({
                   {notifications.length > 0 && (
                     <div className="border-t border-gray-200 bg-white px-4 py-3 text-center">
                       <p className="text-[11px] font-medium text-gray-400">
-                        You're viewing all your notifications
+                        You&apos;re viewing all your notifications
                       </p>
                     </div>
                   )}
@@ -1208,7 +1254,11 @@ export default function Navbar({
                 {user && (
                   <div className="border-b border-gray-100 bg-green-50/70 p-5">
                     <div className="flex items-center gap-3">
-                      <ProfileAvatar size="h-12 w-12" />
+                      <ProfileAvatar
+                        name={user?.name}
+                        photoURL={user?.photoURL}
+                        size="h-12 w-12"
+                      />
 
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-bold text-gray-900">
@@ -1291,7 +1341,14 @@ export default function Navbar({
                     </>
                   )}
 
-                  {showCart && <CartButton mobile />}
+                  {showCart && (
+                    <CartButton
+                      href={cartPath}
+                      count={cartCount}
+                      mobile
+                      onClick={(event) => handleCartClick(event, true)}
+                    />
+                  )}
                 </nav>
 
                 {/* Mobile Footer */}

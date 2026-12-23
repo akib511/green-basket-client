@@ -1,4 +1,5 @@
 ﻿"use client";
+import { deferInEffect } from "@/lib/defer-effect";
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -57,11 +58,11 @@ export default function NavbarClient() {
   }, []);
 
   // Clear temporary override when session updates
-  useEffect(() => {
+  useEffect(() => deferInEffect(() => {
     if (user) {
       setProfileOverride(null);
     }
-  }, [user?.email, user?.name, user?.image, user?.photoURL]);
+  }), [user?.email, user?.name, user?.image, user?.photoURL]);
 
   // Navbar user data
   const navbarUser = user?.email
@@ -116,7 +117,7 @@ export default function NavbarClient() {
   }, [role]);
 
   // Cart Count
-  useEffect(() => {
+  useEffect(() => deferInEffect(() => {
     if (isPending) return;
 
     if (!navbarUser) {
@@ -146,10 +147,10 @@ export default function NavbarClient() {
     return () => {
       window.removeEventListener("cart-updated", handleCartUpdate);
     };
-  }, [isPending, navbarUser?.email, role, updateCartCount]);
+  }), [isPending, navbarUser?.email, role, updateCartCount]);
 
   // Notification Count - Poll every 3 seconds (customer + manager + admin)
-  useEffect(() => {
+  useEffect(() => deferInEffect(() => {
     if (isPending) return;
 
     if (!navbarUser || (role !== "customer" && role !== "manager" && role !== "admin")) {
@@ -168,7 +169,7 @@ export default function NavbarClient() {
     return () => {
       window.clearInterval(intervalId);
     };
-  }, [
+  }), [
     isPending,
     navbarUser?.email,
     role,

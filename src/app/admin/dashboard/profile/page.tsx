@@ -1,4 +1,5 @@
 "use client";
+import { deferInEffect } from "@/lib/defer-effect";
 
 import { useEffect, useState } from "react";
 import {
@@ -43,12 +44,12 @@ export default function AdminProfilePage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  useEffect(() => {
+  useEffect(() => deferInEffect(() => {
     if (user) {
       setName(user.name || "");
       setImage(user.image || user.profileImage || "");
     }
-  }, [user]);
+  }), [user]);
 
   // Apply Image URL
   const handleImageUrl = () => {

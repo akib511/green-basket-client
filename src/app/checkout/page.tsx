@@ -1,4 +1,4 @@
-
+﻿
 "use client";
 
 import { apiFetch } from "@/lib/api-fetch";
@@ -320,7 +320,7 @@ function CheckoutContent() {
                 </h3>
 
                 <p className="mt-1 text-sm leading-6 text-gray-500">
-                  You will be redirected to Stripe's secure checkout page
+                  You will be redirected to Stripe&apos;s secure checkout page
                   to complete your payment.
                 </p>
 
@@ -361,7 +361,7 @@ function CheckoutContent() {
   );
 }
 
-export default function CheckoutPage() {
+function CheckoutPageInner() {
   return (
     <Suspense
       fallback={
@@ -371,6 +371,14 @@ export default function CheckoutPage() {
       }
     >
       <CheckoutContent />
+    </Suspense>
+  );
+}
+
+export default function CheckoutPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-white" />}>
+      <CheckoutPageInner />
     </Suspense>
   );
 }

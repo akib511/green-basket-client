@@ -1,9 +1,10 @@
 "use client";
+import { deferInEffect } from "@/lib/defer-effect";
 
 import { apiFetch } from "@/lib/api-fetch";
 import { showToast } from "@/lib/toast";
 
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   Search,
@@ -96,7 +97,7 @@ function formatDate(date: string | null) {
   });
 }
 
-export default function CustomersPage() {
+function CustomersPageInner() {
   const searchParams = useSearchParams();
   const highlightId = (searchParams.get("highlight") || "").trim();
 
@@ -219,7 +220,7 @@ export default function CustomersPage() {
     return () => clearTimeout(timer);
   }, [fetchCustomers]);
 
-  useEffect(() => {
+  useEffect(() => deferInEffect(() => {
     if (!highlightId || loading || customers.length === 0) return;
 
     const found = customers.find((customer) => customer.id === highlightId);
@@ -241,7 +242,7 @@ export default function CustomersPage() {
       window.clearTimeout(timer);
       window.clearTimeout(clear);
     };
-  }, [highlightId, loading, customers]);
+  }), [highlightId, loading, customers]);
 
   const handleRoleChange = async () => {
     if (!roleTarget) return;
@@ -860,5 +861,13 @@ function DetailRow({
         </p>
       </div>
     </div>
+  );
+}
+
+export default function CustomersPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#F6F8F3]" />}>
+      <CustomersPageInner />
+    </Suspense>
   );
 }

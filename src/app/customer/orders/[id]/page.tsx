@@ -2,7 +2,7 @@
 
 import { apiFetch } from "@/lib/api-fetch";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -102,7 +102,7 @@ const formatDate = (date: string) =>
     minute: "2-digit",
   });
 
-export default function OrderDetailsPage() {
+function OrderDetailsPageInner() {
   const params = useParams();
   const id = params.id as string;
 
@@ -509,5 +509,13 @@ export default function OrderDetailsPage() {
         </Link>
       </div>
     </div>
+  );
+}
+
+export default function OrderDetailsPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#F6F8F3]" />}>
+      <OrderDetailsPageInner />
+    </Suspense>
   );
 }

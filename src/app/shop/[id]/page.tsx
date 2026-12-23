@@ -1,8 +1,9 @@
 "use client";
+import { deferInEffect } from "@/lib/defer-effect";
 
 import { apiFetch } from "@/lib/api-fetch";
 
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -83,7 +84,7 @@ type RelatedProduct = {
   unit?: string;
 };
 
-export default function ProductDetailsPage() {
+function ProductDetailsPageInner() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const { requireLogin, isLoggedIn, isPending, session } = useAuthGuard();
@@ -208,13 +209,13 @@ export default function ProductDetailsPage() {
     }
   }, [productId, canShop, isLoggedIn]);
 
-  useEffect(() => {
+  useEffect(() => deferInEffect(() => {
     if (!isPending && isLoggedIn && productId) {
       fetchProduct();
     } else if (!isPending) {
       setLoading(false);
     }
-  }, [productId, fetchProduct, isPending, isLoggedIn]);
+  }), [productId, fetchProduct, isPending, isLoggedIn]);
 
   const productName =
     product?.name || product?.productName || "Grocery Product";
@@ -787,4 +788,8 @@ export default function ProductDetailsPage() {
       )}
     </main>
   );
+}
+
+export default function ProductDetailsPage() {
+  return (<Suspense fallback={<main className="min-h-screen bg-[#F7F9F5]" />}>{<ProductDetailsPageInner />}</Suspense>);
 }
