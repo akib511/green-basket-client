@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
-import { getDashboardPathForRole } from "@/lib/auth-utils";
+// Login redirects to the home page for all roles.
 import { showToast } from "@/lib/toast";
 
 export default function LoginPage() {
@@ -57,16 +57,12 @@ export default function LoginPage() {
           return;
         }
 
-        const role = (
-          sessionResult.data.user as { role?: string }
-        ).role;
-
         showToast.success(
           "Logged in successfully",
-          "Redirecting to your dashboard..."
+          "Redirecting to home..."
         );
 
-        router.replace(getDashboardPathForRole(role));
+        router.replace("/");
         router.refresh();
       } catch {
         const message = "Something went wrong after Google login.";
@@ -116,20 +112,16 @@ export default function LoginPage() {
         return;
       }
 
-      const sessionResult = await authClient.getSession();
-
-      const role =
-        (sessionResult.data?.user as { role?: string } | undefined)?.role ??
-        (data?.user as { role?: string } | undefined)?.role;
+      await authClient.getSession();
 
       setSuccessMessage("Login successful. Redirecting...");
 
       showToast.success(
         "Logged in successfully",
-        "Redirecting to your dashboard..."
+        "Redirecting to home..."
       );
 
-      router.push(getDashboardPathForRole(role));
+      router.push("/");
       router.refresh();
     } catch {
       const message =

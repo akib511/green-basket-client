@@ -51,6 +51,7 @@ function ManagerLayoutInner({
   const [managerContext, setManagerContext] =
     useState<ManagerContext | null>(null);
 
+  const userId = (session?.user as { id?: string } | undefined)?.id;
   const role = normalizeRole(
     (session?.user as { role?: string } | undefined)?.role
   );
@@ -67,34 +68,45 @@ function ManagerLayoutInner({
     if (role !== "manager") {
       router.replace(getDashboardPathForRole(role));
     }
-  }, [isPending, session, role, router]);
+  }, [isPending, session?.user, role, router]);
 
   // Load manager and store information
   useEffect(() => {
-    if (!session?.user || role !== "manager") return;
+    if (!userId || role !== "manager") return;
 
     let active = true;
 
-    const loadContext = async () => {
+    const loadContext = async (attempt = 0) => {
       try {
         const result = await fetchManagerContext();
+        if (!active) return;
 
-        if (active && result.success) {
+        if (result.success) {
           setManagerContext(result.data as ManagerContext);
+          return;
+        }
+
+        if (attempt < 1) {
+          await new Promise((resolve) => setTimeout(resolve, 400));
+          if (active) await loadContext(attempt + 1);
         }
       } catch {
-        if (active) {
+        if (!active) return;
+        if (attempt < 1) {
+          await new Promise((resolve) => setTimeout(resolve, 400));
+          if (active) await loadContext(attempt + 1);
+        } else {
           showToast.error("Could not load store info", "Please refresh the page.");
         }
       }
     };
 
-    loadContext();
+    void loadContext();
 
     return () => {
       active = false;
     };
-  }, [session?.user, role]);
+  }, [userId, role]);
 
   // Store approval protection
   useEffect(() => {
@@ -133,7 +145,7 @@ function ManagerLayoutInner({
 
 
 
-  if (isPending || !session?.user || role !== "manager") {
+  if ((isPending && !session?.user) || (!isPending && (!session?.user || role !== "manager"))) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#F5F8F2]">
         <div className="h-9 w-9 animate-spin rounded-full border-4 border-green-100 border-t-green-700" />

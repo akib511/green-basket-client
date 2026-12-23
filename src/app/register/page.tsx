@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
-import { getDashboardPathForRole } from "@/lib/auth-utils";
+// Signup redirects to the home page.
 
 type RegisterFormData = {
   name: string;
@@ -108,12 +108,9 @@ export default function RegisterPage() {
         return;
       }
 
-      const actualRole =
-        result.data?.user?.role === "manager" ? "manager" : "customer";
-
       setSuccessMessage("Account created successfully!");
 
-      router.push(getDashboardPathForRole(actualRole));
+      router.push("/");
       router.refresh();
     } catch (err) {
       setError(

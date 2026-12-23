@@ -7,6 +7,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type FormEvent,
 } from "react";
@@ -245,6 +246,7 @@ export default function ManagerDashboardPage() {
   const [ordersError, setOrdersError] = useState("");
   const [submitError, setSubmitError] = useState("");
 
+  const userId = (session?.user as { id?: string } | undefined)?.id;
   const role = normalizeRole(
     (session?.user as { role?: string } | undefined)?.role
   );
@@ -267,16 +269,21 @@ export default function ManagerDashboardPage() {
     if (role !== "manager") {
       router.replace(getDashboardPathForRole(role));
     }
-  }, [isPending, session, role, router]);
+  }, [isPending, session?.user, role, router]);
 
   // Load manager store information
+  const hasLoadedStoreRef = useRef(false);
+
   useEffect(() => {
-    if (!session?.user || role !== "manager") return;
+    if (!userId || role !== "manager") return;
 
     let isMounted = true;
 
-    const loadStore = async () => {
-      setIsLoadingStore(true);
+    const loadStore = async (attempt = 0) => {
+      const shouldBlock = !hasLoadedStoreRef.current;
+      if (shouldBlock) {
+        setIsLoadingStore(true);
+      }
       setStoreError("");
 
       try {
@@ -285,6 +292,7 @@ export default function ManagerDashboardPage() {
           {
             method: "GET",
             credentials: "include",
+            cache: "no-store",
           }
         );
 
@@ -301,6 +309,7 @@ export default function ManagerDashboardPage() {
         const storeData = result.data?.store as StoreInfo | null;
 
         setStore(storeData);
+        hasLoadedStoreRef.current = true;
 
         if (storeData) {
           setFormData({
@@ -320,21 +329,34 @@ export default function ManagerDashboardPage() {
             ? error.message
             : "Failed to load store information.";
 
-        setStoreError(message);
-        showToast.error("Failed to load store info", message);
+        if (attempt < 2) {
+          await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
+          if (isMounted) {
+            await loadStore(attempt + 1);
+          }
+          return;
+        }
+
+        if (hasLoadedStoreRef.current) {
+          showToast.error("Failed to refresh store info", message);
+        } else {
+          setStoreError(message);
+        }
       } finally {
-        if (isMounted) {
+        if (isMounted && !hasLoadedStoreRef.current) {
+          setIsLoadingStore(false);
+        } else if (isMounted) {
           setIsLoadingStore(false);
         }
       }
     };
 
-    loadStore();
+    void loadStore();
 
     return () => {
       isMounted = false;
     };
-  }, [session?.user, role]);
+  }, [userId, role]);
 
   // Load product, order and revenue data only after store approval.
   const loadDashboardData = useCallback(async (showRefresh = false) => {
@@ -530,7 +552,7 @@ export default function ManagerDashboardPage() {
     }
   };
 
-  if (isPending || !session?.user || role !== "manager") {
+  if ((isPending && !session?.user) || (!isPending && (!session?.user || role !== "manager"))) {
     return (
       <div className="flex min-h-[calc(100vh-76px)] items-center justify-center">
         <div className="text-sm font-medium text-gray-500">
@@ -540,7 +562,7 @@ export default function ManagerDashboardPage() {
     );
   }
 
-  const user = session.user as { name?: string | null };
+  const user = session!.user as { name?: string | null };
 
   // Loading store information
   if (isLoadingStore) {
