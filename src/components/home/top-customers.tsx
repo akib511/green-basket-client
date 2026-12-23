@@ -115,7 +115,7 @@ export default function TopCustomers() {
         {/* Section Header */}
    <div className="mb-6 w-full text-left">
   <h2 className="w-full text-left text-3xl font-bold tracking-tight text-gray-900 sm:text-3xl">
-    What our Client Says
+    Our Best Customers 
   </h2>
 </div>
 
